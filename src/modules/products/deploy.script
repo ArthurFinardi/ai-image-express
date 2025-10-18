@@ -39,13 +39,24 @@ if [ ${#migrations[@]} -eq 0 ]; then
 fi
 
 echo "Migrations detectadas:" >&2
-printf ' - %s
-' "${migrations[@]}" >&2
+printf ' - %s\n' "${migrations[@]}" >&2
 
 latest_migration="${migrations[${#migrations[@]}-1]}"
 
 echo "Migration mais recente detectada: $latest_migration" >&2
-supabase db push
+TMP_SUPABASE_DIR=$(mktemp -d)
+trap 'rm -rf "$TMP_SUPABASE_DIR"' EXIT
+
+mkdir -p "$TMP_SUPABASE_DIR/supabase/migrations"
+timestamp=$(date +%Y%m%d%H%M%S)
+cp "$latest_migration" "$TMP_SUPABASE_DIR/supabase/migrations/${timestamp}__products.sql"
+
+if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
+  echo "Linkando projeto Supabase ${SUPABASE_PROJECT_ID} (workdir temp)" >&2
+  supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
+fi
+
+supabase db push --workdir "$TMP_SUPABASE_DIR"
 
 echo "Deploy da function products" >&2
 supabase functions deploy products

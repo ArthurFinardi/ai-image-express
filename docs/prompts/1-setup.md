@@ -49,6 +49,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    .vscode/
 
    # Supabase local
+   supabase
    supabase/.branches
    supabase/.temp
    supabase/.env
