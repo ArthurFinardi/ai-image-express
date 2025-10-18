@@ -16,9 +16,56 @@ const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
 const { api } = createProductModule(provider);
 api.use("*", createLoggerMiddleware());
 
+const DEFAULT_PORT = 8080;
+
 if (import.meta.main) {
-  console.log("[products] listening on http://localhost:8000");
-  Deno.serve(api.fetch);
+  const desiredPort = Number(Deno.env.get("PORT") ?? String(DEFAULT_PORT));
+  startServer(desiredPort);
+}
+
+function startServer(port: number) {
+  try {
+    const server = Deno.serve({ hostname: "0.0.0.0", port }, api.fetch);
+    const actualPort = (server.addr as Deno.NetAddr).port;
+    console.log(`[products] listening on http://localhost:${actualPort}`);
+    return server;
+  } catch (error) {
+    if (error instanceof Deno.errors.AddrInUse && port === DEFAULT_PORT) {
+      console.warn(`[products] port ${port} in use, attempting to free it`);
+      killProcessOnPort(port);
+      const server = Deno.serve({ hostname: "0.0.0.0", port }, api.fetch);
+      const actualPort = (server.addr as Deno.NetAddr).port;
+      console.log(`[products] listening on http://localhost:${actualPort}`);
+      return server;
+    }
+    if (error instanceof Deno.errors.AddrInUse) {
+      console.warn(`[products] port ${port} in use, selecting random port`);
+      const server = Deno.serve({ hostname: "0.0.0.0", port: 0 }, api.fetch);
+      const actualPort = (server.addr as Deno.NetAddr).port;
+      console.log(`[products] listening on http://localhost:${actualPort}`);
+      return server;
+    }
+    throw error;
+  }
+}
+
+function killProcessOnPort(port: number) {
+  try {
+    const command = new Deno.Command("lsof", {
+      args: ["-t", `-i:${port}`],
+    });
+    const output = command.outputSync();
+    const pids = new TextDecoder().decode(output.stdout)
+      .split("\n")
+      .map((pid) => pid.trim())
+      .filter(Boolean);
+    for (const pid of pids) {
+      console.warn(`[products] killing process ${pid} on port ${port}`);
+      new Deno.Command("kill", { args: [pid] }).outputSync();
+    }
+  } catch (error) {
+    console.warn(`[products] unable to check/kill port ${port}:`, error);
+  }
 }
 
 async function runDeploy() {

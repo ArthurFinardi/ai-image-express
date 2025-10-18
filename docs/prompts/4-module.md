@@ -44,10 +44,13 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    - `src/modules/<nome>/presenter/index.ts`
 
    ## Root
-   - `src/modules/<nome>/index.ts` (function/edge entrypoint usando
-     `create<Nome>Module`)
-   - `src/modules/<nome>/deploy.script`
-   - `src/modules/<nome>/task.ts`
+   - `src/modules/<nome>/index.ts`: chama `create<Nome>Module`, injeta
+     `createLoggerMiddleware` e inicia `Deno.serve(api.fetch)` quando
+     `import.meta.main` (porta `PORT` ou 8080).
+   - `src/modules/<nome>/deploy.script`: script detalhado (ver abaixo) para fmt,
+     lint, checks, migrations e deploy Supabase.
+   - `src/modules/<nome>/task.ts`: aceita `--deploy`, aplica middleware de logs,
+     levanta `Deno.serve` na porta 8080 (libera a porta se ocupada).
 
 4. Regras para o datasource:
    - Se a resposta do solicitante for `supabase`, utilize
@@ -66,9 +69,19 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    - Todos os retornos de servicos/datasource/repositorio devem usar o helper
      `result`.
 
-7. Deploy script:
-   - Similar ao `products/deploy.script`: lint/check, localizar migrations
-     (executar a mais recente) e `supabase functions deploy <nome>`.
+7. **Deploy script**: siga este padrão ao criar `src/modules/<nome>/deploy.script`:
+   1. Defina `ROOT`, `MODULE_DIR`, `MIGRATIONS_DIR` (e, se necessário, diretórios temporários).
+   2. Execute `deno fmt --check src`, `deno lint src`, `deno check` nos arquivos principais do módulo.
+   3. Liste migrations em `src/modules/<nome>/data/migrations` e valide que existe ao menos uma.
+   4. Pegue a migration mais recente (`latest_migration`).
+   5. Se `SUPABASE_PROJECT_ID` estiver definido, execute `supabase link --project-ref ...` (opcionalmente em um workdir temporário se precisar copiar migrations).
+   6. Copie/aplique a migration conforme necessidade (ex.: via diretório temporário + `supabase db push`).
+   7. Por fim, `supabase functions deploy <nome>`.
+
+8. Atualize `deno.json` adicionando a task `${nome}` no formato:
+   ```json
+   "${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/${nome}/task.ts"
+   ```
 
 # Checagem
 
