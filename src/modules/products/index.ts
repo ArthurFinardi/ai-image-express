@@ -12,10 +12,18 @@ api.use("*", createLoggerMiddleware());
 
 const app = new Hono();
 app.route("/", api);
-app.route("/products", api);
 
 if (import.meta.main) {
-  Deno.serve(app.fetch);
+  Deno.serve((request: Request) => {
+    const url = new URL(request.url);
+    if (url.pathname.startsWith("/products")) {
+      const rewritten = new URL(request.url);
+      rewritten.pathname = url.pathname.replace(/^\/products/, "") || "/";
+      const forward = new Request(rewritten, request);
+      return api.fetch(forward);
+    }
+    return app.fetch(request);
+  });
 }
 
 export { createProductModule } from "./presenter/index.ts";
