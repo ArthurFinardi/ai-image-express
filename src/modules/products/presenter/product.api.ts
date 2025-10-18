@@ -1,6 +1,7 @@
 import {
   type AppError,
   createAppError,
+  createOpenApiDocs,
   type Result,
   result,
 } from "../../../core/index.ts";
@@ -11,6 +12,7 @@ import type {
   IProductViewModel,
   UpdateProductRequest,
 } from "./product.viewmodel.ts";
+import { productOpenApiDocument } from "./product.openapi.ts";
 
 type ApiResult<T> = Result<T, AppError>;
 type JsonOutput = Record<string, unknown> | Array<Record<string, unknown>>;
@@ -24,6 +26,14 @@ type JsonOutput = Record<string, unknown> | Array<Record<string, unknown>>;
  */
 export const createProductApi = (viewModel: IProductViewModel): Hono => {
   const app = new Hono();
+  const docs = createOpenApiDocs({
+    title: "Products API",
+    specUrl: "./openapi.json",
+  });
+
+  app.get("/openapi.json", (c: Context) => c.json(productOpenApiDocument));
+  app.get("/scalar", docs.scalar);
+  app.get("/swagger", docs.swagger);
 
   app.get("/", async (c: Context) => {
     const outcome = await viewModel.list();

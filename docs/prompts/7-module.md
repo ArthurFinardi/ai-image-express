@@ -83,6 +83,15 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    "${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/${nome}/task.ts"
    ```
 
+9. Integre a documentacao OpenAPI reutilizando `src/core/openapi/`:
+   - Crie `src/modules/<nome>/presenter/<nome>.openapi.ts` exportando um objeto `...OpenApiDocument` (use `as const`) descrevendo endpoints, esquemas e respostas.
+   - No arquivo `presenter/<nome>.api.ts`, importe `createOpenApiDocs` de `src/core/openapi/openapi.ts` (via barrel `src/core/index.ts`) e o documento criado acima.
+   - Dentro da funcao `create<Nome>Api`, instancie `createOpenApiDocs({ title: "<Nome> API", specUrl: "./openapi.json" })`.
+   - Adicione as rotas:
+     - `app.get("/openapi.json", ...)` retornando o documento com `c.json`.
+     - `app.get("/scalar", docs.scalar)` e `app.get("/swagger", docs.swagger)`; use caminhos simples sem o prefixo `/docs/`.
+   - Garanta que o bundle exportado por `createOpenApiDocs` esteja acessivel a partir do modulo via `src/core/index.ts`.
+
 # Checagem
 
 - Garanta que barrels (`index.ts`) existam em cada pasta.
