@@ -94,11 +94,47 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
        - Monta bindings (datasource → repository → service → viewmodel → API).
 
 7. **Etapa 4 – Root e utilitarios**
-   - `src/modules/<nome>/index.ts`: chama `create<Nome>Module`, aplica
-     `createLoggerMiddleware`, inicia `Deno.serve(api.fetch)` quando
-     `import.meta.main` (porta `PORT` ou 8080).
-   - `src/modules/<nome>/deploy.script`: script detalhado (fmt, lint, checks,
-     migrations, deploy Supabase). Incluir tolerancia quando migrations ja
+   - `src/modules/<nome>/index.ts`:
+     - Instancie o modulo (`create<Nome>Module`) e aplique `createLoggerMiddleware`.
+     - Crie um `Hono` raiz e registre as rotas no caminho `/`.
+     - Implemente um handler que reescreve qualquer prefixo `/<nome>` (necessario em Supabase Functions, onde a request chega como `/functions/v1/<nome>...`).
+     - Exporte tanto o `app` quanto o handler (`<nome>Fetch`) para permitir reutilizacao.
+     - Exemplo:
+       ```ts
+       import { Hono } from "../../deps.ts";
+       import {
+         loadSupabaseConfigFromEnv,
+         SupabaseClientFactory,
+       } from "../../core/infra/index.ts";
+       import { createLoggerMiddleware } from "../../core/logger/index.ts";
+       import { create<Nome>Module } from "./presenter/index.ts";
+
+       const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
+       const { api } = create<Nome>Module(provider);
+       api.use("*", createLoggerMiddleware());
+
+       const app = new Hono();
+       app.route("/", api);
+
+       const handleRequest = (request: Request) => {
+         const url = new URL(request.url);
+         if (url.pathname === "/<nome>" || url.pathname.startsWith("/<nome>/")) {
+           const rewritten = new URL(request.url);
+           rewritten.pathname = url.pathname.replace(/^\/<nome>/, "") || "/";
+           return app.fetch(new Request(rewritten, request));
+         }
+         return app.fetch(request);
+       };
+
+       if (import.meta.main) {
+         Deno.serve(handleRequest);
+       }
+
+       export { create<Nome>Module } from "./presenter/index.ts";
+       export { app as <nome>App, handleRequest as <nome>Fetch };
+       ```
+  - `src/modules/<nome>/deploy.script`: script detalhado (fmt, lint, checks,
+    migrations, deploy Supabase). Incluir tolerancia quando migrations ja
      estiverem aplicadas (ver exemplo de `products`).
    - `src/modules/<nome>/task.ts`: aceita `--deploy`, aplica middleware de logs,
      levanta `Deno.serve` na porta 8080 (libera a porta se ocupada) e, quando em
