@@ -15,6 +15,11 @@ export interface AppErrorOptions {
   details?: Record<string, unknown>;
 }
 
+export interface NormalizeAppErrorOptions extends AppErrorOptions {
+  code?: string;
+  message?: string;
+}
+
 /**
  * Cria uma instancia de AppError com metadados opcionais.
  * Exemplo de uso:
@@ -51,11 +56,6 @@ export const isAppError = (error: unknown): error is AppError =>
   error !== null &&
   "code" in error &&
   "message" in error;
-
-export interface NormalizeAppErrorOptions extends AppErrorOptions {
-  code?: string;
-  message?: string;
-}
 
 /**
  * Converte qualquer erro desconhecido em AppError.
