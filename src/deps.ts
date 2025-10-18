@@ -5,7 +5,7 @@ export { Hono } from "npm:hono@4.3.11";
 export type { Context, MiddlewareHandler } from "npm:hono@4.3.11";
 export { cors } from "npm:hono@4.3.11/cors";
 export { swaggerUI } from "npm:@hono/swagger-ui@0.2.1";
-export { Scalar, apiReference } from "npm:@scalar/hono-api-reference@0.9.22";
+export { apiReference, Scalar } from "npm:@scalar/hono-api-reference@0.9.22";
 
 // Supabase SDK (browser build)
 export {

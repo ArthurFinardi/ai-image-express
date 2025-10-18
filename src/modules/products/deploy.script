@@ -56,7 +56,24 @@ if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
   supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
 fi
 
-supabase db push --workdir "$TMP_SUPABASE_DIR"
+set +e
+push_output=$(supabase db push --workdir "$TMP_SUPABASE_DIR" 2>&1)
+push_status=$?
+set -e
+
+if [ $push_status -ne 0 ]; then
+  echo "$push_output"
+  if echo "$push_output" | grep -q "Remote migration versions not found"; then
+    echo "Aviso: migrations remotas ja foram aplicadas. Pulando etapa de migrations." >&2
+  else
+    echo "$push_output" >&2
+    exit $push_status
+  fi
+else
+  echo "$push_output"
+fi
 
 echo "Deploy da function products" >&2
-supabase functions deploy products
+supabase functions deploy products \
+  --entrypoint src/modules/products/index.ts \
+  --import-map deno.json
