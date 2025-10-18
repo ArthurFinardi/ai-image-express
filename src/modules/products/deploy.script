@@ -51,6 +51,27 @@ mkdir -p "$TMP_SUPABASE_DIR/supabase/migrations"
 timestamp=$(date +%Y%m%d%H%M%S)
 cp "$latest_migration" "$TMP_SUPABASE_DIR/supabase/migrations/${timestamp}__products.sql"
 
+# Copia recursos necessarios para o diretorio temporario
+cp -R "$ROOT/src" "$TMP_SUPABASE_DIR/src"
+cp "$ROOT/deno.json" "$TMP_SUPABASE_DIR/deno.json"
+[ -f "$ROOT/deno.lock" ] && cp "$ROOT/deno.lock" "$TMP_SUPABASE_DIR/deno.lock"
+
+mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/products"
+cat > "$TMP_SUPABASE_DIR/supabase/functions/products/index.ts" <<'EOF'
+import {
+  loadSupabaseConfigFromEnv,
+  SupabaseClientFactory,
+} from "../../../src/core/infra/index.ts";
+import { createLoggerMiddleware } from "../../../src/core/logger/index.ts";
+import { createProductModule } from "../../../src/modules/products/presenter/index.ts";
+
+const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
+const { api } = createProductModule(provider);
+api.use("*", createLoggerMiddleware());
+
+Deno.serve(api.fetch);
+EOF
+
 if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
   echo "Linkando projeto Supabase ${SUPABASE_PROJECT_ID} (workdir temp)" >&2
   supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
@@ -74,6 +95,4 @@ else
 fi
 
 echo "Deploy da function products" >&2
-supabase functions deploy products \
-  --entrypoint src/modules/products/index.ts \
-  --import-map deno.json
+supabase functions deploy products --workdir "$TMP_SUPABASE_DIR"

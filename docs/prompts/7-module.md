@@ -126,6 +126,107 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    5. Se `SUPABASE_PROJECT_ID` estiver definido, execute `supabase link --project-ref ...` (opcionalmente em um workdir temporário se precisar copiar migrations).
    6. Copie/aplique a migration conforme necessidade (ex.: via diretório temporário + `supabase db push`).
    7. Por fim, `supabase functions deploy <nome>`.
+   8. O código de deploy.script deve ser similar a este, ajustando apenas o nome correto para o modulo:  
+   ```bash
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+    MODULE_DIR="$ROOT/src/modules/products"
+    MIGRATIONS_DIR="$MODULE_DIR/data/migrations"
+
+    cd "$ROOT"
+
+    deno fmt --check src
+
+    deno lint src
+
+    deno check src/modules/products/index.ts
+
+    deno check src/modules/products/presenter/product.api.ts
+
+    deno check src/modules/products/presenter/product.viewmodel.ts
+
+    deno check src/modules/products/presenter/index.ts
+
+    deno check src/modules/products/data/datasource/product.datasource.ts
+
+    deno check src/modules/products/data/repositories/product.repository.ts
+
+    if [ ! -d "$MIGRATIONS_DIR" ]; then
+      echo "Diretorio de migrations nao encontrado: $MIGRATIONS_DIR" >&2
+      exit 1
+    fi
+
+    migrations=()
+    while IFS= read -r file; do
+      migrations+=("$file")
+    done < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
+
+    if [ ${#migrations[@]} -eq 0 ]; then
+      echo "Nenhuma migration encontrada em $MIGRATIONS_DIR" >&2
+      exit 1
+    fi
+
+    echo "Migrations detectadas:" >&2
+    printf ' - %s\n' "${migrations[@]}" >&2
+
+    latest_migration="${migrations[${#migrations[@]}-1]}"
+
+    echo "Migration mais recente detectada: $latest_migration" >&2
+    TMP_SUPABASE_DIR=$(mktemp -d)
+    trap 'rm -rf "$TMP_SUPABASE_DIR"' EXIT
+
+    mkdir -p "$TMP_SUPABASE_DIR/supabase/migrations"
+    timestamp=$(date +%Y%m%d%H%M%S)
+    cp "$latest_migration" "$TMP_SUPABASE_DIR/supabase/migrations/${timestamp}__products.sql"
+
+    # Copia recursos necessarios para o diretorio temporario
+    cp -R "$ROOT/src" "$TMP_SUPABASE_DIR/src"
+    cp "$ROOT/deno.json" "$TMP_SUPABASE_DIR/deno.json"
+    [ -f "$ROOT/deno.lock" ] && cp "$ROOT/deno.lock" "$TMP_SUPABASE_DIR/deno.lock"
+
+    mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/products"
+    cat > "$TMP_SUPABASE_DIR/supabase/functions/products/index.ts" <<'EOF'
+    import {
+      loadSupabaseConfigFromEnv,
+      SupabaseClientFactory,
+    } from "../../../src/core/infra/index.ts";
+    import { createLoggerMiddleware } from "../../../src/core/logger/index.ts";
+    import { createProductModule } from "../../../src/modules/products/presenter/index.ts";
+
+    const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
+    const { api } = createProductModule(provider);
+    api.use("*", createLoggerMiddleware());
+
+    Deno.serve(api.fetch);
+    EOF
+
+    if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
+      echo "Linkando projeto Supabase ${SUPABASE_PROJECT_ID} (workdir temp)" >&2
+      supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
+    fi
+
+    set +e
+    push_output=$(supabase db push --workdir "$TMP_SUPABASE_DIR" 2>&1)
+    push_status=$?
+    set -e
+
+    if [ $push_status -ne 0 ]; then
+      echo "$push_output"
+      if echo "$push_output" | grep -q "Remote migration versions not found"; then
+        echo "Aviso: migrations remotas ja foram aplicadas. Pulando etapa de migrations." >&2
+      else
+        echo "$push_output" >&2
+        exit $push_status
+      fi
+    else
+      echo "$push_output"
+    fi
+
+    echo "Deploy da function products" >&2
+    supabase functions deploy products --workdir "$TMP_SUPABASE_DIR"
+  ```
 
 9. Atualize `deno.json` adicionando a task `${nome}` no formato:
    ```json
