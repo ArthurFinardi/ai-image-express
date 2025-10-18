@@ -128,14 +128,21 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
        "deno.enable": true,
        "deno.lint": true,
        "deno.suggest.imports.hosts": {
-         "https://deno.land": true,
-         "npm:": true
-       },
-       "deno.enablePaths": [
-         "src"
-       ]
+        "https://deno.land": true,
+        "npm:": true
+      },
+      "deno.enablePaths": [
+        "src"
+      ]
      }
      ```
+
+8. **Criar `README.md`**\
+   Adicione um arquivo `README.md` na raiz contendo:
+   - Nome e descricao do projeto.
+   - Instrucoes para rodar localmente (`deno task <modulo>`).
+   - Orientacoes de deploy (`deno task <modulo> --deploy` ou workflow CI).
+   - Lista das variaveis de ambiente essenciais (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID`, etc.).
 
 # Checagem
 

@@ -228,12 +228,12 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
     supabase functions deploy products --workdir "$TMP_SUPABASE_DIR"
   ```
 
-9. Atualize `deno.json` adicionando a task `${nome}` no formato:
+10. Atualize `deno.json` adicionando a task `${nome}` no formato:
    ```json
    "${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/${nome}/task.ts"
    ```
 
-10. Integre a documentacao OpenAPI reutilizando `src/core/openapi/`:
+11. Integre a documentacao OpenAPI reutilizando `src/core/openapi/`:
    - Crie `src/modules/<nome>/presenter/<nome>.openapi.ts` exportando um objeto `...OpenApiDocument` (use `as const`) descrevendo endpoints, esquemas e respostas.
    - No arquivo `presenter/<nome>.api.ts`, importe `createOpenApiDocs` de `src/core/openapi/openapi.ts` (via barrel `src/core/index.ts`) e o documento criado acima.
    - Dentro da funcao `create<Nome>Api`, instancie `createOpenApiDocs({ title: "<Nome> API", specUrl: "./openapi.json" })`.
@@ -241,6 +241,63 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
      - `app.get("/openapi.json", ...)` retornando o documento com `c.json`.
      - `app.get("/scalar", docs.scalar)` e `app.get("/swagger", docs.swagger)`; use caminhos simples sem o prefixo `/docs/`.
    - Garanta que o bundle exportado por `createOpenApiDocs` esteja acessivel a partir do modulo via `src/core/index.ts`.
+
+12. **CI/CD**
+    - Crie (ou atualize) o workflow `.github/workflows/<nome>-deploy.yml`. Caso ja exista para outro modulo, use-o como referencia e ajuste nomes/caminhos.
+    - O workflow deve:
+      1. Disparar em `push` para `main` somente quando arquivos `src/modules/<nome>/**` forem modificados (use filtro `paths`).
+      2. Incluir `workflow_dispatch` para rodar manualmente.
+      3. Etapas minimas:
+         - `actions/checkout`.
+         - `denoland/setup-deno@v1` com `deno-version: 2.5.4` (ou a versao atual usada no projeto).
+         - `supabase/setup-cli@v1` para instalar o Supabase CLI.
+         - Cache do `DENO_DIR` com `actions/cache`.
+         - Passo que cria um `.env` temporario no runner com os secrets do repositorio.
+         - Execucao de `deno task <nome> --deploy`.
+    - Exemplo (substitua `<nome>` pelo nome real do modulo):
+      ```yaml
+      name: Deploy <Nome> Module
+
+      on:
+        push:
+          branches: [main]
+          paths:
+            - "src/modules/<nome>/**"
+        workflow_dispatch:
+
+      jobs:
+        deploy:
+          runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v4
+            - uses: denoland/setup-deno@v1
+              with:
+                deno-version: 2.5.4
+            - uses: supabase/setup-cli@v1
+              with:
+                version: latest
+            - uses: actions/cache@v4
+              with:
+                path: ~/.cache/deno
+                key: ${{ runner.os }}-deno-${{ hashFiles('deno.lock') }}
+                restore-keys: |
+                  ${{ runner.os }}-deno-
+            - name: Create environment file
+              run: |
+                cat <<'EOF' > .env
+                SUPABASE_URL=${{ secrets.SUPABASE_URL }}
+                SUPABASE_ANON_KEY=${{ secrets.SUPABASE_ANON_KEY }}
+                SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+                SUPABASE_PROJECT_ID=${{ secrets.SUPABASE_PROJECT_ID }}
+                SUPABASE_DB_PASSWORD=${{ secrets.SUPABASE_DB_PASSWORD }}
+                EOF
+            - name: Deploy <nome>
+              env:
+                SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+                SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+              run: deno task <nome> --deploy
+      ```
+    - Assegure-se de que os secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_DB_PASSWORD` estejam configurados no GitHub antes de habilitar o pipeline.
 
 # Checagem
 
