@@ -1,4 +1,4 @@
-import { apiReference } from "../../deps.ts";
+import { Scalar } from "../../deps.ts";
 
 export interface ScalarDocsOptions {
   title: string;
@@ -9,9 +9,7 @@ export interface ScalarDocsOptions {
  * Cria middleware Hono para UI Scalar.
  */
 export const createScalarDocs = (options: ScalarDocsOptions) =>
-  apiReference({
-    title: options.title,
-    spec: {
-      url: options.specUrl,
-    },
+  Scalar({
+    pageTitle: options.title,
+    url: options.specUrl,
   });
