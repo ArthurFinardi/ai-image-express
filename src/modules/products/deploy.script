@@ -58,18 +58,9 @@ cp "$ROOT/deno.json" "$TMP_SUPABASE_DIR/deno.json"
 
 mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/products"
 cat > "$TMP_SUPABASE_DIR/supabase/functions/products/index.ts" <<'EOF'
-import {
-  loadSupabaseConfigFromEnv,
-  SupabaseClientFactory,
-} from "../../../src/core/infra/index.ts";
-import { createLoggerMiddleware } from "../../../src/core/logger/index.ts";
-import { createProductModule } from "../../../src/modules/products/presenter/index.ts";
+import { productsFetch } from "../../../src/modules/products/index.ts";
 
-const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
-const { api } = createProductModule(provider);
-api.use("*", createLoggerMiddleware());
-
-Deno.serve(api.fetch);
+Deno.serve(productsFetch);
 EOF
 
 if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
