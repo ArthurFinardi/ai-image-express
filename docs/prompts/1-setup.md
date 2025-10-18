@@ -1,9 +1,13 @@
 # Objetivo
-Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`, `src/deps.ts`, `deno.json`, `deno.lock` e configuracoes do VS Code para Deno.
+
+Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
+`src/deps.ts`, `deno.json`, `deno.lock` e configuracoes do VS Code para Deno.
 
 # Instrucao
-1. **Estrutura de diretorios**  
-   Crie, na raiz do repositorio, as seguintes pastas (preservando hierarquia e nomes exatos):
+
+1. **Estrutura de diretorios**\
+   Crie, na raiz do repositorio, as seguintes pastas (preservando hierarquia e
+   nomes exatos):
    - `src`
    - `src/core`
    - `src/core/helpers`
@@ -14,9 +18,10 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    - `src/core/infra/supabase`
    - `src/modules`
    - `docs/prompts`
-   - Para cada pasta criada, adicione um `index.ts` vazio servindo como barrel file.
+   - Para cada pasta criada, adicione um `index.ts` vazio servindo como barrel
+     file.
 
-2. **Criar `.gitignore`**  
+2. **Criar `.gitignore`**\
    Gere o arquivo `.gitignore` na raiz com o conteudo:
    ```
    # Ambiente e variaveis
@@ -54,7 +59,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    logs/
    ```
 
-3. **Criar `.env`**  
+3. **Criar `.env`**\
    Adicione o arquivo `.env` na raiz com:
    ```
    SUPABASE_URL="https://your-project.supabase.co"
@@ -63,7 +68,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    SUPABASE_PROJECT_ID="your-project-id"
    ```
 
-4. **Criar `deno.json`**  
+4. **Criar `deno.json`**\
    Adicione um arquivo `deno.json` na raiz contendo:
    ```json
    {
@@ -73,10 +78,12 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    }
    ```
 
-5. **Criar `deno.lock`**  
-   Caso ainda nao exista, inicialize o lock executando `deno cache src/deps.ts` (gera automaticamente) ou crie um arquivo vazio `deno.lock` que sera preenchido no primeiro cache.
+5. **Criar `deno.lock`**\
+   Caso ainda nao exista, inicialize o lock executando `deno cache src/deps.ts`
+   (gera automaticamente) ou crie um arquivo vazio `deno.lock` que sera
+   preenchido no primeiro cache.
 
-6. **Criar `src/deps.ts`**  
+6. **Criar `src/deps.ts`**\
    Adicione o arquivo `src/deps.ts` com:
    ```ts
    import process from "node:process";
@@ -104,7 +111,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    ```
    Em seguida execute `deno cache src/deps.ts`.
 
-7. **Configurar VS Code (`.vscode/`)**  
+7. **Configurar VS Code (`.vscode/`)**\
    Crie a pasta `.vscode` com dois arquivos:
    - `extensions.json`:
      ```json
@@ -130,7 +137,10 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
      ```
 
 # Checagem
+
 - Confirme que a estrutura de pastas corresponde exatamente à lista acima.
 - Verifique que cada pasta possui um `index.ts` (barrel file) conforme padrao.
-- Verifique que `.gitignore`, `src/deps.ts`, `deno.json`, `deno.lock` e os arquivos em `.vscode/` foram criados com o conteudo indicado.
-- Assegure-se de que `deno cache src/deps.ts` foi executado apos criar o arquivo, gerando/atualizando o `deno.lock`.
+- Verifique que `.gitignore`, `src/deps.ts`, `deno.json`, `deno.lock` e os
+  arquivos em `.vscode/` foram criados com o conteudo indicado.
+- Assegure-se de que `deno cache src/deps.ts` foi executado apos criar o
+  arquivo, gerando/atualizando o `deno.lock`.

@@ -1,4 +1,4 @@
-import { result, type AppError, type Result } from "../../../../core/index.ts";
+import { type AppError, type Result, result } from "../../../../core/index.ts";
 import { Product } from "../../domain/entities/index.ts";
 import type {
   CreateProductRequest,
@@ -17,12 +17,14 @@ export class ProductRepository implements IProductRepository {
   async findById(id: string): Promise<Result<Product, AppError>> {
     const modelOutcome = result.from(await this.dataSource.findById(id));
     if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const entityOutcome = result.from(modelOutcome.SuccessValue().toEntity());
     if (entityOutcome.isError()) {
-      return result.Error<Product, AppError>(entityOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(entityOutcome.ErrorValue())
+        .unwrap();
     }
 
     return entityOutcome.unwrap();
@@ -31,12 +33,14 @@ export class ProductRepository implements IProductRepository {
   async findByName(name: string): Promise<Result<Product, AppError>> {
     const modelOutcome = result.from(await this.dataSource.findByName(name));
     if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const entityOutcome = result.from(modelOutcome.SuccessValue().toEntity());
     if (entityOutcome.isError()) {
-      return result.Error<Product, AppError>(entityOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(entityOutcome.ErrorValue())
+        .unwrap();
     }
 
     return entityOutcome.unwrap();
@@ -45,14 +49,16 @@ export class ProductRepository implements IProductRepository {
   async list(): Promise<Result<Product[], AppError>> {
     const listOutcome = result.from(await this.dataSource.list());
     if (listOutcome.isError()) {
-      return result.Error<Product[], AppError>(listOutcome.ErrorValue()).unwrap();
+      return result.Error<Product[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
     }
 
     const entities: Product[] = [];
     for (const model of listOutcome.SuccessValue()) {
       const entityOutcome = result.from(model.toEntity());
       if (entityOutcome.isError()) {
-        return result.Error<Product[], AppError>(entityOutcome.ErrorValue()).unwrap();
+        return result.Error<Product[], AppError>(entityOutcome.ErrorValue())
+          .unwrap();
       }
       entities.push(entityOutcome.SuccessValue());
     }
@@ -72,7 +78,8 @@ export class ProductRepository implements IProductRepository {
       ProductModel.fromEntity(entityOutcome.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const persisted = result.from(
@@ -93,14 +100,18 @@ export class ProductRepository implements IProductRepository {
   async update(
     payload: UpdateProductRequest,
   ): Promise<Result<Product, AppError>> {
-    const currentModel = result.from(await this.dataSource.findById(payload.id));
+    const currentModel = result.from(
+      await this.dataSource.findById(payload.id),
+    );
     if (currentModel.isError()) {
-      return result.Error<Product, AppError>(currentModel.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(currentModel.ErrorValue())
+        .unwrap();
     }
 
     const currentEntity = result.from(currentModel.SuccessValue().toEntity());
     if (currentEntity.isError()) {
-      return result.Error<Product, AppError>(currentEntity.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(currentEntity.ErrorValue())
+        .unwrap();
     }
 
     const updatedEntity = result.from(
@@ -114,7 +125,8 @@ export class ProductRepository implements IProductRepository {
       ProductModel.fromEntity(updatedEntity.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const persisted = result.from(
@@ -135,12 +147,14 @@ export class ProductRepository implements IProductRepository {
   async deactivate(id: string): Promise<Result<Product, AppError>> {
     const currentModel = result.from(await this.dataSource.findById(id));
     if (currentModel.isError()) {
-      return result.Error<Product, AppError>(currentModel.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(currentModel.ErrorValue())
+        .unwrap();
     }
 
     const currentEntity = result.from(currentModel.SuccessValue().toEntity());
     if (currentEntity.isError()) {
-      return result.Error<Product, AppError>(currentEntity.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(currentEntity.ErrorValue())
+        .unwrap();
     }
 
     const updatedEntity = result.from(
@@ -154,7 +168,8 @@ export class ProductRepository implements IProductRepository {
       ProductModel.fromEntity(updatedEntity.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue()).unwrap();
+      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const persisted = result.from(

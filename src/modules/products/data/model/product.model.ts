@@ -1,9 +1,9 @@
 import {
+  type AppError,
   createAppError,
   jsonHelper,
-  result,
-  type AppError,
   type Result,
+  result,
 } from "../../../../core/index.ts";
 import type { Product } from "../../domain/entities/index.ts";
 import { Product as ProductEntity } from "../../domain/entities/index.ts";

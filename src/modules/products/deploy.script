@@ -28,7 +28,10 @@ if [ ! -d "$MIGRATIONS_DIR" ]; then
   exit 1
 fi
 
-mapfile -t migrations < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
+migrations=()
+while IFS= read -r file; do
+  migrations+=("$file")
+done < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
 
 if [ ${#migrations[@]} -eq 0 ]; then
   echo "Nenhuma migration encontrada em $MIGRATIONS_DIR" >&2
@@ -41,8 +44,8 @@ printf ' - %s
 
 latest_migration="${migrations[${#migrations[@]}-1]}"
 
-echo "Executando migration mais recente: $latest_migration" >&2
-supabase db execute --file "$latest_migration"
+echo "Migration mais recente detectada: $latest_migration" >&2
+supabase db push
 
 echo "Deploy da function products" >&2
 supabase functions deploy products

@@ -1,4 +1,7 @@
-import { SupabaseClientFactory, loadSupabaseConfigFromEnv } from "../../core/infra/index.ts";
+import {
+  loadSupabaseConfigFromEnv,
+  SupabaseClientFactory,
+} from "../../core/infra/index.ts";
 import { createProductModule } from "./presenter/index.ts";
 
 const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());

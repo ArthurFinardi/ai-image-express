@@ -1,8 +1,8 @@
 import {
-  createAppError,
-  result,
   type AppError,
+  createAppError,
   type Result,
+  result,
 } from "../helpers/index.ts";
 import type { LogEntry, Logger } from "./logger.types.ts";
 

@@ -1,14 +1,11 @@
 import {
-  createAppError,
-  result,
   type AppError,
+  createAppError,
   type Result,
+  result,
 } from "../../../../core/index.ts";
 import type { SupabaseClientProvider } from "../../../../core/index.ts";
-import {
-  ProductModel,
-  type ProductRecord,
-} from "../model/index.ts";
+import { ProductModel, type ProductRecord } from "../model/index.ts";
 
 export interface IProductDatasource {
   findById(id: string): Promise<Result<ProductModel, AppError>>;

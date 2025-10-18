@@ -1,7 +1,7 @@
 import {
   createClient,
-  type SupabaseClient,
   nodeProcess,
+  type SupabaseClient,
 } from "../../../deps.ts";
 import { SupabaseConfig } from "./supabase_config.ts";
 

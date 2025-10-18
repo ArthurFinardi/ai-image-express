@@ -1,9 +1,9 @@
 import {
+  type AppError,
   createAppError,
+  type Result,
   result,
   ResultHandler,
-  type AppError,
-  type Result,
 } from "../../../../core/index.ts";
 
 /**
@@ -105,10 +105,10 @@ export class Product {
    * Retorna representacao serializavel do produto.
    * Exemplo de uso:
    * ```ts
- * const created = result.from(Product.create(payload));
- * if (created.isSuccess()) {
- *   const json = created.SuccessValue().toSnapshot();
- * }
+   * const created = result.from(Product.create(payload));
+   * if (created.isSuccess()) {
+   *   const json = created.SuccessValue().toSnapshot();
+   * }
    * ```
    */
   toSnapshot(): ProductSnapshot {
@@ -119,14 +119,14 @@ export class Product {
    * Cria um produto a partir de parametros do dominio.
    * Exemplo de uso:
    * ```ts
- * const created = result.from(Product.create({
- *   title: "Plano Voice Express",
- *   description: "Plano com IA",
- *   priceCents: 9900,
- * }));
- * if (created.isSuccess()) {
- *   console.log(created.SuccessValue().id);
- * }
+   * const created = result.from(Product.create({
+   *   title: "Plano Voice Express",
+   *   description: "Plano com IA",
+   *   priceCents: 9900,
+   * }));
+   * if (created.isSuccess()) {
+   *   console.log(created.SuccessValue().id);
+   * }
    * ```
    */
   static create(
@@ -159,10 +159,10 @@ export class Product {
    * Restaura um produto a partir de dados persistidos.
    * Exemplo de uso:
    * ```ts
- * const restored = result.from(Product.restore(snapshot));
- * if (restored.isSuccess()) {
- *   console.log(restored.SuccessValue().title);
- * }
+   * const restored = result.from(Product.restore(snapshot));
+   * if (restored.isSuccess()) {
+   *   console.log(restored.SuccessValue().title);
+   * }
    * ```
    */
   static restore(snapshot: ProductSnapshot): Result<Product, AppError> {
@@ -179,10 +179,10 @@ export class Product {
    * Retorna uma nova instancia atualizada.
    * Exemplo de uso:
    * ```ts
- * const updated = result.from(product.update({ priceCents: 12900 }));
- * if (updated.isError()) {
- *   console.error(updated.ErrorValue().code);
- * }
+   * const updated = result.from(product.update({ priceCents: 12900 }));
+   * if (updated.isError()) {
+   *   console.error(updated.ErrorValue().code);
+   * }
    * ```
    */
   update(
@@ -225,7 +225,10 @@ const validatePayload = (
 
   if (!Number.isInteger(request.priceCents) || request.priceCents <= 0) {
     return result.Error<void, AppError>(
-      createAppError("PRODUCT_INVALID_PRICE", "Preco deve ser inteiro positivo"),
+      createAppError(
+        "PRODUCT_INVALID_PRICE",
+        "Preco deve ser inteiro positivo",
+      ),
     );
   }
 
@@ -257,7 +260,10 @@ const validateUpdate = (
       !Number.isInteger(changes.priceCents) || changes.priceCents <= 0
     ) {
       return result.Error<void, AppError>(
-        createAppError("PRODUCT_INVALID_PRICE", "Preco deve ser inteiro positivo"),
+        createAppError(
+          "PRODUCT_INVALID_PRICE",
+          "Preco deve ser inteiro positivo",
+        ),
       );
     }
   }

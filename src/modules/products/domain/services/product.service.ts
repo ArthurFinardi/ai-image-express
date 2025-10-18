@@ -1,11 +1,15 @@
 import {
+  type AppError,
   createAppError,
+  type Result,
   result,
   ResultHandler,
-  type AppError,
-  type Result,
 } from "../../../../core/index.ts";
-import type { CreateProductRequest, Product, UpdateProductRequest } from "../entities/index.ts";
+import type {
+  CreateProductRequest,
+  Product,
+  UpdateProductRequest,
+} from "../entities/index.ts";
 import type { IProductRepository } from "../repositories/index.ts";
 
 /**

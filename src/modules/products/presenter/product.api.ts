@@ -1,14 +1,14 @@
 import {
-  createAppError,
-  result,
   type AppError,
+  createAppError,
   type Result,
+  result,
 } from "../../../core/index.ts";
-import { Hono, type Context } from "../../../deps.ts";
+import { type Context, Hono } from "../../../deps.ts";
 import type { Product, ProductSnapshot } from "../domain/index.ts";
 import type {
-  IProductViewModel,
   CreateProductRequest,
+  IProductViewModel,
   UpdateProductRequest,
 } from "./product.viewmodel.ts";
 
@@ -27,8 +27,11 @@ export const createProductApi = (viewModel: IProductViewModel): Hono => {
 
   app.get("/", async (c: Context) => {
     const outcome = await viewModel.list();
-    return handleResult<Product[]>(c, outcome, (list: Product[]) =>
-      list.map((product: Product) => toProductJson(product.toSnapshot()))
+    return handleResult<Product[]>(
+      c,
+      outcome,
+      (list: Product[]) =>
+        list.map((product: Product) => toProductJson(product.toSnapshot())),
     );
   });
 

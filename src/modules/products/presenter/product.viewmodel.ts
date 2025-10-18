@@ -1,4 +1,4 @@
-import { result, type Result } from "../../../core/index.ts";
+import type { Result } from "../../../core/index.ts";
 import type { Product, ProductService } from "../domain/index.ts";
 import type {
   CreateProductRequest,
