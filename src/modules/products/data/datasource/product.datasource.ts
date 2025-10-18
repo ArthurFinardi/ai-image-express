@@ -9,7 +9,7 @@ import { ProductModel, type ProductRecord } from "../model/index.ts";
 
 export interface IProductDatasource {
   findById(id: string): Promise<Result<ProductModel, AppError>>;
-  findByName(name: string): Promise<Result<ProductModel, AppError>>;
+  findByName(name: string): Promise<Result<ProductModel[], AppError>>;
   list(): Promise<Result<ProductModel[], AppError>>;
   insert(model: ProductModel): Promise<Result<ProductModel, AppError>>;
   update(model: ProductModel): Promise<Result<ProductModel, AppError>>;
@@ -49,26 +49,31 @@ export class ProductDatasource implements IProductDatasource {
     return ProductModel.fromRecord(data as ProductRecord);
   }
 
-  async findByName(name: string): Promise<Result<ProductModel, AppError>> {
+  async findByName(name: string): Promise<Result<ProductModel[], AppError>> {
+    const pattern = `%${escapeLikePattern(name)}%`;
     const { data, error } = await this.client
       .from(TABLE)
       .select("*")
-      .ilike("title", name)
-      .maybeSingle();
+      .ilike("title", pattern);
 
     if (error) {
-      return result.Error<ProductModel, AppError>(
+      return result.Error<ProductModel[], AppError>(
         mapPostgrestError(error),
       ).unwrap();
     }
 
-    if (!data) {
-      return result.Error<ProductModel, AppError>(
-        createAppError("PRODUCT_NOT_FOUND", "Produto nao encontrado"),
-      ).unwrap();
+    const rows = (data ?? []) as ProductRecord[];
+    const models: ProductModel[] = [];
+    for (const record of rows) {
+      const mapped = result.from(ProductModel.fromRecord(record));
+      if (mapped.isError()) {
+        return result.Error<ProductModel[], AppError>(mapped.ErrorValue())
+          .unwrap();
+      }
+      models.push(mapped.SuccessValue());
     }
 
-    return ProductModel.fromRecord(data as ProductRecord);
+    return result.Success<ProductModel[], AppError>(models).unwrap();
   }
 
   async list(): Promise<Result<ProductModel[], AppError>> {
@@ -144,4 +149,8 @@ const mapPostgrestError = (
   return createAppError("PRODUCT_DATASOURCE_ERROR", "Erro no datasource", {
     details: { message: error.message, details: error.details },
   });
+};
+
+const escapeLikePattern = (term: string): string => {
+  return term.trim().replaceAll("%", "\\%").replaceAll("_", "\\_");
 };

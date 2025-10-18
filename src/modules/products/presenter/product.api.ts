@@ -45,6 +45,17 @@ export const createProductApi = (viewModel: IProductViewModel): Hono => {
     );
   });
 
+  app.get("/search", async (c: Context) => {
+    const term = c.req.query("name") ?? c.req.query("q") ?? "";
+    const outcome = await viewModel.findByName(term);
+    return handleResult<Product[]>(
+      c,
+      outcome,
+      (list: Product[]) =>
+        list.map((product: Product) => toProductJson(product.toSnapshot())),
+    );
+  });
+
   app.get("/:id", async (c: Context) => {
     const outcome = await viewModel.get(c.req.param("id"));
     return handleResult<Product>(

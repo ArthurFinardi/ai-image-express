@@ -17,7 +17,7 @@ import type { AppError, Result } from "../../../../core/index.ts";
  */
 export interface IProductRepository {
   findById(id: string): Promise<Result<Product, AppError>>;
-  findByName(name: string): Promise<Result<Product, AppError>>;
+  findByName(name: string): Promise<Result<Product[], AppError>>;
   list(): Promise<Result<Product[], AppError>>;
   create(payload: CreateProductRequest): Promise<Result<Product, AppError>>;
   update(payload: UpdateProductRequest): Promise<Result<Product, AppError>>;

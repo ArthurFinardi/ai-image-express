@@ -161,6 +161,47 @@ export const productOpenApiDocument = {
         },
       },
     },
+    "/search": {
+      get: {
+        tags: ["Products"],
+        summary:
+          "Busca produtos pelo nome. Suporta correspondencia parcial (case insensitive).",
+        parameters: [
+          {
+            name: "name",
+            in: "query",
+            required: true,
+            description:
+              "Termo utilizado para filtrar produtos pelo titulo. Aceita correspondencia parcial.",
+            schema: {
+              type: "string",
+            },
+            example: "voice",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Lista de produtos que correspondem ao termo.",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Product",
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            $ref: "#/components/responses/BadRequest",
+          },
+          "500": {
+            $ref: "#/components/responses/InternalError",
+          },
+        },
+      },
+    },
   },
   components: {
     parameters: {

@@ -29,7 +29,7 @@ import type { IProductRepository } from "../repositories/index.ts";
  */
 export interface ProductService {
   getById(id: string): Promise<Result<Product, AppError>>;
-  getByName(name: string): Promise<Result<Product, AppError>>;
+  getByName(name: string): Promise<Result<Product[], AppError>>;
   listAll(): Promise<Result<Product[], AppError>>;
   create(payload: CreateProductRequest): Promise<Result<Product, AppError>>;
   update(payload: UpdateProductRequest): Promise<Result<Product, AppError>>;
@@ -62,10 +62,11 @@ export class ProductServiceImpl implements ProductService {
     return await this.repository.list();
   }
 
-  async getByName(name: string): Promise<Result<Product, AppError>> {
+  async getByName(name: string): Promise<Result<Product[], AppError>> {
     const validation = validateName(name);
     if (validation.isError()) {
-      return result.Error<Product, AppError>(validation.ErrorValue()).unwrap();
+      return result.Error<Product[], AppError>(validation.ErrorValue())
+        .unwrap();
     }
     return await this.repository.findByName(name);
   }

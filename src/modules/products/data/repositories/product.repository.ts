@@ -30,20 +30,24 @@ export class ProductRepository implements IProductRepository {
     return entityOutcome.unwrap();
   }
 
-  async findByName(name: string): Promise<Result<Product, AppError>> {
-    const modelOutcome = result.from(await this.dataSource.findByName(name));
-    if (modelOutcome.isError()) {
-      return result.Error<Product, AppError>(modelOutcome.ErrorValue())
+  async findByName(name: string): Promise<Result<Product[], AppError>> {
+    const listOutcome = result.from(await this.dataSource.findByName(name));
+    if (listOutcome.isError()) {
+      return result.Error<Product[], AppError>(listOutcome.ErrorValue())
         .unwrap();
     }
 
-    const entityOutcome = result.from(modelOutcome.SuccessValue().toEntity());
-    if (entityOutcome.isError()) {
-      return result.Error<Product, AppError>(entityOutcome.ErrorValue())
-        .unwrap();
+    const entities: Product[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entityOutcome = result.from(model.toEntity());
+      if (entityOutcome.isError()) {
+        return result.Error<Product[], AppError>(entityOutcome.ErrorValue())
+          .unwrap();
+      }
+      entities.push(entityOutcome.SuccessValue());
     }
 
-    return entityOutcome.unwrap();
+    return result.Success<Product[], AppError>(entities).unwrap();
   }
 
   async list(): Promise<Result<Product[], AppError>> {
