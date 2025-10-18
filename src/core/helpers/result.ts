@@ -1,144 +1,146 @@
-import type { AppError } from "./errors.ts";
+/**
+ * Representa um resultado que pode ser sucesso (`T`) ou erro (`E`).
+ */
+export type Result<T, E> = Success<T, E> | Failure<T, E>;
 
 /**
- * Representa o resultado de uma operacao que pode concluir com `T` ou falhar com `AppError`.
- * Mantem os fluxos do dominio expressivos sem depender de excecoes.
+ * Encapsula um resultado ja avaliado, oferecendo metodos de leitura.
+ * Exemplo de uso:
+ * ```ts
+ * const outcome = result.Success<number, Error>(42);
+ * if (outcome.isSuccess()) {
+ *   console.log(outcome.SuccessValue());
+ * }
+ * ```
  */
-export type Result<T> = Success<T> | Failure<T>;
+export class ResultHandler<T, E> {
+  constructor(private readonly state: Result<T, E>) {}
 
-/**
- * Involucro tipado para resultados bem-sucedidos. Guarda o valor calculado e auxilia nos guards.
- */
-export class Success<T> {
+  /**
+   * Retorna `true` quando o resultado representa sucesso.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Success<string, Error>("ok");
+   * if (outcome.isSuccess()) {
+   *   console.log("sucesso");
+   * }
+   * ```
+   */
+  isSuccess(): boolean {
+    return this.state.ok;
+  }
+
+  /**
+   * Retorna `true` quando o resultado representa erro.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Error<string, Error>(new Error("falha"));
+   * if (outcome.isError()) {
+   *   console.error(outcome.ErrorValue());
+   * }
+   * ```
+   */
+  isError(): boolean {
+    return !this.state.ok;
+  }
+
+  /**
+   * Retorna o valor armazenado (sucesso ou erro).
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Success<number, Error>(10);
+   * console.log(outcome.Value());
+   * ```
+   */
+  Value(): T | E {
+    return this.state.value;
+  }
+
+  /**
+   * Retorna o valor de sucesso, lançando erro se estiver em estado de falha.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Success<string, Error>("feito");
+   * const value = outcome.SuccessValue();
+   * ```
+   */
+  SuccessValue(): T {
+    if (!this.state.ok) {
+      throw new Error("Result nao representa sucesso");
+    }
+    return this.state.value;
+  }
+
+  /**
+   * Retorna o valor de erro, lançando se estiver em estado de sucesso.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Error<string, Error>(new Error("falha"));
+   * const err = outcome.ErrorValue();
+   * ```
+   */
+  ErrorValue(): E {
+    if (this.state.ok) {
+      throw new Error("Result nao representa erro");
+    }
+    return this.state.value;
+  }
+
+  /**
+   * Retorna a estrutura `Result<T,E>` para integracao com outros modulos.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Success<number, Error>(1);
+   * const union = outcome.unwrap();
+   * ```
+   */
+  unwrap(): Result<T, E> {
+    return this.state;
+  }
+}
+
+class Success<T, E> {
   readonly ok = true as const;
   constructor(public readonly value: T) {}
-
-  /**
-   * Type guard que confere se o resultado eh sucesso.
-   * Exemplo de uso:
-   * ```ts
-   * const retorno = result.success(42);
-   * if (retorno.isSuccess()) {
-   *   console.log(retorno.value);
-   * }
-   * ```
-   */
-  isSuccess(): this is Success<T> {
-    return true;
-  }
-
-  /**
-   * Type guard que confere se o resultado eh erro.
-   * Exemplo de uso:
-   * ```ts
-   * const retorno = result.success(42);
-   * if (retorno.isError()) {
-   *   console.error(retorno.value);
-   * }
-   * ```
-   */
-  isError(): this is Failure<T> {
-    return false;
-  }
 }
 
-/**
- * Involucro tipado para resultados com falha. Guarda o erro produzido e auxilia nos guards.
- */
-export class Failure<T> {
+class Failure<T, E> {
   readonly ok = false as const;
-  constructor(public readonly value: AppError) {}
-
-  /**
-   * Type guard que confere se o resultado eh sucesso.
-   * Exemplo de uso:
-   * ```ts
-   * const retorno = result.error(createAppError("ERRO", "mensagem"));
-   * if (retorno.isSuccess()) {
-   *   console.log(retorno.value);
-   * }
-   * ```
-   */
-  isSuccess(): this is Success<T> {
-    return false;
-  }
-
-  /**
-   * Type guard que confere se o resultado eh erro.
-   * Exemplo de uso:
-   * ```ts
-   * const retorno = result.error(createAppError("ERRO", "mensagem"));
-   * if (retorno.isError()) {
-   *   console.error(retorno.value);
-   * }
-   * ```
-   */
-  isError(): this is Failure<T> {
-    return true;
-  }
+  constructor(public readonly value: E) {}
 }
 
 /**
- * Helper que cria um ramo de sucesso sem expor os construtores.
- * Exemplo de uso:
- * ```ts
- * const retorno = result.success({ id: "1" });
- * ```
- */
-const success = <T>(value: T): Result<T> => new Success<T>(value);
-/**
- * Helper que cria um ramo de falha sem expor os construtores.
- * Exemplo de uso:
- * ```ts
- * const retorno = result.error(
- *   createAppError("INTERNAL", "falha inesperada"),
- * );
- * ```
- */
-const error = <T>(value: AppError): Result<T> => new Failure<T>(value);
-
-/**
- * Type guard que restringe para `Success`.
- * Exemplo de uso:
- * ```ts
- * const retorno = executarAcao();
- * if (result.isSuccess(retorno)) {
- *   console.log(retorno.value);
- * }
- * ```
- */
-const isSuccess = <T>(resultValue: Result<T>): resultValue is Success<T> =>
-  resultValue.ok;
-/**
- * Type guard que restringe para `Failure`.
- * Exemplo de uso:
- * ```ts
- * const retorno = executarAcao();
- * if (result.isError(retorno)) {
- *   console.error(retorno.value);
- * }
- * ```
- */
-const isError = <T>(resultValue: Result<T>): resultValue is Failure<T> =>
-  !resultValue.ok;
-
-/**
- * Retorna o payload encapsulado em qualquer ramo preservando a tipagem.
- * Exemplo de uso:
- * ```ts
- * const retorno = executarAcao();
- * const payload = result.value(retorno);
- * ```
- */
-const value = <T>(resultValue: Result<T>): T | AppError => resultValue.value;
-
-/**
- * Namespace centralizado para criar e interrogar valores `Result`.
+ * Factory de resultados com helpers genericos.
  */
 export const result = {
-  success,
-  error,
-  isSuccess,
-  isError,
-  value,
+  /**
+   * Cria um resultado de sucesso.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Success<number, Error>(42);
+   * ```
+   */
+  Success<T, E = never>(value: T): ResultHandler<T, E> {
+    return new ResultHandler<T, E>(new Success(value));
+  },
+  /**
+   * Cria um resultado de erro.
+   * Exemplo de uso:
+   * ```ts
+   * const outcome = result.Error<number, Error>(new Error("falha"));
+   * ```
+   */
+  Error<T = never, E = unknown>(value: E): ResultHandler<T, E> {
+    return new ResultHandler<T, E>(new Failure(value));
+  },
+  /**
+   * Converte uma estrutura `Result<T,E>` em `ResultHandler`.
+   * Exemplo de uso:
+   * ```ts
+   * const handler = result.from(existingResult);
+   * ```
+   */
+  from<T, E>(state: Result<T, E>): ResultHandler<T, E> {
+    return new ResultHandler<T, E>(state);
+  },
 };

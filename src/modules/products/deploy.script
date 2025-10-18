@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
+MODULE_DIR="$ROOT/src/modules/products"
+MIGRATIONS_DIR="$MODULE_DIR/data/migrations"
+
+cd "$ROOT"
+
+deno fmt --check src
+
+deno lint src
+
+deno check src/modules/products/index.ts
+
+deno check src/modules/products/presenter/product.api.ts
+
+deno check src/modules/products/presenter/product.viewmodel.ts
+
+deno check src/modules/products/presenter/index.ts
+
+deno check src/modules/products/data/datasource/product.datasource.ts
+
+deno check src/modules/products/data/repositories/product.repository.ts
+
+if [ ! -d "$MIGRATIONS_DIR" ]; then
+  echo "Diretorio de migrations nao encontrado: $MIGRATIONS_DIR" >&2
+  exit 1
+fi
+
+mapfile -t migrations < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
+
+if [ ${#migrations[@]} -eq 0 ]; then
+  echo "Nenhuma migration encontrada em $MIGRATIONS_DIR" >&2
+  exit 1
+fi
+
+echo "Migrations detectadas:" >&2
+printf ' - %s
+' "${migrations[@]}" >&2
+
+latest_migration="${migrations[${#migrations[@]}-1]}"
+
+echo "Executando migration mais recente: $latest_migration" >&2
+supabase db execute --file "$latest_migration"
+
+echo "Deploy da function products" >&2
+supabase functions deploy products

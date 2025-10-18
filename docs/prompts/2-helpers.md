@@ -43,29 +43,24 @@ Reconstruir completamente a pasta `src/core/helpers`, criando os arquivos `error
 9. Implemente o metodo privado estatico `create(defaultCode, status, message, options?)` retornando `createAppError` com `code = options?.code ?? defaultCode`, preservando `details` e `cause`.
 
 ## Arquivo `src/core/helpers/result.ts`
-10. Importe `AppError` via `import type`.
-11. Exporte o alias `Result<T>` como `Success<T> | Failure<T>`.
-12. Implemente a classe `Success<T>` com:
-    - `readonly ok = true as const`.
-    - Construtor que recebe `value: T` e armazena em `public readonly value`.
-    - Metodos `isSuccess` e `isError` como type guards, com comentarios JSDoc em PT-BR e exemplos utilizando `result.success(...)`.
-13. Implemente a classe `Failure<T>` com:
-    - `readonly ok = false as const`.
-    - Construtor que recebe `value: AppError`.
-    - Metodos `isSuccess` e `isError` com comentarios JSDoc e exemplos demonstrando uso de `result.error(createAppError(...))`.
-14. Crie os helpers internos:
-    - `success<T>(value: T): Result<T>`
-    - `error<T>(value: AppError): Result<T>`
-    - `isSuccess<T>(resultValue: Result<T>): resultValue is Success<T>`
-    - `isError<T>(resultValue: Result<T>): resultValue is Failure<T>`
-    - `value<T>(resultValue: Result<T>): T | AppError`
-    Cada helper deve ter comentario JSDoc com descricao e bloco `Exemplo de uso` coerente.
-15. Exporte `result` como objeto com as funcoes na ordem `success`, `error`, `isSuccess`, `isError`, `value`, precedido por comentario JSDoc.
-16. Verifique que todo texto mantem portugues brasileiro sem acentuacao e que os exemplos sao validos em TypeScript.
+10. Defina o tipo `Result<T, E>` como uniao de `Success<T, E>` e `Failure<T, E>`.
+11. Implemente as classes internas `Success<T, E>` e `Failure<T, E>` com propriedades `readonly ok` (`true`/`false`) e `value`.
+12. Crie a classe `ResultHandler<T, E>` que recebe um `Result<T, E>` no construtor e disponibiliza:
+    - `isSuccess()` e `isError()` servindo como type guards, com comentarios + exemplos.
+    - `Value()` retornando `T | E`.
+    - `SuccessValue()` retornando `T` (lança erro se estiver em estado de falha).
+    - `ErrorValue()` retornando `E` (lança erro se estiver em estado de sucesso).
+    - `unwrap()` retornando o `Result<T, E>` original.
+13. Exporte o objeto `result` contendo:
+    - `Success<T, E = never>(value: T): ResultHandler<T, E>`
+    - `Error<T = never, E = unknown>(value: E): ResultHandler<T, E>`
+    - `from<T, E>(state: Result<T, E>): ResultHandler<T, E>`
+    Cada metodo deve possuir comentario JSDoc com bloco `Exemplo de uso`.
+14. Certifique-se de que todos os comentarios utilizam ASCII e estejam em portugues brasileiro.
 
 ## Arquivo `src/core/helpers/index.ts`
 17. Crie um barrel file exportando todas as funcoes, classes e tipos necessarios dos helpers:
-    - Exporte nomeadamente `createAppError`, `isAppError`, `normalizeAppError`, `AppError`, `AppErrorOptions`, `NormalizeAppErrorOptions`, `ApiErrors`, `ApiErrorOptions`, `Result`, `Success`, `Failure` e `result`.
+    - Exporte nomeadamente `createAppError`, `isAppError`, `normalizeAppError`, `AppError`, `AppErrorOptions`, `NormalizeAppErrorOptions`, `ApiErrors`, `ApiErrorOptions`, `Result`, `ResultHandler` e `result`.
     - Utilize reexports (ex.: `export { createAppError } from "./errors.ts";` e `export type { AppError } from "./errors.ts";`) preservando tipos com `export type`.
     - Inclua comentario simples no topo explicando que o arquivo centraliza as exportacoes dos helpers.
 

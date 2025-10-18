@@ -1,0 +1,33 @@
+# Ambiente e variaveis
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+
+# Build / artefatos
+dist/
+build/
+out/
+.turbo/
+.cache/
+
+# IDE / SO
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Supabase local
+supabase/.branches
+supabase/.temp
+supabase/.env
+supabase/.snapshots
+
+# Logs
+*.log
+logs/

@@ -1,0 +1,5 @@
+{
+  "tasks": {
+    "products": "deno run --allow-env --allow-net --allow-read --allow-run ./src/modules/products/task.ts"
+  }
+}
