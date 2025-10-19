@@ -1,0 +1,89 @@
+import { createOrderCountersModule } from "./presenter/index.ts";
+import {
+  loadSupabaseConfigFromEnv,
+  SupabaseClientFactory,
+} from "../../core/infra/index.ts";
+import { createLoggerMiddleware } from "../../core/logger/index.ts";
+
+const shouldDeploy = Deno.args.includes("--deploy");
+
+if (shouldDeploy) {
+  await runDeploy();
+  Deno.exit(0);
+}
+
+const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
+const { api } = createOrderCountersModule(provider);
+api.use("*", createLoggerMiddleware());
+
+const DEFAULT_PORT = 8086;
+
+if (import.meta.main) {
+  const desiredPort = Number(Deno.env.get("PORT") ?? String(DEFAULT_PORT));
+  startServer(desiredPort);
+}
+
+function startServer(port: number) {
+  try {
+    const server = Deno.serve({ hostname: "0.0.0.0", port }, api.fetch);
+    const actualPort = (server.addr as Deno.NetAddr).port;
+    console.log(`[order_counters] listening on http://localhost:${actualPort}`);
+    return server;
+  } catch (error) {
+    if (error instanceof Deno.errors.AddrInUse && port === DEFAULT_PORT) {
+      console.warn(
+        `[order_counters] port ${port} in use, attempting to free it`,
+      );
+      killProcessOnPort(port);
+      const server = Deno.serve({ hostname: "0.0.0.0", port }, api.fetch);
+      const actualPort = (server.addr as Deno.NetAddr).port;
+      console.log(
+        `[order_counters] listening on http://localhost:${actualPort}`,
+      );
+      return server;
+    }
+    if (error instanceof Deno.errors.AddrInUse) {
+      console.warn(
+        `[order_counters] port ${port} in use, selecting random port`,
+      );
+      const server = Deno.serve({ hostname: "0.0.0.0", port: 0 }, api.fetch);
+      const actualPort = (server.addr as Deno.NetAddr).port;
+      console.log(
+        `[order_counters] listening on http://localhost:${actualPort}`,
+      );
+      return server;
+    }
+    throw error;
+  }
+}
+
+function killProcessOnPort(port: number) {
+  try {
+    const command = new Deno.Command("lsof", {
+      args: ["-t", `-i:${port}`],
+    });
+    const output = command.outputSync();
+    const pids = new TextDecoder().decode(output.stdout)
+      .split("\n")
+      .map((pid) => pid.trim())
+      .filter(Boolean);
+    for (const pid of pids) {
+      console.warn(`[order_counters] killing process ${pid} on port ${port}`);
+      new Deno.Command("kill", { args: [pid] }).outputSync();
+    }
+  } catch (error) {
+    console.warn(`[order_counters] unable to check/kill port ${port}:`, error);
+  }
+}
+
+async function runDeploy() {
+  const command = new Deno.Command("bash", {
+    args: ["src/modules/order_counters/deploy.script"],
+    stdout: "inherit",
+    stderr: "inherit",
+  });
+  const { code } = await command.spawn().status;
+  if (code !== 0) {
+    throw new Error(`Deploy script exited with code ${code}`);
+  }
+}
