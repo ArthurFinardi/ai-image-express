@@ -4,13 +4,22 @@
 
 ## Status Atual (out/2025)
 
-- ✅ Script de deploy central (`deploy.script`) criado; todos os módulos usam `deno task <module> --deploy|--migrations`.
-- ✅ Hook `pre-commit` garante cópia/versionamento de migrations em `supabase/migrations/`.
-- ✅ Workflow GitHub Actions `apply-migrations.yml` publicado; executa `deno task migrations` quando `supabase/migrations/**` muda.
-- ✅ Task global `deno task migrations` aplica migrations com versionamento único de IDs.
-- ✅ Prompt `collection` gera a collection Postman consolidada em `docs/collections/api_collection.json` usando variáveis do `.env`.
-- ✅ `.env` padrão documentado com `SUPABASE_API_BASE_URL`, `SUPABASE_API_AUTHORIZATION`, `PROJECT_NAME`.
-- ✅ Prompts de módulos atualizados para exigir geração/atualização da collection ao final.
+- ✅ Script de deploy central (`deploy.script`) criado; todos os módulos usam
+  `deno task <module> --deploy|--migrations`.
+- ✅ Hook `pre-commit` garante cópia/versionamento de migrations em
+  `supabase/migrations/`.
+- ✅ Workflow GitHub Actions `apply-migrations.yml` publicado; executa
+  `deno task migrations` quando `supabase/migrations/**` muda.
+- ✅ Task global `deno task migrations` aplica migrations com versionamento
+  único de IDs.
+- ✅ Prompt `collection` gera a collection Postman consolidada em
+  `docs/collections/api_collection.json` usando variáveis do `.env`.
+- ✅ `.env` padrão documentado com `SUPABASE_API_BASE_URL`,
+  `SUPABASE_API_AUTHORIZATION`, `PROJECT_NAME`, `LOGGER_URL`, `LOGGER_TOKEN`.
+- ✅ Logger remoto do core configurado para enviar dados ao módulo `system_log`
+  via Supabase Edge Function (com timeout e tratamento de falhas).
+- ✅ Prompts de módulos atualizados para exigir geração/atualização da
+  collection ao final.
 
 ### 1.1 Configurações na plataforma
 
@@ -30,7 +39,7 @@
 - ✅ `supabase start` (Docker local) para DB/Studio.
 - ✅ Migrations com `sql/` e `supabase/migrations/`.
 - ✅ `.env.local` com `SUPABASE_URL`, `ANON_KEY`, `SERVICE_ROLE` (apenas em
-      dev).
+  dev).
 - [ ] Scripts NPM: `dev`, `lint`, `test`, `db:migrate`, `deploy:functions`.
 
 ### 1.3 CI/CD (GitHub)

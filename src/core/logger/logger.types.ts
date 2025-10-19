@@ -25,5 +25,5 @@ export interface LogEntry {
  * Assinatura generica para loggers.
  */
 export interface Logger {
-  log(entry: LogEntry): Result<void, AppError>;
+  log(entry: LogEntry): Promise<Result<void, AppError>> | Result<void, AppError>;
 }

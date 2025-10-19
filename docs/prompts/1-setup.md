@@ -70,6 +70,9 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    SUPABASE_API_BASE_URL="http://localhost:8080"
    SUPABASE_API_AUTHORIZATION="Bearer <token>"
    PROJECT_NAME="Image Express"
+   LOGGER_URL="https://your-project.functions.supabase.co/system_log"
+   LOGGER_TOKEN="super-secure-token"
+   LOGGER_TIMEOUT_MS="2000"
    ```
 
 4. **Criar `deno.json`**\
@@ -131,12 +134,12 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
        "deno.enable": true,
        "deno.lint": true,
        "deno.suggest.imports.hosts": {
-        "https://deno.land": true,
-        "npm:": true
-      },
-      "deno.enablePaths": [
-        "src"
-      ]
+         "https://deno.land": true,
+         "npm:": true
+       },
+       "deno.enablePaths": [
+         "src"
+       ]
      }
      ```
 
@@ -145,7 +148,9 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    - Nome e descricao do projeto.
    - Instrucoes para rodar localmente (`deno task <modulo>`).
    - Orientacoes de deploy (`deno task <modulo> --deploy` ou workflow CI).
-   - Lista das variaveis de ambiente essenciais (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID`, etc.).
+   - Lista das variaveis de ambiente essenciais (`SUPABASE_URL`,
+     `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID`,
+     etc.).
 
 # Checagem
 

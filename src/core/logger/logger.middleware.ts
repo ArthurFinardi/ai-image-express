@@ -26,7 +26,7 @@ export const createLoggerMiddleware = (
 
   return async (c, next) => {
     const start = Date.now();
-    logSafe(logger, {
+    await logSafe(logger, {
       level: "info",
       message: "request:start",
       metadata: {
@@ -37,7 +37,7 @@ export const createLoggerMiddleware = (
 
     try {
       await next();
-      logSafe(logger, {
+      await logSafe(logger, {
         level: "info",
         message: "request:success",
         metadata: {
@@ -48,7 +48,7 @@ export const createLoggerMiddleware = (
         },
       });
     } catch (error) {
-      logSafe(logger, {
+      await logSafe(logger, {
         level: "error",
         message: "request:error",
         metadata: {
@@ -77,15 +77,35 @@ export const createLogger = (
   const localEnvs = options.localEnvironments ??
     ["local", "development", "test"];
   const isLocal = localEnvs.includes(env?.toLowerCase() ?? "");
-  return isLocal ? createConsoleLogger() : createRemoteLogger();
+  if (isLocal) {
+    return createConsoleLogger();
+  }
+
+  const endpoint = readEnv("LOGGER_URL");
+  const token = readEnv("LOGGER_TOKEN");
+  const timeout = readEnv("LOGGER_TIMEOUT_MS");
+
+  if (endpoint && token) {
+    return createRemoteLogger({
+      endpoint,
+      token,
+      timeoutMs: timeout ? Number.parseInt(timeout, 10) : undefined,
+    });
+  }
+
+  return createConsoleLogger();
 };
 
-const logSafe = (logger: Logger, entry: LogEntry): Result<void, AppError> => {
-  const outcome = logger.log(entry);
-  if (result.from(outcome).isError()) {
-    console.warn("logger failure", result.from(outcome).ErrorValue());
+const logSafe = async (
+  logger: Logger,
+  entry: LogEntry,
+): Promise<Result<void, AppError>> => {
+  const outcome = await logger.log(entry);
+  const handled = result.from(outcome);
+  if (handled.isError()) {
+    console.warn("logger failure", handled.ErrorValue());
   }
-  return outcome;
+  return handled.unwrap();
 };
 
 const getEnvironment = (): string => {
@@ -97,5 +117,21 @@ const getEnvironment = (): string => {
     );
   } catch {
     return "";
+  }
+};
+
+const readEnv = (key: string): string | undefined => {
+  try {
+    if (typeof Deno !== "undefined") {
+      const value = Deno.env.get(key);
+      if (value) return value;
+    }
+  } catch {
+    // ignore access errors
+  }
+  try {
+    return nodeProcess?.env?.[key];
+  } catch {
+    return undefined;
   }
 };
