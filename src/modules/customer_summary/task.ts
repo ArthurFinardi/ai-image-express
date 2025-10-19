@@ -5,10 +5,15 @@ import {
 } from "../../core/infra/index.ts";
 import { createLoggerMiddleware } from "../../core/logger/index.ts";
 
-const shouldDeploy = Deno.args.includes("--deploy");
+const args = new Set(Deno.args);
 
-if (shouldDeploy) {
-  await runDeploy();
+if (args.has("--deploy")) {
+  await runAutomation("--deploy");
+  Deno.exit(0);
+}
+
+if (args.has("--migrations")) {
+  await runAutomation("--migrations");
   Deno.exit(0);
 }
 
@@ -83,9 +88,9 @@ function killProcessOnPort(port: number) {
   }
 }
 
-async function runDeploy() {
+async function runAutomation(flag: "--deploy" | "--migrations") {
   const command = new Deno.Command("bash", {
-    args: ["src/modules/customer_summary/deploy.script"],
+    args: ["./deploy.script", "customer_summary", flag],
     stdout: "inherit",
     stderr: "inherit",
   });

@@ -133,12 +133,13 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
        export { create<Nome>Module } from "./presenter/index.ts";
        export { app as <nome>App, handleRequest as <nome>Fetch };
        ```
-  - `src/modules/<nome>/deploy.script`: script detalhado (fmt, lint, checks,
-    migrations, deploy Supabase). Incluir tolerancia quando migrations ja
-     estiverem aplicadas (ver exemplo de `products`).
-   - `src/modules/<nome>/task.ts`: aceita `--deploy`, aplica middleware de logs,
-     levanta `Deno.serve` na porta 8080 (libera a porta se ocupada) e, quando em
-     modo deploy, chama o script.
+  - `deploy.script` (raiz): script centralizado que recebe o nome do modulo e,
+    com `--deploy` ou `--migrations`, executa fmt/lint/check, aplica a migration
+    mais recente e (quando aplicável) publica a function no Supabase.
+  - `src/modules/<nome>/task.ts`: aceita `--deploy` e `--migrations`; em ambos
+    os casos delega para `./deploy.script <nome> <flag>`. Sem flags, aplica o
+    middleware de logs e levanta `Deno.serve` na porta padrao (libera a porta se
+    ocupada).
 
 8. **Regras gerais**
    - Comentarios/doc: cada classe e metodo principal deve conter comentarios em
@@ -153,117 +154,22 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    - Middleware de logs: `index.ts` e `task.ts` devem sempre aplicar
      `createLoggerMiddleware`.
 
-9. **Padrao do deploy script**
-   - Arquivo `src/modules/<nome>/deploy.script` deve seguir esta ordem:
-   1. Defina `ROOT`, `MODULE_DIR`, `MIGRATIONS_DIR` (e, se necessário, diretórios temporários).
-   2. Execute `deno fmt --check src`, `deno lint src`, `deno check` nos arquivos principais do módulo.
-   3. Liste migrations em `src/modules/<nome>/data/migrations` e valide que existe ao menos uma.
-   4. Pegue a migration mais recente (`latest_migration`).
-   5. Se `SUPABASE_PROJECT_ID` estiver definido, execute `supabase link --project-ref ...` (opcionalmente em um workdir temporário se precisar copiar migrations).
-   6. Copie/aplique a migration conforme necessidade (ex.: via diretório temporário + `supabase db push`).
-   7. Por fim, `supabase functions deploy <nome>`.
-   8. O código de deploy.script deve ser similar a este, ajustando apenas o nome correto para o modulo:  
-   ```bash
-    #!/usr/bin/env bash
-    set -euo pipefail
-
-    ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
-    MODULE_DIR="$ROOT/src/modules/products"
-    MIGRATIONS_DIR="$MODULE_DIR/data/migrations"
-
-    cd "$ROOT"
-
-    deno fmt --check src
-
-    deno lint src
-
-    deno check src/modules/products/index.ts
-
-    deno check src/modules/products/presenter/product.api.ts
-
-    deno check src/modules/products/presenter/product.viewmodel.ts
-
-    deno check src/modules/products/presenter/index.ts
-
-    deno check src/modules/products/data/datasource/product.datasource.ts
-
-    deno check src/modules/products/data/repositories/product.repository.ts
-
-    if [ ! -d "$MIGRATIONS_DIR" ]; then
-      echo "Diretorio de migrations nao encontrado: $MIGRATIONS_DIR" >&2
-      exit 1
-    fi
-
-    migrations=()
-    while IFS= read -r file; do
-      migrations+=("$file")
-    done < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
-
-    if [ ${#migrations[@]} -eq 0 ]; then
-      echo "Nenhuma migration encontrada em $MIGRATIONS_DIR" >&2
-      exit 1
-    fi
-
-    echo "Migrations detectadas:" >&2
-    printf ' - %s\n' "${migrations[@]}" >&2
-
-    latest_migration="${migrations[${#migrations[@]}-1]}"
-
-    echo "Migration mais recente detectada: $latest_migration" >&2
-    TMP_SUPABASE_DIR=$(mktemp -d)
-    trap 'rm -rf "$TMP_SUPABASE_DIR"' EXIT
-
-    mkdir -p "$TMP_SUPABASE_DIR/supabase/migrations"
-    timestamp=$(date +%Y%m%d%H%M%S)
-    cp "$latest_migration" "$TMP_SUPABASE_DIR/supabase/migrations/${timestamp}__products.sql"
-
-    # Copia recursos necessarios para o diretorio temporario
-    cp -R "$ROOT/src" "$TMP_SUPABASE_DIR/src"
-    cp "$ROOT/deno.json" "$TMP_SUPABASE_DIR/deno.json"
-    [ -f "$ROOT/deno.lock" ] && cp "$ROOT/deno.lock" "$TMP_SUPABASE_DIR/deno.lock"
-
-    mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/products"
-    cat > "$TMP_SUPABASE_DIR/supabase/functions/products/index.ts" <<'EOF'
-    import {
-      loadSupabaseConfigFromEnv,
-      SupabaseClientFactory,
-    } from "../../../src/core/infra/index.ts";
-    import { createLoggerMiddleware } from "../../../src/core/logger/index.ts";
-    import { createProductModule } from "../../../src/modules/products/presenter/index.ts";
-
-    const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
-    const { api } = createProductModule(provider);
-    api.use("*", createLoggerMiddleware());
-
-    Deno.serve(api.fetch);
-    EOF
-
-    if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
-      echo "Linkando projeto Supabase ${SUPABASE_PROJECT_ID} (workdir temp)" >&2
-      supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
-    fi
-
-    set +e
-    push_output=$(supabase db push --workdir "$TMP_SUPABASE_DIR" 2>&1)
-    push_status=$?
-    set -e
-
-    if [ $push_status -ne 0 ]; then
-      echo "$push_output"
-      if echo "$push_output" | grep -q "Remote migration versions not found"; then
-        echo "Aviso: migrations remotas ja foram aplicadas. Pulando etapa de migrations." >&2
-      else
-        echo "$push_output" >&2
-        exit $push_status
-      fi
-    else
-      echo "$push_output"
-    fi
-
-    echo "Deploy da function products" >&2
-    supabase functions deploy products --workdir "$TMP_SUPABASE_DIR"
-  ```
-
+9. **Padrao do deploy script (raiz)**
+   1. Recebe `<modulo>` e a flag (`--deploy` ou `--migrations`).
+   2. Calcula `MODULE_DIR`, `MIGRATIONS_DIR`, prepara diretório temporário,
+      copia `src`, `deno.json` e `deno.lock` (se existir).
+   3. Executa `deno fmt --check src`, `deno lint src` e `deno check` nos
+      arquivos principais do módulo (`index.ts`, `task.ts`).
+   4. Localiza a migration mais recente (`*.sql`) do módulo, copia para
+      `supabase/migrations/<timestamp>__<modulo>.sql`.
+   5. Caso `SUPABASE_PROJECT_ID` esteja definido, roda `supabase link`.
+   6. Executa `supabase db push` (tratando o aviso de migrations ja aplicadas).
+   7. Quando a flag for `--deploy`, gera `supabase/functions/<modulo>/index.ts`
+      apontando para `<camelCase>Fetch` e roda `supabase functions deploy`.
+   8. A CLI espera comandos como:
+      - `deno task <modulo> --deploy` (checks + migrations + deploy).
+      - `deno task <modulo>` (servidor local).
+      - `deno task migrations` (copia migrations novas e executa `supabase db push` para todos os modulos).
 10. Atualize `deno.json` adicionando a task `${nome}` no formato:
    ```json
    "${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/${nome}/task.ts"

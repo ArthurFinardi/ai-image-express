@@ -47,11 +47,13 @@ com backend Supabase utilizando o modelo `assets/models/v_product_summary.json`.
    - `src/modules/product_summary/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo
      `/product_summary`.
-   - `task.ts`: inicia API (`deno task product_summary`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check`,
-     prepara diretorio temporario com a migration mais recente e roda
-     `supabase db push` seguido de `supabase functions deploy product_summary`.
+   - `task.ts`: inicia API (`deno task product_summary`) e suporta
+     `--deploy`/`--migrations`, delegando para `./deploy.script product_summary
+     <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check`, prepara diretorio temporario com a migration mais recente e
+     roda `supabase db push`; com `--deploy`, tambem executa
+     `supabase functions deploy product_summary`.
    - Atualize `deno.json` adicionando a task:
      ```json
      "product_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/product_summary/task.ts"

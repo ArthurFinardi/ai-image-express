@@ -8,7 +8,7 @@ modulo `src/modules/products/`.
 
 1. Confirme que o arquivo `.github/workflows/products-deploy.yml` esta
    versionado na branch `main`.
-2. Garanta que o script de deploy (`src/modules/products/deploy.script`) e o
+2. Garanta que o script de deploy central (`deploy.script`) e o
    `deno.json` estejam atualizados na branch `main`.
 
 ## 2. Habilitar GitHub Actions no repositorio
@@ -62,7 +62,7 @@ Antes do primeiro deploy via CI:
    - Se o conjunto de arquivos modificados incluir `src/modules/products/`, o
      workflow e acionado automaticamente.
    - Caso contrario, nenhuma acao e tomada (deploy nao e executado).
-2. Durante o job, o script usa os secrets para autenticar no Supabase e
+2. Durante o job, o script `deploy.script` usa os secrets para autenticar no Supabase e
    executa:
    - `supabase link` (com o `PROJECT_ID`).
    - `supabase db push` (utilizando migrations do modulo).

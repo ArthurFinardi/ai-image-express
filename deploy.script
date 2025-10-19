@@ -1,0 +1,262 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+DEST_DIR="$ROOT/supabase/migrations"
+
+usage() {
+  cat <<EOF
+Uso:
+  $(basename "$0") --migrations
+  $(basename "$0") <modulo> --deploy
+  $(basename "$0") <modulo> --migrations
+EOF
+  exit 1
+}
+
+run_global_migrations() {
+  echo "[migrations] Verificando novas migrations em src/modules/*/data/migrations" >&2
+  mkdir -p "$DEST_DIR"
+
+  local -a migrations_list=()
+  mapfile -t migrations_list < <(
+    find "$ROOT/src/modules" -type f -path "*/data/migrations/*.sql" | sort
+  )
+
+  local timestamp
+  timestamp="$(date +%Y%m%d%H%M%S)"
+  local counter=0
+  local copied=0
+
+  for src in "${migrations_list[@]}"; do
+    local module_path
+    module_path="$(dirname "$(dirname "$(dirname "$src")")")"
+    local module
+    module="$(basename "$module_path")"
+    local base
+    base="$(basename "$src")"
+
+    if compgen -G "$DEST_DIR/*__${module}__${base}" > /dev/null; then
+      continue
+    fi
+
+    local suffix
+    suffix=$(printf "%02d" "$counter")
+    local version="${timestamp}${suffix}"
+    local dest="$DEST_DIR/${version}__${module}__${base}"
+    cp "$src" "$dest"
+    echo "[migrations] + $(basename "$dest") (de ${module})" >&2
+    counter=$((counter + 1))
+    copied=1
+  done
+
+  if [[ $copied -eq 0 ]]; then
+    echo "[migrations] Nenhuma migration nova detectada" >&2
+  fi
+
+  if [[ -n "${SUPABASE_PROJECT_ID:-}" ]]; then
+    echo "[migrations] Linkando projeto ${SUPABASE_PROJECT_ID}" >&2
+    set +e
+    local link_output
+    link_output="$(supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$ROOT" 2>&1)"
+    local link_status=$?
+    set -e
+    if [[ $link_status -ne 0 ]]; then
+      if [[ "$link_output" == *"already linked"* ]]; then
+        echo "$link_output"
+      else
+        echo "$link_output" >&2
+        exit $link_status
+      fi
+    else
+      echo "$link_output"
+    fi
+  fi
+
+  echo "[migrations] Executando supabase db push" >&2
+  set +e
+  local push_output
+  push_output="$(supabase db push --workdir "$ROOT" 2>&1)"
+  local push_status=$?
+  set -e
+  echo "$push_output"
+  if [[ $push_status -ne 0 ]]; then
+    if echo "$push_output" | grep -q "Remote migration versions not found"; then
+      echo "[migrations] Aviso: migrations remotas ja foram aplicadas." >&2
+    else
+      echo "[migrations] Falha ao aplicar migrations" >&2
+      exit $push_status
+    fi
+  fi
+}
+
+if [[ $# -eq 0 ]] || [[ "$1" == "--migrations" && $# -eq 1 ]]; then
+  run_global_migrations
+  exit 0
+fi
+
+MODULE=""
+ACTION=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --deploy|--migrations)
+      ACTION="$1"
+      shift
+      ;;
+    -*)
+      echo "Argumento desconhecido: $1" >&2
+      usage
+      ;;
+    *)
+      if [[ -n "$MODULE" ]]; then
+        echo "Modulo ja definido: $MODULE (recebido '$1')" >&2
+        usage
+      fi
+      MODULE="$1"
+      shift
+      ;;
+  esac
+done
+
+if [[ -z "$MODULE" ]]; then
+  echo "Modulo obrigatorio." >&2
+  usage
+fi
+
+if [[ -z "$ACTION" ]]; then
+  echo "Acao obrigatoria (--deploy ou --migrations)." >&2
+  usage
+fi
+
+MODULE_DIR="$ROOT/src/modules/$MODULE"
+MIGRATIONS_DIR="$MODULE_DIR/data/migrations"
+FUNCTION_NAME="$MODULE"
+TIMESTAMP="$(date +%Y%m%d%H%M%S)"
+TMP_SUPABASE_DIR=""
+
+cleanup() {
+  if [[ -n "$TMP_SUPABASE_DIR" && -d "$TMP_SUPABASE_DIR" ]]; then
+    rm -rf "$TMP_SUPABASE_DIR"
+  fi
+}
+trap cleanup EXIT
+
+camel_case() {
+  local input="$1"
+  local IFS="_"
+  read -ra parts <<< "$input"
+  local camel="${parts[0]}"
+  for part in "${parts[@]:1}"; do
+    camel+="${part^}"
+  done
+  echo "$camel"
+}
+
+FETCH_NAME="$(camel_case "$MODULE")Fetch"
+
+require_paths() {
+  if [[ ! -d "$MODULE_DIR" ]]; then
+    echo "Modulo inexistente: $MODULE_DIR" >&2
+    exit 1
+  fi
+
+  if [[ ! -d "$MIGRATIONS_DIR" ]]; then
+    echo "Diretorio de migrations nao encontrado: $MIGRATIONS_DIR" >&2
+    exit 1
+  fi
+}
+
+collect_latest_migration() {
+  mapfile -t migrations < <(find "$MIGRATIONS_DIR" -maxdepth 1 -type f -name "*.sql" | sort)
+  if [[ ${#migrations[@]} -eq 0 ]]; then
+    echo "Nenhuma migration encontrada em $MIGRATIONS_DIR" >&2
+    exit 1
+  fi
+  LATEST_MIGRATION="${migrations[${#migrations[@]}-1]}"
+}
+
+prepare_workspace() {
+  TMP_SUPABASE_DIR="$(mktemp -d)"
+  mkdir -p "$TMP_SUPABASE_DIR/supabase/migrations"
+
+  local migration_basename="${TIMESTAMP}__${MODULE}.sql"
+  cp "$LATEST_MIGRATION" "$TMP_SUPABASE_DIR/supabase/migrations/$migration_basename"
+
+  cp -R "$ROOT/src" "$TMP_SUPABASE_DIR/src"
+  cp "$ROOT/deno.json" "$TMP_SUPABASE_DIR/deno.json"
+  if [[ -f "$ROOT/deno.lock" ]]; then
+    cp "$ROOT/deno.lock" "$TMP_SUPABASE_DIR/deno.lock"
+  fi
+
+  if [[ "$ACTION" == "--deploy" ]]; then
+    mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/$FUNCTION_NAME"
+    cat > "$TMP_SUPABASE_DIR/supabase/functions/$FUNCTION_NAME/index.ts" <<EOF
+import { ${FETCH_NAME} } from "../../../src/modules/${MODULE}/index.ts";
+
+Deno.serve(${FETCH_NAME});
+EOF
+  fi
+}
+
+run_checks() {
+  echo "[deploy] Executando formatacao e lint" >&2
+  deno fmt --check src
+  deno lint src
+
+  local check_targets=()
+  [[ -f "$MODULE_DIR/index.ts" ]] && check_targets+=("$MODULE_DIR/index.ts")
+  [[ -f "$MODULE_DIR/task.ts" ]] && check_targets+=("$MODULE_DIR/task.ts")
+
+  if [[ ${#check_targets[@]} -gt 0 ]]; then
+    echo "[deploy] Type-check: ${check_targets[*]}" >&2
+    for target in "${check_targets[@]}"; do
+      deno check "$target"
+    done
+  fi
+}
+
+run_supabase_db_push() {
+  echo "[deploy] Aplicando migrations para $MODULE (arquivo $(basename "$LATEST_MIGRATION"))" >&2
+
+  if [[ -n "${SUPABASE_PROJECT_ID:-}" ]]; then
+    echo "[deploy] Linkando projeto Supabase ${SUPABASE_PROJECT_ID} (workdir temporario)" >&2
+    supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_SUPABASE_DIR"
+  fi
+
+  set +e
+  local push_output
+  push_output="$(supabase db push --workdir "$TMP_SUPABASE_DIR" 2>&1)"
+  local push_status=$?
+  set -e
+
+  echo "$push_output"
+  if [[ $push_status -ne 0 ]]; then
+    if echo "$push_output" | grep -q "Remote migration versions not found"; then
+      echo "[deploy] Aviso: migrations remotas ja foram aplicadas. Prosseguindo." >&2
+    else
+      echo "[deploy] Falha ao aplicar migrations" >&2
+      exit $push_status
+    fi
+  fi
+}
+
+deploy_supabase_function() {
+  echo "[deploy] Deploy da function $FUNCTION_NAME" >&2
+  supabase functions deploy "$FUNCTION_NAME" --workdir "$TMP_SUPABASE_DIR"
+}
+
+require_paths
+collect_latest_migration
+prepare_workspace
+
+if [[ "$ACTION" == "--deploy" ]]; then
+  run_checks
+  run_supabase_db_push
+  deploy_supabase_function
+elif [[ "$ACTION" == "--migrations" ]]; then
+  run_supabase_db_push
+else
+  echo "Acao desconhecida: $ACTION" >&2
+  usage
+fi

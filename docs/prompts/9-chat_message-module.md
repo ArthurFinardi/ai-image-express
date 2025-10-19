@@ -53,15 +53,12 @@ integacao Supabase e automacao de deploy via GitHub Actions.
    - `src/modules/chat_message/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` raiz e reescreve requests com
      prefixo `/chat_message`.
-   - `src/modules/chat_message/task.ts`: inicia API local
-     (`deno task
-     chat_message`) e executa deploy (`--deploy`) chamando
-     script Bash.
-   - `src/modules/chat_message/deploy.script`: roda checks (`deno fmt --check`,
-     `deno lint`, `deno check`), prepara pasta temporaria com migracao mais
-     recente e aciona `supabase db push` seguido de
-     `supabase functions deploy
-     chat_message`.
+   - `src/modules/chat_message/task.ts`: inicia API local (`deno task
+     chat_message`) e, quando acionado com `--deploy` ou `--migrations`, delega
+     para `./deploy.script chat_message <flag>`.
+   - `deploy.script` (raiz): responsavel por rodar fmt/lint/check, copiar a
+     migration mais recente, aplicar `supabase db push` e (no caso de
+     `--deploy`) publicar a function `chat_message`.
    - Atualize `deno.json` adicionando a task:
      ```json
      "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/chat_message/task.ts"

@@ -41,11 +41,12 @@ backend Supabase utilizando `assets/models/user.json`.
 5. **Raiz do modulo**
    - `src/modules/user/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo `/user`.
-   - `task.ts`: executa API (`deno task user`) e suporta `--deploy` chamando
-     `deploy.script`.
-   - `deploy.script`: roda `deno fmt --check`, `deno lint`, `deno check`,
-     prepara pasta temporaria com migracao e executa `supabase db push` seguido
-     de `supabase functions deploy user`.
+   - `task.ts`: executa API (`deno task user`) e suporta
+     `--deploy`/`--migrations`, chamando `./deploy.script user <flag>`.
+   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`,
+     `deno check`, prepara pasta temporaria com migracao e executa
+     `supabase db push`; com `--deploy`, tambem publica `supabase functions
+     deploy user`.
    - Atualize `deno.json` adicionando
      `"user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/user/task.ts"`.
 6. **CI/CD**

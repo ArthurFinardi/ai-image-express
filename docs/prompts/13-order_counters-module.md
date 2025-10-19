@@ -48,11 +48,13 @@ usando Supabase e padroes do projeto.
    - `src/modules/order_counters/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo
      `/order_counters`.
-   - `task.ts`: executa API (`deno task order_counters`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check`,
-     prepara pasta temporaria com a migration mais recente e roda
-     `supabase db push` seguido de `supabase functions deploy order_counters`.
+   - `task.ts`: executa API (`deno task order_counters`) e suporta
+     `--deploy`/`--migrations`, chamando `./deploy.script order_counters
+     <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check`, prepara pasta temporaria com a migration mais recente e roda
+     `supabase db push`; com `--deploy`, dispara `supabase functions deploy
+     order_counters`.
    - Atualize `deno.json` adicionando a task:
      ```json
      "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_counters/task.ts"

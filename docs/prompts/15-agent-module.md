@@ -42,11 +42,12 @@ Supabase e o modelo `assets/models/agent.json`.
 5. **Raiz do modulo**
    - `src/modules/agent/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo `/agent`.
-   - `task.ts`: inicia API local (`deno task agent`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check`,
-     prepara pasta temporaria com a migration mais recente e roda
-     `supabase db push` + `supabase functions deploy agent`.
+   - `task.ts`: inicia API local (`deno task agent`) e suporta
+     `--deploy`/`--migrations`, chamando `./deploy.script agent <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check`, prepara pasta temporaria com a migration mais recente e roda
+     `supabase db push`; com `--deploy`, tambem chama
+     `supabase functions deploy agent`.
    - Atualize `deno.json` adicionando:
      ```json
      "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/agent/task.ts"

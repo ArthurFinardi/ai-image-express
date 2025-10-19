@@ -48,10 +48,12 @@ deploy) com backend Supabase seguindo o prompt 7.
    - `src/modules/customer_summary/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e trata prefixo `/customer_summary`.
    - `task.ts`: inicia API (`deno task customer_summary`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check`,
-     prepara diretorio temporario com a migration mais recente e roda
-     `supabase db push` + `supabase functions deploy customer_summary`.
+     e `--migrations`, encaminhando para `./deploy.script customer_summary
+     <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check`, prepara diretório temporario com a migration mais recente e
+     roda `supabase db push`; com `--deploy` tambem aciona
+     `supabase functions deploy customer_summary`.
    - Atualize `deno.json` com a task
      `"customer_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customer_summary/task.ts"`.
 6. **CI/CD**

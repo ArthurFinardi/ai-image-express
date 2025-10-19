@@ -46,10 +46,12 @@ usando Supabase e padroes do projeto.
      `createLoggerMiddleware`, configura `Hono` e reescreve prefixo
      `/order_item`.
    - `task.ts`: inicia API local (`deno task order_item`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check`,
-     prepara dir temporario com migration mais recente e executa
-     `supabase db push` + `supabase functions deploy order_item`.
+     e `--migrations`, delegando o trabalho pesado para
+     `./deploy.script order_item <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check`, prepara dir temporario com migration mais recente e executa
+     `supabase db push` + (quando `--deploy`) `supabase functions deploy
+     order_item`.
    - Atualize `deno.json` com:
      ```json
      "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_item/task.ts"

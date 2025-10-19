@@ -48,11 +48,11 @@ usando Supabase e pipeline de deploy dedicado.
    - `src/modules/customers/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, cria `Hono` raiz e reescreve requests
      `"/customers"` para `/`.
-   - `task.ts`: inicia API local (`deno task customers`) e suporta `--deploy`
-     chamando `deploy.script`.
-   - `deploy.script`: executa `deno fmt --check`, `deno lint`, `deno check` nos
-     arquivos do modulo, prepara diretorio temporario com a migration mais
-     recente e roda `supabase db push` seguido de
+   - `task.ts`: inicia API local (`deno task customers`) e suporta
+     `--deploy`/`--migrations`, chamando `./deploy.script customers <flag>`.
+   - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
+     `deno check` nos arquivos do modulo, prepara diretorio temporario com a
+     migration mais recente e roda `supabase db push`; com `--deploy`, roda
      `supabase functions deploy customers`.
    - Atualize `deno.json` adicionando a task:
      ```json

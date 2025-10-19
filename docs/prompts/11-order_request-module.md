@@ -46,11 +46,13 @@ utilizando Supabase e padroes do projeto.
    - `src/modules/order_request/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo
      `/order_request`.
-   - `task.ts`: executa API local (`deno task order_request`) e permite deploy
-     com `--deploy`.
-   - `deploy.script`: roda `deno fmt --check`, `deno lint`, `deno check`,
-     prepara dirs temporarios com a migration mais recente e executa
-     `supabase db push` seguido de `supabase functions deploy order_request`.
+   - `task.ts`: executa API local (`deno task order_request`) e permite
+     `--deploy`/`--migrations`, delegando para o script raiz:
+     `./deploy.script order_request <flag>`.
+   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`,
+     `deno check`, prepara diretório temporario com a migration mais recente e
+     executa `supabase db push`; com `--deploy` tambem chama
+     `supabase functions deploy order_request`.
    - Atualize `deno.json` com a task:
      ```json
      "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_request/task.ts"
