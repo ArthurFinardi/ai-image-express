@@ -9,6 +9,7 @@ export interface LoggerMiddlewareOptions {
   environment?: string;
   localEnvironments?: string[];
   logger?: Logger;
+  forceConsole?: boolean;
 }
 
 /**
@@ -73,6 +74,9 @@ export const createLoggerMiddleware = (
 export const createLogger = (
   options: LoggerMiddlewareOptions = {},
 ): Logger => {
+  if (options.forceConsole) {
+    return createConsoleLogger();
+  }
   const env = options.environment ?? getEnvironment();
   const localEnvs = options.localEnvironments ??
     ["local", "development", "test"];

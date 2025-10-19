@@ -8,7 +8,12 @@ import { Hono } from "../../deps.ts";
 
 const provider = new SupabaseClientFactory(loadSupabaseConfigFromEnv());
 const { api } = createSystemLogModule(provider);
-api.use("*", createLoggerMiddleware());
+api.use(
+  "*",
+  createLoggerMiddleware({
+    forceConsole: true,
+  }),
+);
 
 const app = new Hono();
 app.route("/", api);
