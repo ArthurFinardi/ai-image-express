@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Garante que o script rode a partir da raiz do repositório
+ROOT="$(git rev-parse --show-toplevel)"
+cd "$ROOT"
+
+DEST_DIR="$ROOT/supabase/migrations"
+mkdir -p "$DEST_DIR"
+
+mapfile -t NEW_MIGRATIONS < <(
+  git diff --cached --name-only --diff-filter=A \
+    -- 'src/modules/*/data/migrations/*.sql'
+)
+
+if [[ ${#NEW_MIGRATIONS[@]} -eq 0 ]]; then
+  exit 0
+fi
+
+timestamp="$(date +%Y%m%d%H%M%S)"
+sequence=0
+
+echo "[pre-commit] Copiando novas migrations para supabase/migrations" >&2
+
+for relpath in "${NEW_MIGRATIONS[@]}"; do
+  src="$ROOT/$relpath"
+
+  if [[ ! -f "$src" ]]; then
+    echo "[pre-commit] Arquivo ausente, ignorando: $relpath" >&2
+    continue
+  fi
+
+  module="$(echo "$relpath" | awk -F'/' '{print $3}')"
+  base="$(basename "$relpath")"
+
+  while :; do
+    suffix=$(printf "%02d" "$sequence")
+    dest="$DEST_DIR/${timestamp}_${suffix}__${module}__${base}"
+    if [[ ! -e "$dest" ]]; then
+      break
+    fi
+    sequence=$((sequence + 1))
+  done
+
+  cp "$src" "$dest"
+  git add "$dest"
+  echo "[pre-commit] + $dest" >&2
+
+  sequence=$((sequence + 1))
+done
+
+exit 0
