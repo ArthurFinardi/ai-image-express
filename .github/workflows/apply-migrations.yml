@@ -55,6 +55,7 @@ jobs:
           SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           set -euo pipefail
 
@@ -90,4 +91,15 @@ jobs:
           echo "Aplicando migrations encontradas:"
           ls "$TMP_DIR/supabase/migrations"
 
-          supabase db push --workdir "$TMP_DIR"
+          if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
+            echo "Executando supabase link --project-ref ${SUPABASE_PROJECT_ID}"
+            supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_DIR"
+          fi
+
+          if [ -n "${SUPABASE_DB_URL:-}" ]; then
+            echo "Usando SUPABASE_DB_URL customizado"
+            supabase db push --workdir "$TMP_DIR" --db-url "$SUPABASE_DB_URL"
+          else
+            echo "Usando configuracao de banco padrao (dependente de IPv6)"
+            supabase db push --workdir "$TMP_DIR"
+          fi
