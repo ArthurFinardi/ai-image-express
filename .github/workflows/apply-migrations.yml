@@ -54,6 +54,13 @@ jobs:
         run: |
           set -euo pipefail
 
+          : "${SUPABASE_URL:?SUPABASE_URL vazia}"
+          : "${SUPABASE_ANON_KEY:?SUPABASE_ANON_KEY vazia}"
+          : "${SUPABASE_SERVICE_ROLE_KEY:?SUPABASE_SERVICE_ROLE_KEY vazia}"
+          : "${SUPABASE_PROJECT_ID:?SUPABASE_PROJECT_ID vazia}"
+          : "${SUPABASE_DB_PASSWORD:?SUPABASE_DB_PASSWORD vazia}"
+          : "${SUPABASE_ACCESS_TOKEN:?SUPABASE_ACCESS_TOKEN vazia}"
+
           if ! find src/modules -path "*/data/migrations/*.sql" | grep -q .; then
             echo "Nenhuma migration encontrada em src/modules/**/data/migrations" >&2
             exit 0
