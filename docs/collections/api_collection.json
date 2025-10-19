@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "",
     "name": "Image Express API Collection",
-    "description": "## Sobre o projeto\nImage Express oferece automação de atendimento, gestão de pedidos e relatórios de clientes para estúdios de imagem.\nEsta collection agrupa todos os serviços REST disponíveis na plataforma.\n\n### Serviços disponíveis\n- **Agents**: Gerencia agentes virtuais utilizados no atendimento automatizado com IA.\n- **Chat Messages**: Histórico de mensagens trocadas entre clientes e agentes.\n- **Customers**: Cadastro principal de clientes e dados de contato.\n- **Customer Summary**: Resumo consolidado de atividade de compra por cliente.\n- **Order Counters**: Indicadores agregados de pedidos por status.\n- **Order Items**: Itens vinculados a pedidos e produtos.\n- **Order Requests**: Solicitações de pedidos e status de cobrança.\n- **Product Summary**: Resumo de vendas e receita de cada produto.\n- **Products**: Catálogo de produtos e planos disponíveis para venda.\n- **Users**: Gestão de usuários internos e permissões de acesso.\n\n### Como usar\n1. Configure as variáveis `baseUrl`, `authorization` e `projectName` antes de executar as requisições.\n2. Cada pasta representa um módulo com operações CRUD para recursos específicos.\n3. Utilize os payloads de exemplo como referência e ajuste conforme o seu ambiente.",
+    "description": "## Sobre o projeto\nImage Express oferece automação de atendimento, gestão de pedidos e relatórios de clientes para estúdios de imagem.\nEsta collection agrupa todos os serviços REST disponíveis na plataforma.\n\n### Serviços disponíveis\n- **Agents**: Gerencia agentes virtuais utilizados no atendimento automatizado com IA.\n- **Chat Messages**: Histórico de mensagens trocadas entre clientes e agentes.\n- **Customers**: Cadastro principal de clientes e dados de contato.\n- **Customer Summary**: Resumo consolidado de atividade de compra por cliente.\n- **Order Counters**: Indicadores agregados de pedidos por status.\n- **Order Items**: Itens vinculados a pedidos e produtos.\n- **Order Requests**: Solicitações de pedidos e status de cobrança.\n- **Product Summary**: Resumo de vendas e receita de cada produto.\n- **Products**: Catálogo de produtos e planos disponíveis para venda.\n- **System Logs**: Logs estruturados gerados pelos serviços do backend.\n- **Users**: Gestão de usuários internos e permissões de acesso.\n\n\n### Como usar\n1. Configure as variáveis `baseUrl`, `authorization` e `projectName` antes de executar as requisições.\n2. Cada pasta representa um módulo com operações CRUD para recursos específicos.\n3. Utilize os payloads de exemplo como referência e ajuste conforme o seu ambiente.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -43,7 +43,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/agent/search?name=Aurora",
+              "raw": "{{baseUrl}}/agent/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -108,11 +108,11 @@
                 "agent"
               ]
             },
+            "description": "Cria um novo agente virtual com prompt customizado.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Aurora\",\n  \"prompt\": \"Voce e a assistente virtual Aurora especializada em produtos de imagem.\",\n  \"active\": true\n}"
-            },
-            "description": "Cria um novo agente virtual com prompt customizado."
+            }
           }
         },
         {
@@ -139,11 +139,11 @@
                 "{{agentId}}"
               ]
             },
+            "description": "Atualiza prompt ou status do agente.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"prompt\": \"Atualize a experiencia do cliente com foco em upsell.\",\n  \"active\": false\n}"
-            },
-            "description": "Atualiza prompt ou status do agente."
+            }
           }
         },
         {
@@ -173,7 +173,7 @@
     },
     {
       "name": "Chat Messages",
-      "description": "### Chat Messages\nHistórico de mensagens trocadas entre clientes e agentes.\n\n**Campos principais**: customerId, orderId, role, content, audioUrl, active.\n**Relações**: Lida ordens dos módulos Customers, Order Requests e Agents.",
+      "description": "### Chat Messages\nHistórico de mensagens trocadas entre clientes e agentes.\n\n**Campos principais**: customerId, orderId, role, content, audioUrl, active.\n**Relações**: Lida com dados de Customers, Order Requests e Agents.",
       "item": [
         {
           "name": "Listar",
@@ -208,7 +208,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/chat_message/search?name=Aurora",
+              "raw": "{{baseUrl}}/chat_message/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -273,11 +273,11 @@
                 "chat_message"
               ]
             },
+            "description": "Registra uma nova mensagem no histórico do chat.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"orderId\": \"22222222-2222-2222-2222-222222222222\",\n  \"role\": \"agent\",\n  \"content\": \"Mensagem enviada ao cliente.\",\n  \"audioUrl\": null\n}"
-            },
-            "description": "Registra uma nova mensagem no histórico do chat."
+            }
           }
         },
         {
@@ -304,11 +304,11 @@
                 "{{chatMessageId}}"
               ]
             },
+            "description": "Ajusta conteúdo ou áudio anexado à mensagem.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"content\": \"Mensagem atualizada com novos detalhes.\",\n  \"audioUrl\": \"https://example.com/audio.mp3\",\n  \"active\": true\n}"
-            },
-            "description": "Ajusta conteúdo ou áudio anexado à mensagem."
+            }
           }
         },
         {
@@ -338,7 +338,7 @@
     },
     {
       "name": "Customers",
-      "description": "### Customers\nCadastro principal de clientes e dados de contato.\n\n**Campos principais**: externalRef, name, email, phone, active.\n**Relações**: Relacionado a Customer Summary, Order Requests e Order Items.",
+      "description": "### Customers\nCadastro principal de clientes e dados de contato.\n\n**Campos principais**: externalRef, name, email, phone, active.\n**Relações**: Relaciona-se com Customer Summary, Order Requests e Order Items.",
       "item": [
         {
           "name": "Listar",
@@ -373,7 +373,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/customers/search?name=Maria",
+              "raw": "{{baseUrl}}/customers/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -438,11 +438,11 @@
                 "customers"
               ]
             },
+            "description": "Cria um cliente com referência externa do CRM.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"externalRef\": \"CRM-001\",\n  \"name\": \"Maria Oliveira\",\n  \"email\": \"maria.oliveira@example.com\",\n  \"phone\": \"+55 11 91234-5678\"\n}"
-            },
-            "description": "Cria um cliente com referência externa do CRM."
+            }
           }
         },
         {
@@ -469,11 +469,11 @@
                 "{{customerId}}"
               ]
             },
+            "description": "Atualiza dados de contato e status do cliente.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Maria Souza\",\n  \"email\": \"maria.souza@example.com\",\n  \"phone\": \"+55 11 92345-6789\",\n  \"active\": true\n}"
-            },
-            "description": "Atualiza dados de contato e status do cliente."
+            }
           }
         },
         {
@@ -538,7 +538,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/customer_summary/search?name=Maria",
+              "raw": "{{baseUrl}}/customer_summary/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -603,11 +603,11 @@
                 "customer_summary"
               ]
             },
+            "description": "Cria um snapshot de compras e última atividade do cliente.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"name\": \"Maria Oliveira\",\n  \"email\": \"maria.oliveira@example.com\",\n  \"totalOrders\": 3,\n  \"lastOrderAt\": \"2024-02-02T14:22:00.000Z\"\n}"
-            },
-            "description": "Cria um snapshot de compras e última atividade do cliente."
+            }
           }
         },
         {
@@ -634,11 +634,11 @@
                 "{{customerSummaryId}}"
               ]
             },
+            "description": "Atualiza métricas agregadas do cliente.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"totalOrders\": 5,\n  \"lastOrderAt\": \"2024-03-10T18:00:00.000Z\",\n  \"active\": true\n}"
-            },
-            "description": "Atualiza métricas agregadas do cliente."
+            }
           }
         },
         {
@@ -703,7 +703,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/order_counters/search?name=pending",
+              "raw": "{{baseUrl}}/order_counters/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -768,11 +768,11 @@
                 "order_counters"
               ]
             },
+            "description": "Registra métricas consolidadas para um status de pedido.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"pending_payment\",\n  \"totalOrders\": 5,\n  \"totalAmountCents\": 49500\n}"
-            },
-            "description": "Registra métricas consolidadas para um status de pedido."
+            }
           }
         },
         {
@@ -799,11 +799,11 @@
                 "{{orderCountersId}}"
               ]
             },
+            "description": "Atualiza totals do status selecionado.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"paid\",\n  \"totalOrders\": 6,\n  \"totalAmountCents\": 59400,\n  \"active\": true\n}"
-            },
-            "description": "Atualiza totals do status selecionado."
+            }
           }
         },
         {
@@ -868,7 +868,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/order_item/search?name=Plano Voice Express",
+              "raw": "{{baseUrl}}/order_item/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -933,11 +933,11 @@
                 "order_item"
               ]
             },
+            "description": "Adiciona um item ao pedido do cliente.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"orderId\": \"33333333-3333-3333-3333-333333333333\",\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"title\": \"Plano Voice Express\",\n  \"quantity\": 1,\n  \"unitPriceCents\": 9900\n}"
-            },
-            "description": "Adiciona um item ao pedido do cliente."
+            }
           }
         },
         {
@@ -964,11 +964,11 @@
                 "{{orderItemId}}"
               ]
             },
+            "description": "Atualiza quantidade, valores e status do item.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"quantity\": 2,\n  \"unitPriceCents\": 9900,\n  \"totalPriceCents\": 19800,\n  \"active\": true\n}"
-            },
-            "description": "Atualiza quantidade, valores e status do item."
+            }
           }
         },
         {
@@ -1033,7 +1033,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/order_request/search?name=Maria",
+              "raw": "{{baseUrl}}/order_request/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1098,11 +1098,11 @@
                 "order_request"
               ]
             },
+            "description": "Cria uma nova solicitação de pedido com itens e notas.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"status\": \"pending_payment\",\n  \"amountCents\": 9900,\n  \"items\": [\n    {\n      \"productId\": \"44444444-4444-4444-4444-444444444444\",\n      \"title\": \"Plano Voice Express\",\n      \"quantity\": 1,\n      \"unitPriceCents\": 9900,\n      \"totalPriceCents\": 9900\n    }\n  ],\n  \"notes\": \"Primeira assinatura\"\n}"
-            },
-            "description": "Cria uma nova solicitação de pedido com itens e notas."
+            }
           }
         },
         {
@@ -1129,11 +1129,11 @@
                 "{{orderRequestId}}"
               ]
             },
+            "description": "Atualiza status, notas ou desativa a solicitação.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"paid\",\n  \"notes\": \"Pagamento confirmado\",\n  \"active\": true\n}"
-            },
-            "description": "Atualiza status, notas ou desativa a solicitação."
+            }
           }
         },
         {
@@ -1198,7 +1198,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/product_summary/search?name=Voice Express",
+              "raw": "{{baseUrl}}/product_summary/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1263,11 +1263,11 @@
                 "product_summary"
               ]
             },
+            "description": "Cria um resumo fiscal do produto.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"title\": \"Plano Voice Express\",\n  \"totalOrders\": 12,\n  \"revenueCents\": 118800,\n  \"active\": true\n}"
-            },
-            "description": "Cria um resumo fiscal do produto."
+            }
           }
         },
         {
@@ -1294,11 +1294,11 @@
                 "{{productSummaryId}}"
               ]
             },
+            "description": "Atualiza métricas consolidadas de vendas.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"totalOrders\": 18,\n  \"revenueCents\": 178200,\n  \"active\": true\n}"
-            },
-            "description": "Atualiza métricas consolidadas de vendas."
+            }
           }
         },
         {
@@ -1363,7 +1363,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/products/search?name=Voice Express",
+              "raw": "{{baseUrl}}/products/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1428,11 +1428,11 @@
                 "products"
               ]
             },
+            "description": "Registra um novo produto comercial.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Plano Voice Express\",\n  \"description\": \"Atendimento assistido por IA para profissionais de imagem.\",\n  \"priceCents\": 9900\n}"
-            },
-            "description": "Registra um novo produto comercial."
+            }
           }
         },
         {
@@ -1459,11 +1459,11 @@
                 "{{productId}}"
               ]
             },
+            "description": "Atualiza dados comerciais do produto.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"title\": \"Plano Voice Express Plus\",\n  \"description\": \"Atendimento com IA e relatórios avançados.\",\n  \"priceCents\": 12900,\n  \"active\": true\n}"
-            },
-            "description": "Atualiza dados comerciais do produto."
+            }
           }
         },
         {
@@ -1484,6 +1484,171 @@
               "path": [
                 "products",
                 "{{productId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "System Logs",
+      "description": "### System Logs\nLogs estruturados gerados pelos serviços do backend.\n\n**Campos principais**: level, source, message, meta, active, createdAt.\n**Relações**: Consumido por ferramentas de auditoria e monitoramento.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log"
+              ]
+            },
+            "description": "Lista logs ativos ordenados por data."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "erro",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log/{{systemLogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log",
+                "{{systemLogId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log"
+              ]
+            },
+            "description": "Registra um log manualmente (casos específicos).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"error\",\n  \"source\": \"api.products.sync\",\n  \"message\": \"Falha ao sincronizar produto\",\n  \"meta\": {\n    \"product_id\": \"44444444-4444-4444-4444-444444444444\",\n    \"stack\": \"Error: timeout\"\n  },\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log/{{systemLogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log",
+                "{{systemLogId}}"
+              ]
+            },
+            "description": "Ajusta metadados de um log (manutenção/correção).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": \"info\",\n  \"message\": \"Falha reconhecida e tratada\",\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/system_log/{{systemLogId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "system_log",
+                "{{systemLogId}}"
               ]
             },
             "description": "Desativa o registro mantendo histórico."
@@ -1528,7 +1693,7 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/user/search?name=Joao",
+              "raw": "{{baseUrl}}/user/search",
               "host": [
                 "{{baseUrl}}"
               ],
@@ -1593,11 +1758,11 @@
                 "user"
               ]
             },
+            "description": "Cria um usuário interno com roles.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"Joao Henrique\",\n  \"email\": \"joao.henrique@example.com\",\n  \"roles\": [\n    \"admin\",\n    \"orders\"\n  ],\n  \"active\": true\n}"
-            },
-            "description": "Cria um usuário interno com roles."
+            }
           }
         },
         {
@@ -1624,11 +1789,11 @@
                 "{{userId}}"
               ]
             },
+            "description": "Atualiza permissões, login e status do usuário.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"roles\": [\n    \"admin\",\n    \"orders\",\n    \"analytics\"\n  ],\n  \"lastLoginAt\": \"2024-03-12T15:30:00.000Z\",\n  \"active\": true\n}"
-            },
-            "description": "Atualiza permissões, login e status do usuário."
+            }
           }
         },
         {
@@ -1716,6 +1881,11 @@
     {
       "key": "productId",
       "value": "replace-with-products-id",
+      "type": "default"
+    },
+    {
+      "key": "systemLogId",
+      "value": "replace-with-system-log-id",
       "type": "default"
     },
     {
