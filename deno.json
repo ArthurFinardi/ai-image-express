@@ -1,6 +1,7 @@
 {
   "tasks": {
     "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/products/task.ts",
-    "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/chat_message/task.ts"
+    "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/chat_message/task.ts",
+    "customers": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customers/task.ts"
   }
 }
