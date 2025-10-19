@@ -9,7 +9,7 @@ DEST_DIR="$ROOT/supabase/migrations"
 mkdir -p "$DEST_DIR"
 
 mapfile -t NEW_MIGRATIONS < <(
-  git diff --cached --name-only --diff-filter=A \
+  git diff --cached --name-only --diff-filter=AR \
     -- 'src/modules/*/data/migrations/*.sql'
 )
 
