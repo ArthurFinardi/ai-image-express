@@ -7,7 +7,7 @@ backend Supabase utilizando `assets/models/user.json`.
 
 1. Confirme backend `supabase` e derive campos (`name`, `email`, `roles`,
    `active`, `createdAt`, `updatedAt`, `lastLoginAt`).
-2. **Domain (`src/modules/user/domain/`)**
+2. **Domain (`src/api/user/domain/`)**
    - `entities/user.ts`: defina snapshot e payloads `CreateUserRequest`,
      `UpdateUserRequest`, implementando `User` com validacoes de nome, email,
      roles e datas usando `result` / `createAppError`.
@@ -17,7 +17,7 @@ backend Supabase utilizando `assets/models/user.json`.
      `UserServiceImpl` validando `id` e termo de busca.
    - Garanta barrels (`entities/index.ts`, `repositories/index.ts`,
      `services/index.ts`, `domain/index.ts`).
-3. **Data (`src/modules/user/data/`)**
+3. **Data (`src/api/user/data/`)**
    - `model/user.model.ts`: converte entidade ↔ registro Supabase (`roles`
      array) com helpers `fromEntity`, `fromRecord`, `fromJson`, `toEntity`,
      `toJson`, `toRecord`.
@@ -30,7 +30,7 @@ backend Supabase utilizando `assets/models/user.json`.
      (`email`, `active`, `lower(name)`).
    - Inclua barrels (`model/index.ts`, `datasource/index.ts`,
      `repositories/index.ts`, `data/index.ts`).
-4. **Presenter (`src/modules/user/presenter/`)**
+4. **Presenter (`src/api/user/presenter/`)**
    - `user.viewmodel.ts`: adapta `UserService` para a API.
    - `user.openapi.ts`: documento OpenAPI descrevendo rotas `/`, `/search`,
      `/:id`, schemas `User`, `CreateUserRequest`, `UpdateUserRequest`.
@@ -39,19 +39,19 @@ backend Supabase utilizando `assets/models/user.json`.
    - `presenter/index.ts`: monta bindings datasource → repository → service →
      viewmodel → api e exporta `createUserModule`.
 5. **Raiz do modulo**
-   - `src/modules/user/index.ts`: instancia modulo, aplica
-     `createLoggerMiddleware`, monta `Hono` e reescreve prefixo `/user`.
+   - `src/api/user/index.ts`: instancia modulo, aplica `createLoggerMiddleware`,
+     monta `Hono` e reescreve prefixo `/user`.
    - `task.ts`: executa API (`deno task user`) e suporta
      `--deploy`/`--migrations`, chamando `./deploy.script user <flag>`.
-   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`,
-     `deno check`, prepara pasta temporaria com migracao e executa
-     `supabase db push`; com `--deploy`, tambem publica `supabase functions
+   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`, `deno check`,
+     prepara pasta temporaria com migracao e executa `supabase db push`; com
+     `--deploy`, tambem publica `supabase functions
      deploy user`.
    - Atualize `deno.json` adicionando
-     `"user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/user/task.ts"`.
+     `"user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/user/task.ts"`.
 6. **CI/CD**
    - Crie `.github/workflows/user-deploy.yml` com gatilhos `push` (paths
-     `src/modules/user/**`) e `workflow_dispatch`.
+     `src/api/user/**`) e `workflow_dispatch`.
    - Workflow deve executar: checkout, `denoland/setup-deno@v1` (2.5.4),
      `supabase/setup-cli@v1`, cache `~/.cache/deno`, criar `.env` com secrets
      (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -61,8 +61,8 @@ backend Supabase utilizando `assets/models/user.json`.
 
 # Validacao
 
-1. `deno fmt src/modules/user`
-2. `deno lint src/modules/user`
-3. `deno check src/modules/user/index.ts`
+1. `deno fmt src/api/user`
+2. `deno lint src/api/user`
+3. `deno check src/api/user/index.ts`
 4. `deno task user`
 5. `deno task user --deploy`

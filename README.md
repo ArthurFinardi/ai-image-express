@@ -1,7 +1,7 @@
 # Image Express
 
 Plataforma em Deno para expor modulos independentes (ex.: `products`) integrados
-com Supabase. Inclui arquitetura em camadas (`core`, `modules`), documentação
+com Supabase. Inclui arquitetura em camadas (`core`, `api`), documentação
 OpenAPI/Swagger e pipeline de deploy automatizado.
 
 ## Requisitos
@@ -31,7 +31,8 @@ SUPABASE_DB_PASSWORD="<db-password>"
    ```bash
    deno task products
    ```
-   A aplicação inicia em `http://localhost:8080` (porta configuravel via `PORT`).
+   A aplicação inicia em `http://localhost:8080` (porta configuravel via
+   `PORT`).
 
 3. Documentacao:
    - JSON: `/openapi.json`
@@ -41,18 +42,22 @@ SUPABASE_DB_PASSWORD="<db-password>"
 ## Deploy manual
 
 Execute:
+
 ```bash
 deno task products --deploy
 ```
+
 O script:
+
 - Formata, faz lint e type-check do modulo.
-- Aplica migrations (`supabase db push`) com tolerancia para historico ja aplicado.
+- Aplica migrations (`supabase db push`) com tolerancia para historico ja
+  aplicado.
 - Faz deploy da function Supabase (`supabase functions deploy products`).
 
 ## CI/CD
 
-Workflow automatizado (`.github/workflows/products-deploy.yml`) roda em push para
-`main` quando houver mudanças em `src/modules/products/**`. Etapas principais:
+Workflow automatizado (`.github/workflows/products-deploy.yml`) roda em push
+para `main` quando houver mudanças em `src/api/products/**`. Etapas principais:
 
 1. Checkout + setup Deno 2.5.4.
 2. Instala Supabase CLI e cacheia dependencias Deno.
@@ -60,6 +65,7 @@ Workflow automatizado (`.github/workflows/products-deploy.yml`) roda em push par
 4. Executa `deno task products --deploy`.
 
 Defina os secrets:
+
 - `SUPABASE_ACCESS_TOKEN`
 - `SUPABASE_PROJECT_ID`
 - `SUPABASE_URL`
@@ -72,7 +78,7 @@ Defina os secrets:
 ```
 src/
  ├─ core/             # shared (helpers, infra, logger, openapi)
- └─ modules/
+ └─ api/
      └─ products/     # modulo exemplo (data, domain, presenter)
 docs/
  └─ prompts/          # instruções agent-friendly
@@ -83,4 +89,5 @@ docs/
 ## Contribuição
 
 - Execute `deno fmt` e `deno lint` antes de enviar alterações.
-- Atualize documentação (`docs/prompts`, `README`) quando introduzir novos modulos ou pipelines.
+- Atualize documentação (`docs/prompts`, `README`) quando introduzir novos
+  modulos ou pipelines.

@@ -7,7 +7,7 @@ Supabase e o modelo `assets/models/agent.json`.
 
 1. Confirme backend `supabase` e derive do modelo os campos (`id`, `name`,
    `prompt`, `active`, `createdAt`, `updatedAt`).
-2. **Domain (`src/modules/agent/domain/`)**
+2. **Domain (`src/api/agent/domain/`)**
    - `entities/agent.ts`: defina snapshot e payloads `CreateAgentRequest`,
      `UpdateAgentRequest`, implementando `Agent` com validacao de nome e prompt
      utilizando `result` / `createAppError`.
@@ -17,7 +17,7 @@ Supabase e o modelo `assets/models/agent.json`.
      `AgentServiceImpl` validando `id`/`term` antes de chamar o repositorio.
    - Garanta barrels (`entities/index.ts`, `repositories/index.ts`,
      `services/index.ts`, `domain/index.ts`).
-3. **Data (`src/modules/agent/data/`)**
+3. **Data (`src/api/agent/data/`)**
    - `model/agent.model.ts`: converte entidade ↔ registro Supabase (`prompt`,
      `active`) com helpers `fromEntity`, `fromRecord`, `fromJson`, `toEntity`,
      `toJson`, `toRecord`.
@@ -31,7 +31,7 @@ Supabase e o modelo `assets/models/agent.json`.
      principais e indices (`active`, `lower(name)`).
    - Inclua barrels `model/index.ts`, `datasource/index.ts`,
      `repositories/index.ts`, `data/index.ts`.
-4. **Presenter (`src/modules/agent/presenter/`)**
+4. **Presenter (`src/api/agent/presenter/`)**
    - `agent.viewmodel.ts`: adapta `AgentService` para consumo HTTP.
    - `agent.openapi.ts`: documento OpenAPI descrevendo rotas `/`, `/search`,
      `/:id`, schemas `Agent`, `CreateAgentRequest`, `UpdateAgentRequest`.
@@ -40,7 +40,7 @@ Supabase e o modelo `assets/models/agent.json`.
    - `presenter/index.ts`: cria bindings datasource → repository → service →
      viewmodel → api e exporta `createAgentModule`.
 5. **Raiz do modulo**
-   - `src/modules/agent/index.ts`: instancia modulo, aplica
+   - `src/api/agent/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo `/agent`.
    - `task.ts`: inicia API local (`deno task agent`) e suporta
      `--deploy`/`--migrations`, chamando `./deploy.script agent <flag>`.
@@ -50,11 +50,11 @@ Supabase e o modelo `assets/models/agent.json`.
      `supabase functions deploy agent`.
    - Atualize `deno.json` adicionando:
      ```json
-     "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/agent/task.ts"
+     "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/agent/task.ts"
      ```
 6. **CI/CD**
    - Crie `.github/workflows/agent-deploy.yml` com gatilhos `push` (paths
-     `src/modules/agent/**`) e `workflow_dispatch`.
+     `src/api/agent/**`) e `workflow_dispatch`.
    - Workflow deve executar: checkout, `denoland/setup-deno@v1` (2.5.4),
      `supabase/setup-cli@v1`, cache `~/.cache/deno`, criar `.env` com secrets
      (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -64,8 +64,8 @@ Supabase e o modelo `assets/models/agent.json`.
 
 # Validacao
 
-1. `deno fmt src/modules/agent`
-2. `deno lint src/modules/agent`
-3. `deno check src/modules/agent/index.ts`
+1. `deno fmt src/api/agent`
+2. `deno lint src/api/agent`
+3. `deno check src/api/agent/index.ts`
 4. `deno task agent`
 5. `deno task agent --deploy`

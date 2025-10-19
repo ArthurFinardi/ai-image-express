@@ -16,7 +16,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    - `src/core/infra/configs`
    - `src/core/infra/db`
    - `src/core/infra/supabase`
-   - `src/modules`
+   - `src/api`
    - `docs/prompts`
    - Para cada pasta criada, adicione um `index.ts` vazio servindo como barrel
      file.
@@ -30,7 +30,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    !.env.example
 
    # Dependencias
-   node_modules/
+   node_api/
    pnpm-lock.yaml
    package-lock.json
    yarn.lock
@@ -80,7 +80,7 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    ```json
    {
      "tasks": {
-       "products": "deno run --allow-env --allow-net --allow-read --allow-run ./src/modules/products/task.ts"
+       "products": "deno run --allow-env --allow-net --allow-read --allow-run ./src/api/products/task.ts"
      }
    }
    ```

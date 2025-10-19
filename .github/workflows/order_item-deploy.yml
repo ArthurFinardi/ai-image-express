@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "src/modules/order_item/**"
+      - "src/api/order_item/**"
   workflow_dispatch:
 
 jobs:

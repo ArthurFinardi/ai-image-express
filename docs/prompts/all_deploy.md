@@ -6,7 +6,7 @@ módulos do projeto em sequência. Siga as regras abaixo à risca.
 
 ## Objetivo
 
-- Expor um pipeline chamado **Deploy All Modules** que, quando acionado via
+- Expor um pipeline chamado **Deploy All api** que, quando acionado via
   `workflow_dispatch`, despacha cada workflow de deploy existente no repositório
   e aguarda sua conclusão antes de iniciar o próximo.
 

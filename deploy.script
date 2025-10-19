@@ -15,12 +15,12 @@ EOF
 }
 
 run_global_migrations() {
-  echo "[migrations] Verificando novas migrations em src/modules/*/data/migrations" >&2
+  echo "[migrations] Verificando novas migrations em src/api/*/data/migrations" >&2
   mkdir -p "$DEST_DIR"
 
   local -a migrations_list=()
   mapfile -t migrations_list < <(
-    find "$ROOT/src/modules" -type f -path "*/data/migrations/*.sql" | sort
+    find "$ROOT/src/api" -type f -path "*/data/migrations/*.sql" | sort
   )
 
   local timestamp
@@ -129,7 +129,7 @@ if [[ -z "$ACTION" ]]; then
   usage
 fi
 
-MODULE_DIR="$ROOT/src/modules/$MODULE"
+MODULE_DIR="$ROOT/src/api/$MODULE"
 MIGRATIONS_DIR="$MODULE_DIR/data/migrations"
 FUNCTION_NAME="$MODULE"
 TIMESTAMP="$(date +%Y%m%d%H%M%S)"
@@ -192,7 +192,7 @@ prepare_workspace() {
   if [[ "$ACTION" == "--deploy" ]]; then
     mkdir -p "$TMP_SUPABASE_DIR/supabase/functions/$FUNCTION_NAME"
     cat > "$TMP_SUPABASE_DIR/supabase/functions/$FUNCTION_NAME/index.ts" <<EOF
-import { ${FETCH_NAME} } from "../../../src/modules/${MODULE}/index.ts";
+import { ${FETCH_NAME} } from "../../../src/api/${MODULE}/index.ts";
 
 Deno.serve(${FETCH_NAME});
 EOF

@@ -45,7 +45,7 @@ usando Supabase e pipeline de deploy dedicado.
    - `presenter/index.ts`: monta bindings datasource → repository → service →
      viewmodel → api e exporta `createCustomerModule`.
 5. **Raiz do modulo**
-   - `src/modules/customers/index.ts`: instancia modulo, aplica
+   - `src/api/customers/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, cria `Hono` raiz e reescreve requests
      `"/customers"` para `/`.
    - `task.ts`: inicia API local (`deno task customers`) e suporta
@@ -56,11 +56,11 @@ usando Supabase e pipeline de deploy dedicado.
      `supabase functions deploy customers`.
    - Atualize `deno.json` adicionando a task:
      ```json
-     "customers": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customers/task.ts"
+     "customers": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/customers/task.ts"
      ```
 6. **CI/CD**
    - Crie `.github/workflows/customers-deploy.yml` (gatilhos `push` em `main`
-     com `paths: src/modules/customers/**` e `workflow_dispatch`).
+     com `paths: src/api/customers/**` e `workflow_dispatch`).
    - Workflow deve executar: checkout, `denoland/setup-deno@v1` (versao
      `2.5.4`), `supabase/setup-cli@v1`, cache `~/.cache/deno`, criar `.env` com
      secrets (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -70,8 +70,8 @@ usando Supabase e pipeline de deploy dedicado.
 
 # Validacao
 
-1. `deno fmt src/modules/customers`
-2. `deno lint src/modules/customers`
-3. `deno check src/modules/customers/index.ts`
+1. `deno fmt src/api/customers`
+2. `deno lint src/api/customers`
+3. `deno check src/api/customers/index.ts`
 4. `deno task customers` (ver log `[customers] listening`)
 5. `deno task customers --deploy` (aplica migration via Supabase CLI)

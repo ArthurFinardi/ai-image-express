@@ -1,16 +1,27 @@
 {
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  },
+  "imports": {
+    "$fresh/": "https://deno.land/x/fresh@1.6.3/",
+    "$std/": "https://deno.land/std@0.224.0/",
+    "preact": "https://esm.sh/preact@10.19.2",
+    "preact/": "https://esm.sh/preact@10.19.2/"
+  },
   "tasks": {
-    "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/products/task.ts",
-    "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/chat_message/task.ts",
-    "customers": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customers/task.ts",
-    "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_item/task.ts",
-    "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_request/task.ts",
-    "customer_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customer_summary/task.ts",
-    "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_counters/task.ts",
-    "product_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/product_summary/task.ts",
-    "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/agent/task.ts",
-    "user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/user/task.ts",
-    "system_log": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/system_log/task.ts",
-    "migrations": "bash ./deploy.script"
+    "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/products/task.ts",
+    "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/chat_message/task.ts",
+    "customers": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/customers/task.ts",
+    "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_item/task.ts",
+    "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_request/task.ts",
+    "customer_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/customer_summary/task.ts",
+    "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_counters/task.ts",
+    "product_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/product_summary/task.ts",
+    "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/agent/task.ts",
+    "user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/user/task.ts",
+    "system_log": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/system_log/task.ts",
+    "migrations": "bash ./deploy.script",
+    "web": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts"
   }
 }

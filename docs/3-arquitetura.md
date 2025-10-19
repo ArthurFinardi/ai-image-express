@@ -6,7 +6,7 @@ infra ou interfaces. O objetivo e permitir crescimento modular, com multiplas
 front-doors (API tradicional, Supabase Functions, jobs) reutilizando a mesma
 logica de negocio.
 
-# Camada Domain (`src/modules/products/domain`)
+# Camada Domain (`src/api/products/domain`)
 
 - **Entities**: definem contratos de negocio (ex.: `Product`). Devem evoluir
   para representar invariantes, value objects e regras proprias.
@@ -19,7 +19,7 @@ logica de negocio.
 Essa camada nao referencia dados externos. Qualquer mudanca de infra deve ser
 absorvida pelas camadas adjacentes, mantendo o dominio estavel.
 
-# Camada Data (`src/modules/products/data`)
+# Camada Data (`src/api/products/data`)
 
 - **Datasource / Model / Mapper**: implemetacoes concretas que atendem os
   contratos do dominio. Podem usar Supabase, Postgres direto, caches ou mocks.
@@ -27,7 +27,7 @@ absorvida pelas camadas adjacentes, mantendo o dominio estavel.
 - Mantem dependencias direcionadas para fora (infra), nunca para dentro do
   dominio.
 
-# Camada Presenter (`src/modules/products/presenter`)
+# Camada Presenter (`src/api/products/presenter`)
 
 - **API**: controladores/handlers para exposicao via HTTP tradicional (ex.:
   frameworks, Edge Functions adaptadas).

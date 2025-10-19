@@ -21,84 +21,90 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
      implementar os seguintes metodos:
      - `findById(id: string)`
      - `findByName(name: string)` (busca parcial case insensitive)
-     - `list()` (ou `listAll` no service, `list` na API) retornando apenas itens ativos
+     - `list()` (ou `listAll` no service, `list` na API) retornando apenas itens
+       ativos
      - `create(payload)`
      - `update(payload)`
-     - `deactivate(id)` (delete logico: mantem o registro, apenas marca como inativo)
+     - `deactivate(id)` (delete logico: mantem o registro, apenas marca como
+       inativo)
    - Todos os metodos que retornam colecoes devem filtrar registros por
      `active = true`, exceto quando a regra de negocio exigir diferente. O
      endpoint `deactivate` nao remove dados, apenas ajusta a flag `active`.
 
 4. **Etapa 1 – Domain**
    - Criar os arquivos:
-     - `src/modules/<nome>/domain/entities/<nome>.ts`
+     - `src/api/<nome>/domain/entities/<nome>.ts`
        - Definir `Snapshot`, payloads `Create`, `Update` e a entidade com
          validacoes.
        - Implementar `create`, `restore`, `update` dentro da entidade usando o
          helper `result`.
-     - `src/modules/<nome>/domain/repositories/I<Nome>.repository.ts`
+     - `src/api/<nome>/domain/repositories/I<Nome>.repository.ts`
        - Declarar metodos padrao (veja etapa 3) retornando `Result<...>`.
-     - `src/modules/<nome>/domain/services/<nome>.service.ts`
+     - `src/api/<nome>/domain/services/<nome>.service.ts`
        - Expor a interface do servico `I<nome>Service` com metodos padrao.
-       - Implementar `<nome>Service` (ou equivalente) delegando ao
-         repositorio e validando entradas (`find/list` apenas ativos).
+       - Implementar `<nome>Service` (ou equivalente) delegando ao repositorio e
+         validando entradas (`find/list` apenas ativos).
      - Barrels:
-       - `src/modules/<nome>/domain/entities/index.ts`
-       - `src/modules/<nome>/domain/repositories/index.ts`
-       - `src/modules/<nome>/domain/services/index.ts`
-       - `src/modules/<nome>/domain/index.ts`
+       - `src/api/<nome>/domain/entities/index.ts`
+       - `src/api/<nome>/domain/repositories/index.ts`
+       - `src/api/<nome>/domain/services/index.ts`
+       - `src/api/<nome>/domain/index.ts`
 
 5. **Etapa 2 – Data**
    - Criar os arquivos:
-     - `src/modules/<nome>/data/model/<nome>.model.ts`
+     - `src/api/<nome>/data/model/<nome>.model.ts`
        - Deve expor metodos `toEntity`, `fromEntity`, `toJson`, `fromJson` para
          conversao completa (utilize os helpers de serializacao em
          `src/core/helpers/json.helper.ts`).
-       - Mapeia snapshots ↔ registros, garantindo campos `active`,
-         timestamps e consistencia com o dominio.
-     - `src/modules/<nome>/data/datasource/<nome>.datasource.ts`
+       - Mapeia snapshots ↔ registros, garantindo campos `active`, timestamps e
+         consistencia com o dominio.
+     - `src/api/<nome>/data/datasource/<nome>.datasource.ts`
        - Se o backend for **Supabase**, utilize `SupabaseClientFactory` /
          `SupabaseClientProvider` e `supabase_client.ts` (barrel
          `src/core/infra/supabase/index.ts`).
-       - Se for **HTTP**, utilize `src/core/infra/http/http.client.ts`
-         (criar adaptadores adicionais se necessario).
-       - Implementar metodos padrao (`findById`, `findByName`, `list`,
-         `insert`, `update`) sempre filtrando registros `active` nas consultas
-         de listagem/busca.
-       - `findByName` deve usar `ilike` (quando Supabase) com pattern
-         `%<term>%` escapado.
+       - Se for **HTTP**, utilize `src/core/infra/http/http.client.ts` (criar
+         adaptadores adicionais se necessario).
+       - Implementar metodos padrao (`findById`, `findByName`, `list`, `insert`,
+         `update`) sempre filtrando registros `active` nas consultas de
+         listagem/busca.
+       - `findByName` deve usar `ilike` (quando Supabase) com pattern `%<term>%`
+         escapado.
        - `deactivate` acontece via `update` (ajustando flag `active`), nunca
          delete fisico.
-     - `src/modules/<nome>/data/repositories/<nome>.repository.ts`
+     - `src/api/<nome>/data/repositories/<nome>.repository.ts`
        - Converte model ↔ entidade e garante retorno `Result`.
      - Barrels:
-       - `src/modules/<nome>/data/model/index.ts`
-       - `src/modules/<nome>/data/datasource/index.ts`
-       - `src/modules/<nome>/data/repositories/index.ts`
-       - `src/modules/<nome>/data/index.ts`
+       - `src/api/<nome>/data/model/index.ts`
+       - `src/api/<nome>/data/datasource/index.ts`
+       - `src/api/<nome>/data/repositories/index.ts`
+       - `src/api/<nome>/data/index.ts`
      - Migration inicial:
-       - `src/modules/<nome>/data/migrations/<nome>.migration_01.sql` (tabela
-         com colunas basicas + `active`, `created_at`, `updated_at`)
+       - `src/api/<nome>/data/migrations/<nome>.migration_01.sql` (tabela com
+         colunas basicas + `active`, `created_at`, `updated_at`)
 
 6. **Etapa 3 – Presenter**
    - Criar os arquivos:
-     - `src/modules/<nome>/presenter/<nome>.viewmodel.ts`
+     - `src/api/<nome>/presenter/<nome>.viewmodel.ts`
        - Expor interface com metodos padrao (`list`, `get`, `findByName`,
          `create`, `update`, `deactivate`) delegando ao service.
-     - `src/modules/<nome>/presenter/<nome>.api.ts`
-       - Construir rotas `GET /`, `GET /search`, `GET /:id`, `POST /`, `PUT /:id`,
-         `DELETE /:id`.
+     - `src/api/<nome>/presenter/<nome>.api.ts`
+       - Construir rotas `GET /`, `GET /search`, `GET /:id`, `POST /`,
+         `PUT /:id`, `DELETE /:id`.
        - `GET /` e `/search` retornam apenas ativos; `/search` aceita `name` ou
          `q` como termo parcial.
-     - `src/modules/<nome>/presenter/index.ts`
+     - `src/api/<nome>/presenter/index.ts`
        - Monta bindings (datasource → repository → service → viewmodel → API).
 
 7. **Etapa 4 – Root e utilitarios**
-   - `src/modules/<nome>/index.ts`:
-     - Instancie o modulo (`create<Nome>Module`) e aplique `createLoggerMiddleware`.
+   - `src/api/<nome>/index.ts`:
+     - Instancie o modulo (`create<Nome>Module`) e aplique
+       `createLoggerMiddleware`.
      - Crie um `Hono` raiz e registre as rotas no caminho `/`.
-     - Implemente um handler que reescreve qualquer prefixo `/<nome>` (necessario em Supabase Functions, onde a request chega como `/functions/v1/<nome>...`).
-     - Exporte tanto o `app` quanto o handler (`<nome>Fetch`) para permitir reutilizacao.
+     - Implemente um handler que reescreve qualquer prefixo `/<nome>`
+       (necessario em Supabase Functions, onde a request chega como
+       `/functions/v1/<nome>...`).
+     - Exporte tanto o `app` quanto o handler (`<nome>Fetch`) para permitir
+       reutilizacao.
      - Exemplo:
        ```ts
        import { Hono } from "../../deps.ts";
@@ -133,13 +139,14 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
        export { create<Nome>Module } from "./presenter/index.ts";
        export { app as <nome>App, handleRequest as <nome>Fetch };
        ```
-  - `deploy.script` (raiz): script centralizado que recebe o nome do modulo e,
-    com `--deploy` ou `--migrations`, executa fmt/lint/check, aplica a migration
-    mais recente e (quando aplicável) publica a function no Supabase.
-  - `src/modules/<nome>/task.ts`: aceita `--deploy` e `--migrations`; em ambos
-    os casos delega para `./deploy.script <nome> <flag>`. Sem flags, aplica o
-    middleware de logs e levanta `Deno.serve` na porta padrao (libera a porta se
-    ocupada).
+
+- `deploy.script` (raiz): script centralizado que recebe o nome do modulo e, com
+  `--deploy` ou `--migrations`, executa fmt/lint/check, aplica a migration mais
+  recente e (quando aplicável) publica a function no Supabase.
+- `src/api/<nome>/task.ts`: aceita `--deploy` e `--migrations`; em ambos os
+  casos delega para `./deploy.script <nome> <flag>`. Sem flags, aplica o
+  middleware de logs e levanta `Deno.serve` na porta padrao (libera a porta se
+  ocupada).
 
 8. **Regras gerais**
    - Comentarios/doc: cada classe e metodo principal deve conter comentarios em
@@ -149,8 +156,8 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    - Datasource:
      - Se o backend for `supabase`, use `SupabaseClientFactory` /
        `SupabaseClientProvider` (barrel `src/core/infra/index.ts`).
-     - Para `http`, use o cliente correspondente em
-       `src/core/infra/http/` (crie stubs se necessario).
+     - Para `http`, use o cliente correspondente em `src/core/infra/http/` (crie
+       stubs se necessario).
    - Middleware de logs: `index.ts` e `task.ts` devem sempre aplicar
      `createLoggerMiddleware`.
 
@@ -169,32 +176,47 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
    8. A CLI espera comandos como:
       - `deno task <modulo> --deploy` (checks + migrations + deploy).
       - `deno task <modulo>` (servidor local).
-      - `deno task migrations` (copia migrations novas e executa `supabase db push` para todos os modulos).
+      - `deno task migrations` (copia migrations novas e executa
+        `supabase db push` para todos os modulos).
 10. Atualize `deno.json` adicionando a task `${nome}` no formato:
-   ```json
-   "${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/${nome}/task.ts"
-   ```
+
+```json
+"${nome}": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/${nome}/task.ts"
+```
 
 11. Integre a documentacao OpenAPI reutilizando `src/core/openapi/`:
-   - Crie `src/modules/<nome>/presenter/<nome>.openapi.ts` exportando um objeto `...OpenApiDocument` (use `as const`) descrevendo endpoints, esquemas e respostas.
-   - No arquivo `presenter/<nome>.api.ts`, importe `createOpenApiDocs` de `src/core/openapi/openapi.ts` (via barrel `src/core/index.ts`) e o documento criado acima.
-   - Dentro da funcao `create<Nome>Api`, instancie `createOpenApiDocs({ title: "<Nome> API", specUrl: "./openapi.json" })`.
-   - Adicione as rotas:
-     - `app.get("/openapi.json", ...)` retornando o documento com `c.json`.
-     - `app.get("/scalar", docs.scalar)` e `app.get("/swagger", docs.swagger)`; use caminhos simples sem o prefixo `/docs/`.
-   - Garanta que o bundle exportado por `createOpenApiDocs` esteja acessivel a partir do modulo via `src/core/index.ts`.
+
+- Crie `src/api/<nome>/presenter/<nome>.openapi.ts` exportando um objeto
+  `...OpenApiDocument` (use `as const`) descrevendo endpoints, esquemas e
+  respostas.
+- No arquivo `presenter/<nome>.api.ts`, importe `createOpenApiDocs` de
+  `src/core/openapi/openapi.ts` (via barrel `src/core/index.ts`) e o documento
+  criado acima.
+- Dentro da funcao `create<Nome>Api`, instancie
+  `createOpenApiDocs({ title: "<Nome> API", specUrl: "./openapi.json" })`.
+- Adicione as rotas:
+  - `app.get("/openapi.json", ...)` retornando o documento com `c.json`.
+  - `app.get("/scalar", docs.scalar)` e `app.get("/swagger", docs.swagger)`; use
+    caminhos simples sem o prefixo `/docs/`.
+- Garanta que o bundle exportado por `createOpenApiDocs` esteja acessivel a
+  partir do modulo via `src/core/index.ts`.
 
 12. **CI/CD**
-    - Crie (ou atualize) o workflow `.github/workflows/<nome>-deploy.yml`. Caso ja exista para outro modulo, use-o como referencia e ajuste nomes/caminhos.
+    - Crie (ou atualize) o workflow `.github/workflows/<nome>-deploy.yml`. Caso
+      ja exista para outro modulo, use-o como referencia e ajuste
+      nomes/caminhos.
     - O workflow deve:
-      1. Disparar em `push` para `main` somente quando arquivos `src/modules/<nome>/**` forem modificados (use filtro `paths`).
+      1. Disparar em `push` para `main` somente quando arquivos
+         `src/api/<nome>/**` forem modificados (use filtro `paths`).
       2. Incluir `workflow_dispatch` para rodar manualmente.
       3. Etapas minimas:
          - `actions/checkout`.
-         - `denoland/setup-deno@v1` com `deno-version: 2.5.4` (ou a versao atual usada no projeto).
+         - `denoland/setup-deno@v1` com `deno-version: 2.5.4` (ou a versao atual
+           usada no projeto).
          - `supabase/setup-cli@v1` para instalar o Supabase CLI.
          - Cache do `DENO_DIR` com `actions/cache`.
-         - Passo que cria um `.env` temporario no runner com os secrets do repositorio.
+         - Passo que cria um `.env` temporario no runner com os secrets do
+           repositorio.
          - Execucao de `deno task <nome> --deploy`.
     - Exemplo (substitua `<nome>` pelo nome real do modulo):
       ```yaml
@@ -204,7 +226,7 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
         push:
           branches: [main]
           paths:
-            - "src/modules/<nome>/**"
+            - "src/api/<nome>/**"
         workflow_dispatch:
 
       jobs:
@@ -239,7 +261,10 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
                 SUPABASE_PROJECT_ID: ${{ secrets.SUPABASE_PROJECT_ID }}
               run: deno task <nome> --deploy
       ```
-    - Assegure-se de que os secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_DB_PASSWORD` estejam configurados no GitHub antes de habilitar o pipeline.
+    - Assegure-se de que os secrets `SUPABASE_ACCESS_TOKEN`,
+      `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`,
+      `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_DB_PASSWORD` estejam configurados
+      no GitHub antes de habilitar o pipeline.
 
 13. **Collection Postman**
     - Após concluir o módulo execute o prompt `docs/prompts/9-collection.md`.

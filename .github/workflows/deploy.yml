@@ -1,4 +1,4 @@
-name: Deploy All Modules
+name: Deploy All api
 
 on:
   workflow_dispatch:

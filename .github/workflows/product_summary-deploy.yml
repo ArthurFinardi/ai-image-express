@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "src/modules/product_summary/**"
+      - "src/api/product_summary/**"
   workflow_dispatch:
 
 jobs:

@@ -42,23 +42,24 @@ usando Supabase e padroes do projeto.
    - `presenter/index.ts`: cria bindings datasource → repository → service →
      viewmodel → api e exporta `createOrderItemModule`.
 5. **Raiz do modulo**
-   - `src/modules/order_item/index.ts`: instancia modulo, aplica
+   - `src/api/order_item/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, configura `Hono` e reescreve prefixo
      `/order_item`.
-   - `task.ts`: inicia API local (`deno task order_item`) e suporta `--deploy`
-     e `--migrations`, delegando o trabalho pesado para
+   - `task.ts`: inicia API local (`deno task order_item`) e suporta `--deploy` e
+     `--migrations`, delegando o trabalho pesado para
      `./deploy.script order_item <flag>`.
    - `deploy.script` (raiz): executa `deno fmt --check`, `deno lint`,
      `deno check`, prepara dir temporario com migration mais recente e executa
-     `supabase db push` + (quando `--deploy`) `supabase functions deploy
+     `supabase db push` + (quando `--deploy`)
+     `supabase functions deploy
      order_item`.
    - Atualize `deno.json` com:
      ```json
-     "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_item/task.ts"
+     "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_item/task.ts"
      ```
 6. **CI/CD**
    - Crie `.github/workflows/order_item-deploy.yml` com gatilhos (`push` em
-     `main` filtrando `src/modules/order_item/**` + `workflow_dispatch`).
+     `main` filtrando `src/api/order_item/**` + `workflow_dispatch`).
    - Workflow: checkout, `denoland/setup-deno@v1` (`2.5.4`),
      `supabase/setup-cli@v1`, cache `~/.cache/deno`, criar `.env` com secrets
      (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -68,8 +69,8 @@ usando Supabase e padroes do projeto.
 
 # Validacao
 
-1. `deno fmt src/modules/order_item`
-2. `deno lint src/modules/order_item`
-3. `deno check src/modules/order_item/index.ts`
+1. `deno fmt src/api/order_item`
+2. `deno lint src/api/order_item`
+3. `deno check src/api/order_item/index.ts`
 4. `deno task order_item` (ver log `[order_item] listening`)
 5. `deno task order_item --deploy`

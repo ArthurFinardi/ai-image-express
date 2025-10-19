@@ -5,7 +5,7 @@ on:
     branches:
       - main
     paths:
-      - "src/modules/chat_message/**"
+      - "src/api/chat_message/**"
   workflow_dispatch:
 
 jobs:

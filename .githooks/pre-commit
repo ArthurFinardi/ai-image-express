@@ -32,7 +32,7 @@ mkdir -p "$DEST_DIR"
 
 mapfile -t NEW_MIGRATIONS < <(
   git diff --cached --name-only --diff-filter=AR \
-    -- 'src/modules/*/data/migrations/*.sql'
+    -- 'src/api/*/data/migrations/*.sql'
 )
 
 if [[ ${#NEW_MIGRATIONS[@]} -eq 0 ]]; then

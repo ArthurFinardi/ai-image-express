@@ -11,7 +11,7 @@ integacao Supabase e automacao de deploy via GitHub Actions.
 
 # Estrutura de arquivos
 
-1. **Domain (`src/modules/chat_message/domain/`)**
+1. **Domain (`src/api/chat_message/domain/`)**
    - `entities/chat_message.ts`: entidade com `create`, `restore`, `update` e
      validacoes para `customerId`, `orderId`, `role`, `content`, `audioUrl` e
      flags (`active`, datas). Use helper `result` e `createAppError`.
@@ -23,7 +23,7 @@ integacao Supabase e automacao de deploy via GitHub Actions.
    - Garanta barrels (`entities/index.ts`, `repositories/index.ts`,
      `services/index.ts`, `domain/index.ts`).
 
-2. **Data (`src/modules/chat_message/data/`)**
+2. **Data (`src/api/chat_message/data/`)**
    - `model/chat_message.model.ts`: converte entre entidade e registro Supabase.
      Inclui helpers `fromJson`, `toJson`, `toEntity`, `fromRecord`.
    - `datasource/chat_message.datasource.ts`: usa `SupabaseClientProvider` e
@@ -39,7 +39,7 @@ integacao Supabase e automacao de deploy via GitHub Actions.
    - Inclua barrels (`model/index.ts`, `datasource/index.ts`,
      `repositories/index.ts`, `data/index.ts`).
 
-3. **Presenter (`src/modules/chat_message/presenter/`)**
+3. **Presenter (`src/api/chat_message/presenter/`)**
    - `chat_message.viewmodel.ts`: adapta o servico para a API.
    - `chat_message.openapi.ts`: documento OpenAPI com rotas `/`, `/search`,
      `/:id`, incluindo schemas `ChatMessage`, `CreateChatMessageRequest`,
@@ -50,23 +50,24 @@ integacao Supabase e automacao de deploy via GitHub Actions.
      → api e exporta `createChatMessageModule`.
 
 4. **Raiz do modulo**
-   - `src/modules/chat_message/index.ts`: instancia modulo, aplica
+   - `src/api/chat_message/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` raiz e reescreve requests com
      prefixo `/chat_message`.
-   - `src/modules/chat_message/task.ts`: inicia API local (`deno task
-     chat_message`) e, quando acionado com `--deploy` ou `--migrations`, delega
-     para `./deploy.script chat_message <flag>`.
+   - `src/api/chat_message/task.ts`: inicia API local
+     (`deno task
+     chat_message`) e, quando acionado com `--deploy` ou
+     `--migrations`, delega para `./deploy.script chat_message <flag>`.
    - `deploy.script` (raiz): responsavel por rodar fmt/lint/check, copiar a
      migration mais recente, aplicar `supabase db push` e (no caso de
      `--deploy`) publicar a function `chat_message`.
    - Atualize `deno.json` adicionando a task:
      ```json
-     "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/chat_message/task.ts"
+     "chat_message": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/chat_message/task.ts"
      ```
 
 5. **CI/CD**
    - Crie `.github/workflows/chat_message-deploy.yml` com triggers para `push`
-     em `main` alterando `src/modules/chat_message/**` e `workflow_dispatch`.
+     em `main` alterando `src/api/chat_message/**` e `workflow_dispatch`.
    - Passos: `actions/checkout`, `denoland/setup-deno@v1`, `supabase/setup-cli`,
      cache `~/.cache/deno`, criar `.env` com secrets (`SUPABASE_URL`,
      `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_PROJECT_ID`,
@@ -75,8 +76,8 @@ integacao Supabase e automacao de deploy via GitHub Actions.
 
 # Validacao final
 
-1. `deno fmt src/modules/chat_message`
-2. `deno lint src/modules/chat_message`
-3. `deno check src/modules/chat_message/index.ts`
+1. `deno fmt src/api/chat_message`
+2. `deno lint src/api/chat_message`
+3. `deno check src/api/chat_message/index.ts`
 4. `deno task chat_message` (ver log `[chat_message] listening`)
 5. `deno task chat_message --deploy` (requere Supabase CLI e variaveis)

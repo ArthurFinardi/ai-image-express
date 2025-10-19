@@ -43,23 +43,23 @@ utilizando Supabase e padroes do projeto.
    - `presenter/index.ts`: encadeia datasource → repository → service →
      viewmodel → api e exporta `createOrderRequestModule`.
 5. **Raiz do modulo**
-   - `src/modules/order_request/index.ts`: instancia modulo, aplica
+   - `src/api/order_request/index.ts`: instancia modulo, aplica
      `createLoggerMiddleware`, monta `Hono` e reescreve prefixo
      `/order_request`.
    - `task.ts`: executa API local (`deno task order_request`) e permite
      `--deploy`/`--migrations`, delegando para o script raiz:
      `./deploy.script order_request <flag>`.
-   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`,
-     `deno check`, prepara diretório temporario com a migration mais recente e
-     executa `supabase db push`; com `--deploy` tambem chama
+   - `deploy.script` (raiz): roda `deno fmt --check`, `deno lint`, `deno check`,
+     prepara diretório temporario com a migration mais recente e executa
+     `supabase db push`; com `--deploy` tambem chama
      `supabase functions deploy order_request`.
    - Atualize `deno.json` com a task:
      ```json
-     "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_request/task.ts"
+     "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_request/task.ts"
      ```
 6. **CI/CD**
    - Crie `.github/workflows/order_request-deploy.yml` com gatilhos `push` em
-     `main` filtrando `src/modules/order_request/**` e `workflow_dispatch`.
+     `main` filtrando `src/api/order_request/**` e `workflow_dispatch`.
    - Workflow deve rodar: checkout, `denoland/setup-deno@v1` (`2.5.4`),
      `supabase/setup-cli@v1`, cache `~/.cache/deno`, criar `.env` com secrets
      (`SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`,
@@ -69,8 +69,8 @@ utilizando Supabase e padroes do projeto.
 
 # Validacao
 
-1. `deno fmt src/modules/order_request`
-2. `deno lint src/modules/order_request`
-3. `deno check src/modules/order_request/index.ts`
+1. `deno fmt src/api/order_request`
+2. `deno lint src/api/order_request`
+3. `deno check src/api/order_request/index.ts`
 4. `deno task order_request`
 5. `deno task order_request --deploy`
