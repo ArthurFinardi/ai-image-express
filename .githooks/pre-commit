@@ -5,6 +5,28 @@ set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
 
+# Formata arquivos suportados pelo Deno antes do commit
+mapfile -d '' -t STAGED_FILES < <(
+  git diff --cached --name-only --diff-filter=ACM -z
+) || true
+
+FORMAT_TARGETS=()
+for file in "${STAGED_FILES[@]}"; do
+  case "$file" in
+    *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.json | *.jsonc | *.md | *.css | *.scss | *.html)
+      if [[ -f "$file" ]]; then
+        FORMAT_TARGETS+=("$file")
+      fi
+      ;;
+  esac
+done
+
+if [[ ${#FORMAT_TARGETS[@]} -gt 0 ]]; then
+  echo "[pre-commit] Formatando arquivos com deno fmt" >&2
+  deno fmt "${FORMAT_TARGETS[@]}"
+  git add -- "${FORMAT_TARGETS[@]}"
+fi
+
 DEST_DIR="$ROOT/supabase/migrations"
 mkdir -p "$DEST_DIR"
 
