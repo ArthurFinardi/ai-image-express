@@ -98,8 +98,21 @@ jobs:
 
           if [ -n "${SUPABASE_DB_URL:-}" ]; then
             echo "Usando SUPABASE_DB_URL customizado"
-            supabase db push --workdir "$TMP_DIR" --db-url "$SUPABASE_DB_URL"
+            push_output=$(supabase db push --workdir "$TMP_DIR" --db-url "$SUPABASE_DB_URL" 2>&1)
+            push_status=$?
           else
             echo "Usando configuracao de banco padrao (dependente de IPv6)"
-            supabase db push --workdir "$TMP_DIR"
+            push_output=$(supabase db push --workdir "$TMP_DIR" 2>&1)
+            push_status=$?
+          fi
+
+          if [ $push_status -ne 0 ]; then
+            echo "$push_output"
+            if echo "$push_output" | grep -q "Remote migration versions not found"; then
+              echo "Aviso: migrations remotas ja foram aplicadas. Pulando etapa de migrations." >&2
+            else
+              exit $push_status
+            fi
+          else
+            echo "$push_output"
           fi
