@@ -6,6 +6,7 @@
     "order_item": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_item/task.ts",
     "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_request/task.ts",
     "customer_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/customer_summary/task.ts",
-    "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_counters/task.ts"
+    "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/order_counters/task.ts",
+    "product_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/modules/product_summary/task.ts"
   }
 }
