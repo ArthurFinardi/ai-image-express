@@ -2,14 +2,12 @@ name: Apply Database Migrations
 
 on:
   push:
-  pull_request:
-    types:
-      - closed
+    paths:
+      - "supabase/migrations/**"
   workflow_dispatch:
 
 jobs:
   migrate:
-    if: github.event_name != 'pull_request' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
 
     permissions:
@@ -66,53 +64,4 @@ jobs:
           : "${SUPABASE_DB_PASSWORD:?SUPABASE_DB_PASSWORD vazia}"
           : "${SUPABASE_ACCESS_TOKEN:?SUPABASE_ACCESS_TOKEN vazia}"
 
-          if ! find src/modules -path "*/data/migrations/*.sql" | grep -q .; then
-            echo "Nenhuma migration encontrada em src/modules/**/data/migrations" >&2
-            exit 0
-          fi
-
-          TMP_DIR=$(mktemp -d)
-          trap 'rm -rf "$TMP_DIR"' EXIT
-
-          mkdir -p "$TMP_DIR/supabase/migrations"
-          cp -R src "$TMP_DIR/src"
-          cp deno.json "$TMP_DIR/deno.json"
-          [ -f deno.lock ] && cp deno.lock "$TMP_DIR/deno.lock"
-
-          timestamp=$(date +%Y%m%d%H%M%S)
-          index=0
-          while IFS= read -r file; do
-            base=$(basename "$file")
-            printf -v stamp "%s_%03d" "$timestamp" "$index"
-            cp "$file" "$TMP_DIR/supabase/migrations/${stamp}_${base}"
-            index=$((index+1))
-          done < <(find src/modules -path "*/data/migrations/*.sql" | sort)
-
-          echo "Aplicando migrations encontradas:"
-          ls "$TMP_DIR/supabase/migrations"
-
-          if [ -n "${SUPABASE_PROJECT_ID:-}" ]; then
-            echo "Executando supabase link --project-ref ${SUPABASE_PROJECT_ID}"
-            supabase link --project-ref "${SUPABASE_PROJECT_ID}" --workdir "$TMP_DIR"
-          fi
-
-          if [ -n "${SUPABASE_DB_URL:-}" ]; then
-            echo "Usando SUPABASE_DB_URL customizado"
-            push_output=$(supabase db push --workdir "$TMP_DIR" --db-url "$SUPABASE_DB_URL" 2>&1)
-            push_status=$?
-          else
-            echo "Usando configuracao de banco padrao (dependente de IPv6)"
-            push_output=$(supabase db push --workdir "$TMP_DIR" 2>&1)
-            push_status=$?
-          fi
-
-          if [ $push_status -ne 0 ]; then
-            echo "$push_output"
-            if echo "$push_output" | grep -q "Remote migration versions not found"; then
-              echo "Aviso: migrations remotas ja foram aplicadas. Pulando etapa de migrations." >&2
-            else
-              exit $push_status
-            fi
-          else
-            echo "$push_output"
-          fi
+          deno task migrations
