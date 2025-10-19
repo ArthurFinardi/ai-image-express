@@ -15,7 +15,9 @@ app.route("/", api);
 
 const handleRequest = (request: Request) => {
   const url = new URL(request.url);
-  if (url.pathname === "/system_log" || url.pathname.startsWith("/system_log/")) {
+  if (
+    url.pathname === "/system_log" || url.pathname.startsWith("/system_log/")
+  ) {
     const rewritten = new URL(request.url);
     rewritten.pathname = url.pathname.replace(/^\/system_log/, "") || "/";
     const forward = new Request(rewritten, request);

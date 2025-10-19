@@ -1,20 +1,13 @@
+import { type AppError, type Result, result } from "../../../../core/index.ts";
 import {
-  type AppError,
-  type Result,
-  result,
-} from "../../../../core/index.ts";
-import {
-  SystemLog,
   type CreateSystemLogRequest,
+  SystemLog,
   type SystemLogFilters,
   type SystemLogSnapshot,
-  type SystemLogLevel,
   type UpdateSystemLogRequest,
 } from "../../domain/index.ts";
 import type { ISystemLogRepository } from "../../domain/index.ts";
-import type {
-  ISystemLogDatasource,
-} from "../datasource/index.ts";
+import type { ISystemLogDatasource } from "../datasource/index.ts";
 import { SystemLogModel } from "../model/index.ts";
 
 export class SystemLogRepository implements ISystemLogRepository {
@@ -23,37 +16,81 @@ export class SystemLogRepository implements ISystemLogRepository {
   async findById(id: string): Promise<Result<SystemLog, AppError>> {
     const modelOutcome = result.from(await this.datasource.findById(id));
     if (modelOutcome.isError()) {
-      return modelOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
-    return mapModelToEntity(modelOutcome.SuccessValue());
+
+    const entityOutcome = result.from(modelOutcome.SuccessValue().toEntity());
+    if (entityOutcome.isError()) {
+      return result.Error<SystemLog, AppError>(entityOutcome.ErrorValue())
+        .unwrap();
+    }
+
+    return entityOutcome.unwrap();
   }
 
   async findByName(term: string): Promise<Result<SystemLog[], AppError>> {
-    const modelsOutcome = result.from(await this.datasource.findByName(term));
-    if (modelsOutcome.isError()) {
-      return modelsOutcome.unwrap();
+    const listOutcome = result.from(await this.datasource.findByName(term));
+    if (listOutcome.isError()) {
+      return result.Error<SystemLog[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
     }
-    return mapModelsToEntities(modelsOutcome.SuccessValue());
+
+    const entities: SystemLog[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entityOutcome = result.from(model.toEntity());
+      if (entityOutcome.isError()) {
+        return result.Error<SystemLog[], AppError>(entityOutcome.ErrorValue())
+          .unwrap();
+      }
+      entities.push(entityOutcome.SuccessValue());
+    }
+
+    return result.Success<SystemLog[], AppError>(entities).unwrap();
   }
 
   async findByFilters(
     filters: SystemLogFilters,
   ): Promise<Result<SystemLog[], AppError>> {
-    const modelsOutcome = result.from(
+    const listOutcome = result.from(
       await this.datasource.findByFilters(filters),
     );
-    if (modelsOutcome.isError()) {
-      return modelsOutcome.unwrap();
+    if (listOutcome.isError()) {
+      return result.Error<SystemLog[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
     }
-    return mapModelsToEntities(modelsOutcome.SuccessValue());
+
+    const entities: SystemLog[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entityOutcome = result.from(model.toEntity());
+      if (entityOutcome.isError()) {
+        return result.Error<SystemLog[], AppError>(entityOutcome.ErrorValue())
+          .unwrap();
+      }
+      entities.push(entityOutcome.SuccessValue());
+    }
+
+    return result.Success<SystemLog[], AppError>(entities).unwrap();
   }
 
   async list(): Promise<Result<SystemLog[], AppError>> {
-    const modelsOutcome = result.from(await this.datasource.list());
-    if (modelsOutcome.isError()) {
-      return modelsOutcome.unwrap();
+    const listOutcome = result.from(await this.datasource.list());
+    if (listOutcome.isError()) {
+      return result.Error<SystemLog[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
     }
-    return mapModelsToEntities(modelsOutcome.SuccessValue());
+
+    const entities: SystemLog[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entityOutcome = result.from(model.toEntity());
+      if (entityOutcome.isError()) {
+        return result.Error<SystemLog[], AppError>(entityOutcome.ErrorValue())
+          .unwrap();
+      }
+      entities.push(entityOutcome.SuccessValue());
+    }
+
+    return result.Success<SystemLog[], AppError>(entities).unwrap();
   }
 
   async create(
@@ -68,95 +105,114 @@ export class SystemLogRepository implements ISystemLogRepository {
       SystemLogModel.fromEntity(entityOutcome.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return modelOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
     const persistedOutcome = result.from(
       await this.datasource.insert(modelOutcome.SuccessValue()),
     );
     if (persistedOutcome.isError()) {
-      return persistedOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(persistedOutcome.ErrorValue())
+        .unwrap();
     }
 
-    return mapModelToEntity(persistedOutcome.SuccessValue());
+    const entity = result.from(persistedOutcome.SuccessValue().toEntity());
+    if (entity.isError()) {
+      return result.Error<SystemLog, AppError>(entity.ErrorValue()).unwrap();
+    }
+
+    return entity.unwrap();
   }
 
   async update(
     payload: UpdateSystemLogRequest,
   ): Promise<Result<SystemLog, AppError>> {
-    const currentOutcome = result.from(
+    const currentModel = result.from(
       await this.datasource.findById(payload.id),
     );
-    if (currentOutcome.isError()) {
-      return currentOutcome.unwrap();
+    if (currentModel.isError()) {
+      return result.Error<SystemLog, AppError>(currentModel.ErrorValue())
+        .unwrap();
     }
 
-    const currentEntityOutcome = mapModelToEntity(
-      currentOutcome.SuccessValue(),
-    );
-    if (currentEntityOutcome.isError()) {
-      return currentEntityOutcome.unwrap();
+    const currentEntity = result.from(currentModel.SuccessValue().toEntity());
+    if (currentEntity.isError()) {
+      return result.Error<SystemLog, AppError>(currentEntity.ErrorValue())
+        .unwrap();
     }
 
-    const updatedEntityOutcome = result.from(
-      currentEntityOutcome.SuccessValue().update(payload),
+    const updatedEntity = result.from(
+      currentEntity.SuccessValue().update(payload),
     );
-    if (updatedEntityOutcome.isError()) {
-      return updatedEntityOutcome.unwrap();
+    if (updatedEntity.isError()) {
+      return updatedEntity.unwrap();
     }
 
     const modelOutcome = result.from(
-      SystemLogModel.fromEntity(updatedEntityOutcome.SuccessValue()),
+      SystemLogModel.fromEntity(updatedEntity.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return modelOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
-    const persistedOutcome = result.from(
+    const persisted = result.from(
       await this.datasource.update(modelOutcome.SuccessValue()),
     );
-    if (persistedOutcome.isError()) {
-      return persistedOutcome.unwrap();
+    if (persisted.isError()) {
+      return result.Error<SystemLog, AppError>(persisted.ErrorValue()).unwrap();
     }
 
-    return mapModelToEntity(persistedOutcome.SuccessValue());
+    const entity = result.from(persisted.SuccessValue().toEntity());
+    if (entity.isError()) {
+      return result.Error<SystemLog, AppError>(entity.ErrorValue()).unwrap();
+    }
+
+    return entity.unwrap();
   }
 
   async deactivate(id: string): Promise<Result<SystemLog, AppError>> {
-    const currentOutcome = result.from(await this.datasource.findById(id));
-    if (currentOutcome.isError()) {
-      return currentOutcome.unwrap();
+    const currentModel = result.from(await this.datasource.findById(id));
+    if (currentModel.isError()) {
+      return result.Error<SystemLog, AppError>(currentModel.ErrorValue())
+        .unwrap();
     }
 
-    const currentEntityOutcome = mapModelToEntity(
-      currentOutcome.SuccessValue(),
-    );
-    if (currentEntityOutcome.isError()) {
-      return currentEntityOutcome.unwrap();
+    const currentEntity = result.from(currentModel.SuccessValue().toEntity());
+    if (currentEntity.isError()) {
+      return result.Error<SystemLog, AppError>(currentEntity.ErrorValue())
+        .unwrap();
     }
 
-    const updatedEntityOutcome = result.from(
-      currentEntityOutcome.SuccessValue().update({ id, active: false }),
+    const updatedEntity = result.from(
+      currentEntity.SuccessValue().update({ id, active: false }),
     );
-    if (updatedEntityOutcome.isError()) {
-      return updatedEntityOutcome.unwrap();
+    if (updatedEntity.isError()) {
+      return updatedEntity.unwrap();
     }
 
     const modelOutcome = result.from(
-      SystemLogModel.fromEntity(updatedEntityOutcome.SuccessValue()),
+      SystemLogModel.fromEntity(updatedEntity.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return modelOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
 
-    const persistedOutcome = result.from(
+    const persisted = result.from(
       await this.datasource.update(modelOutcome.SuccessValue()),
     );
-    if (persistedOutcome.isError()) {
-      return persistedOutcome.unwrap();
+    if (persisted.isError()) {
+      return result.Error<SystemLog, AppError>(persisted.ErrorValue()).unwrap();
     }
 
-    return mapModelToEntity(persistedOutcome.SuccessValue());
+    const entity = result.from(persisted.SuccessValue().toEntity());
+    if (entity.isError()) {
+      return result.Error<SystemLog, AppError>(entity.ErrorValue()).unwrap();
+    }
+
+    return entity.unwrap();
   }
 
   async restore(
@@ -166,56 +222,28 @@ export class SystemLogRepository implements ISystemLogRepository {
     if (entityOutcome.isError()) {
       return entityOutcome.unwrap();
     }
+
     const modelOutcome = result.from(
       SystemLogModel.fromEntity(entityOutcome.SuccessValue()),
     );
     if (modelOutcome.isError()) {
-      return modelOutcome.unwrap();
+      return result.Error<SystemLog, AppError>(modelOutcome.ErrorValue())
+        .unwrap();
     }
+
     const persistedOutcome = result.from(
       await this.datasource.insert(modelOutcome.SuccessValue()),
     );
     if (persistedOutcome.isError()) {
-      return persistedOutcome.unwrap();
-    }
-    return mapModelToEntity(persistedOutcome.SuccessValue());
-  }
-}
-
-const mapModelToEntity = (
-  model: SystemLogModel,
-): Result<SystemLog, AppError> => {
-  const record = model.toRecord();
-  const restored = SystemLog.restore({
-    id: record.id,
-    level: record.level as SystemLogLevel,
-    source: record.source,
-    message: record.message,
-    meta: isRecord(record.meta) ? { ...record.meta } : null,
-    active: record.active,
-    createdAt: record.created_at,
-  });
-  if (restored.isError()) {
-    return restored.unwrap();
-  }
-  return restored;
-};
-
-const mapModelsToEntities = (
-  models: SystemLogModel[],
-): Result<SystemLog[], AppError> => {
-  const entities: SystemLog[] = [];
-  for (const model of models ?? []) {
-    const entityOutcome = mapModelToEntity(model);
-    if (entityOutcome.isError()) {
-      return result.Error<SystemLog[], AppError>(entityOutcome.ErrorValue())
+      return result.Error<SystemLog, AppError>(persistedOutcome.ErrorValue())
         .unwrap();
     }
-    entities.push(entityOutcome.SuccessValue());
-  }
-  return result.Success<SystemLog[], AppError>(entities).unwrap();
-};
 
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-};
+    const entity = result.from(persistedOutcome.SuccessValue().toEntity());
+    if (entity.isError()) {
+      return result.Error<SystemLog, AppError>(entity.ErrorValue()).unwrap();
+    }
+
+    return entity.unwrap();
+  }
+}

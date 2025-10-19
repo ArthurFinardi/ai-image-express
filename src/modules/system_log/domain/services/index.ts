@@ -1,4 +1,4 @@
 export {
-  SystemLogServiceImpl,
   type SystemLogService,
+  SystemLogServiceImpl,
 } from "./system_log.service.ts";

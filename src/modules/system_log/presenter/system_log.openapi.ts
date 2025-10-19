@@ -1,5 +1,3 @@
-import { type OpenAPIDocument } from "../../../core/index.ts";
-
 export const systemLogOpenApiDocument = {
   openapi: "3.1.0",
   info: {
@@ -277,4 +275,4 @@ export const systemLogOpenApiDocument = {
       },
     },
   },
-} as const satisfies OpenAPIDocument;
+} as const;

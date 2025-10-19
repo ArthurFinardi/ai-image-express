@@ -1,9 +1,15 @@
-import type { Result, AppError } from "../../../core/index.ts";
+import type { AppError, Result } from "../../../core/index.ts";
 import type {
   CreateSystemLogRequest,
   SystemLog,
   SystemLogFilters,
   SystemLogService,
+  UpdateSystemLogRequest,
+} from "../domain/index.ts";
+
+export type {
+  CreateSystemLogRequest,
+  SystemLogFilters,
   UpdateSystemLogRequest,
 } from "../domain/index.ts";
 

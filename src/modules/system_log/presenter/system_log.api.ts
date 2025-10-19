@@ -16,6 +16,9 @@ import type {
 import { systemLogOpenApiDocument } from "./system_log.openapi.ts";
 
 type ApiResult<T> = Result<T, AppError>;
+type JsonOutput =
+  | Record<string, unknown>
+  | Array<Record<string, unknown>>;
 
 export const createSystemLogApi = (
   viewModel: ISystemLogViewModel,
@@ -54,7 +57,9 @@ export const createSystemLogApi = (
     if (filtersOutcome.isError()) {
       return respondError(c, filtersOutcome.ErrorValue());
     }
-    const outcome = await viewModel.findByFilters(filtersOutcome.SuccessValue());
+    const outcome = await viewModel.findByFilters(
+      filtersOutcome.SuccessValue(),
+    );
     return handleResult<SystemLog[]>(
       c,
       outcome,
@@ -120,7 +125,7 @@ export const createSystemLogApi = (
 const handleResult = <T>(
   c: Context,
   outcome: ApiResult<T>,
-  mapper: (value: T) => unknown,
+  mapper: (value: T) => JsonOutput,
   successStatus = 200,
 ) => {
   const handled = result.from(outcome);

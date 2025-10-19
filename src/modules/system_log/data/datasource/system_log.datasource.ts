@@ -5,11 +5,8 @@ import {
   result,
 } from "../../../../core/index.ts";
 import type { SupabaseClientProvider } from "../../../../core/index.ts";
-import {
-  SystemLogModel,
-  type SystemLogRecord,
-} from "../model/index.ts";
-import type { SystemLogFilters, SystemLogLevel } from "../../domain/index.ts";
+import { SystemLogModel, type SystemLogRecord } from "../model/index.ts";
+import type { SystemLogFilters } from "../../domain/index.ts";
 
 export interface ISystemLogDatasource {
   findById(id: string): Promise<Result<SystemLogModel, AppError>>;
@@ -49,7 +46,7 @@ export class SystemLogDatasource implements ISystemLogDatasource {
       ).unwrap();
     }
 
-    return SystemLogModel.fromSnapshot(mapRecordToSnapshot(data as SystemLogRecord));
+    return SystemLogModel.fromRecord(data as SystemLogRecord);
   }
 
   async findByName(
@@ -136,7 +133,7 @@ export class SystemLogDatasource implements ISystemLogDatasource {
         .unwrap();
     }
 
-    return SystemLogModel.fromSnapshot(mapRecordToSnapshot(data as SystemLogRecord));
+    return SystemLogModel.fromRecord(data as SystemLogRecord);
   }
 
   async update(
@@ -161,7 +158,7 @@ export class SystemLogDatasource implements ISystemLogDatasource {
         .unwrap();
     }
 
-    return SystemLogModel.fromSnapshot(mapRecordToSnapshot(data as SystemLogRecord));
+    return SystemLogModel.fromRecord(data as SystemLogRecord);
   }
 }
 
@@ -170,8 +167,7 @@ const mapRecordsToModels = (
 ): Result<SystemLogModel[], AppError> => {
   const models: SystemLogModel[] = [];
   for (const record of records ?? []) {
-    const snapshot = mapRecordToSnapshot(record);
-    const modelOutcome = result.from(SystemLogModel.fromSnapshot(snapshot));
+    const modelOutcome = result.from(SystemLogModel.fromRecord(record));
     if (modelOutcome.isError()) {
       return result.Error<SystemLogModel[], AppError>(modelOutcome.ErrorValue())
         .unwrap();
@@ -180,16 +176,6 @@ const mapRecordsToModels = (
   }
   return result.Success<SystemLogModel[], AppError>(models).unwrap();
 };
-
-const mapRecordToSnapshot = (record: SystemLogRecord) => ({
-  id: record.id,
-  level: record.level as SystemLogLevel,
-  source: record.source,
-  message: record.message,
-  meta: isRecord(record.meta) ? { ...record.meta } : null,
-  active: record.active,
-  createdAt: record.created_at,
-});
 
 const mapPostgrestError = (
   error: { message: string; details?: string },
@@ -201,8 +187,4 @@ const mapPostgrestError = (
 
 const escapeLikePattern = (term: string): string => {
   return term.trim().replaceAll("%", "\\%").replaceAll("_", "\\_");
-};
-
-const isRecord = (value: unknown): value is Record<string, unknown> => {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
 };

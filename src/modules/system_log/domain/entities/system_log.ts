@@ -141,12 +141,10 @@ export class SystemLog {
       source: changes.source?.trim() ?? this.snapshotRef.source,
       message: changes.message?.trim() ?? this.snapshotRef.message,
       meta: changes.meta !== undefined
-        ? changes.meta
-          ? { ...changes.meta }
-          : null
+        ? changes.meta ? { ...changes.meta } : null
         : this.snapshotRef.meta
-          ? { ...this.snapshotRef.meta }
-          : null,
+        ? { ...this.snapshotRef.meta }
+        : null,
       active: changes.active ?? this.snapshotRef.active,
     };
 
