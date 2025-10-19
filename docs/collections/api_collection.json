@@ -1,0 +1,1727 @@
+{
+  "info": {
+    "_postman_id": "",
+    "name": "Image Express API Collection",
+    "description": "## Sobre o projeto\nImage Express oferece automação de atendimento, gestão de pedidos e relatórios de clientes para estúdios de imagem.\nEsta collection agrupa todos os serviços REST disponíveis na plataforma.\n\n### Serviços disponíveis\n- **Agents**: Gerencia agentes virtuais utilizados no atendimento automatizado com IA.\n- **Chat Messages**: Histórico de mensagens trocadas entre clientes e agentes.\n- **Customers**: Cadastro principal de clientes e dados de contato.\n- **Customer Summary**: Resumo consolidado de atividade de compra por cliente.\n- **Order Counters**: Indicadores agregados de pedidos por status.\n- **Order Items**: Itens vinculados a pedidos e produtos.\n- **Order Requests**: Solicitações de pedidos e status de cobrança.\n- **Product Summary**: Resumo de vendas e receita de cada produto.\n- **Products**: Catálogo de produtos e planos disponíveis para venda.\n- **Users**: Gestão de usuários internos e permissões de acesso.\n\n### Como usar\n1. Configure as variáveis `baseUrl`, `authorization` e `projectName` antes de executar as requisições.\n2. Cada pasta representa um módulo com operações CRUD para recursos específicos.\n3. Utilize os payloads de exemplo como referência e ajuste conforme o seu ambiente.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Agents",
+      "description": "### Agents\nGerencia agentes virtuais utilizados no atendimento automatizado com IA.\n\n**Campos principais**: name, prompt, active, timestamps.\n**Relações**: Consumido pelos fluxos que gerenciam mensagens de chat.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent"
+              ]
+            },
+            "description": "Lista agentes ativos disponíveis para atendimento."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/search?name=Aurora",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Aurora",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/{{agentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "{{agentId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Aurora\",\n  \"prompt\": \"Voce e a assistente virtual Aurora especializada em produtos de imagem.\",\n  \"active\": true\n}"
+            },
+            "description": "Cria um novo agente virtual com prompt customizado."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/{{agentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "{{agentId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prompt\": \"Atualize a experiencia do cliente com foco em upsell.\",\n  \"active\": false\n}"
+            },
+            "description": "Atualiza prompt ou status do agente."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/agent/{{agentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "agent",
+                "{{agentId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Chat Messages",
+      "description": "### Chat Messages\nHistórico de mensagens trocadas entre clientes e agentes.\n\n**Campos principais**: customerId, orderId, role, content, audioUrl, active.\n**Relações**: Lida ordens dos módulos Customers, Order Requests e Agents.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message"
+              ]
+            },
+            "description": "Lista mensagens de chat ativas."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/search?name=Aurora",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Aurora",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/{{chatMessageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message",
+                "{{chatMessageId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"orderId\": \"22222222-2222-2222-2222-222222222222\",\n  \"role\": \"agent\",\n  \"content\": \"Mensagem enviada ao cliente.\",\n  \"audioUrl\": null\n}"
+            },
+            "description": "Registra uma nova mensagem no histórico do chat."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/{{chatMessageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message",
+                "{{chatMessageId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"content\": \"Mensagem atualizada com novos detalhes.\",\n  \"audioUrl\": \"https://example.com/audio.mp3\",\n  \"active\": true\n}"
+            },
+            "description": "Ajusta conteúdo ou áudio anexado à mensagem."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/{{chatMessageId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "chat_message",
+                "{{chatMessageId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "description": "### Customers\nCadastro principal de clientes e dados de contato.\n\n**Campos principais**: externalRef, name, email, phone, active.\n**Relações**: Relacionado a Customer Summary, Order Requests e Order Items.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "description": "Lista clientes ativos cadastrados."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/search?name=Maria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Maria",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalRef\": \"CRM-001\",\n  \"name\": \"Maria Oliveira\",\n  \"email\": \"maria.oliveira@example.com\",\n  \"phone\": \"+55 11 91234-5678\"\n}"
+            },
+            "description": "Cria um cliente com referência externa do CRM."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Maria Souza\",\n  \"email\": \"maria.souza@example.com\",\n  \"phone\": \"+55 11 92345-6789\",\n  \"active\": true\n}"
+            },
+            "description": "Atualiza dados de contato e status do cliente."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customers/{{customerId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customers",
+                "{{customerId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customer Summary",
+      "description": "### Customer Summary\nResumo consolidado de atividade de compra por cliente.\n\n**Campos principais**: customerId, totalOrders, revenue, lastOrderAt, active.\n**Relações**: Consumido por relatórios e dashboards (depende de Customers e Order Requests).",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary"
+              ]
+            },
+            "description": "Lista resumos consolidados dos clientes."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary/search?name=Maria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Maria",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary/{{customerSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary",
+                "{{customerSummaryId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"name\": \"Maria Oliveira\",\n  \"email\": \"maria.oliveira@example.com\",\n  \"totalOrders\": 3,\n  \"lastOrderAt\": \"2024-02-02T14:22:00.000Z\"\n}"
+            },
+            "description": "Cria um snapshot de compras e última atividade do cliente."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary/{{customerSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary",
+                "{{customerSummaryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalOrders\": 5,\n  \"lastOrderAt\": \"2024-03-10T18:00:00.000Z\",\n  \"active\": true\n}"
+            },
+            "description": "Atualiza métricas agregadas do cliente."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/customer_summary/{{customerSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "customer_summary",
+                "{{customerSummaryId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Counters",
+      "description": "### Order Counters\nIndicadores agregados de pedidos por status.\n\n**Campos principais**: status, totalOrders, totalAmountCents, active.\n**Relações**: Alimenta dashboards operacionais; depende de Order Requests.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters"
+              ]
+            },
+            "description": "Lista contadores ativos por status."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters/search?name=pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "pending",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters/{{orderCountersId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters",
+                "{{orderCountersId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"pending_payment\",\n  \"totalOrders\": 5,\n  \"totalAmountCents\": 49500\n}"
+            },
+            "description": "Registra métricas consolidadas para um status de pedido."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters/{{orderCountersId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters",
+                "{{orderCountersId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"totalOrders\": 6,\n  \"totalAmountCents\": 59400,\n  \"active\": true\n}"
+            },
+            "description": "Atualiza totals do status selecionado."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_counters/{{orderCountersId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_counters",
+                "{{orderCountersId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Items",
+      "description": "### Order Items\nItens vinculados a pedidos e produtos.\n\n**Campos principais**: orderId, productId, title, quantity, pricing, active.\n**Relações**: Relaciona-se com Order Requests e Products.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item"
+              ]
+            },
+            "description": "Lista itens de pedido ativos."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item/search?name=Plano Voice Express",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Plano Voice Express",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item",
+                "{{orderItemId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"orderId\": \"33333333-3333-3333-3333-333333333333\",\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"title\": \"Plano Voice Express\",\n  \"quantity\": 1,\n  \"unitPriceCents\": 9900\n}"
+            },
+            "description": "Adiciona um item ao pedido do cliente."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item",
+                "{{orderItemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2,\n  \"unitPriceCents\": 9900,\n  \"totalPriceCents\": 19800,\n  \"active\": true\n}"
+            },
+            "description": "Atualiza quantidade, valores e status do item."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_item/{{orderItemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_item",
+                "{{orderItemId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Order Requests",
+      "description": "### Order Requests\nSolicitações de pedidos e status de cobrança.\n\n**Campos principais**: customerId, productId, amount, status, items, notes, active.\n**Relações**: Interage com Customers, Products, Order Items e Order Counters.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request"
+              ]
+            },
+            "description": "Lista solicitações de pedido ativas."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request/search?name=Maria",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Maria",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request/{{orderRequestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request",
+                "{{orderRequestId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customerId\": \"11111111-1111-1111-1111-111111111111\",\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"status\": \"pending_payment\",\n  \"amountCents\": 9900,\n  \"items\": [\n    {\n      \"productId\": \"44444444-4444-4444-4444-444444444444\",\n      \"title\": \"Plano Voice Express\",\n      \"quantity\": 1,\n      \"unitPriceCents\": 9900,\n      \"totalPriceCents\": 9900\n    }\n  ],\n  \"notes\": \"Primeira assinatura\"\n}"
+            },
+            "description": "Cria uma nova solicitação de pedido com itens e notas."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request/{{orderRequestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request",
+                "{{orderRequestId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"paid\",\n  \"notes\": \"Pagamento confirmado\",\n  \"active\": true\n}"
+            },
+            "description": "Atualiza status, notas ou desativa a solicitação."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/order_request/{{orderRequestId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "order_request",
+                "{{orderRequestId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Product Summary",
+      "description": "### Product Summary\nResumo de vendas e receita de cada produto.\n\n**Campos principais**: productId, title, totalOrders, revenueCents, active.\n**Relações**: Depende de Order Requests e Order Items para gerar métricas.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary"
+              ]
+            },
+            "description": "Lista resumos de produtos ativos."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary/search?name=Voice Express",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Voice Express",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary/{{productSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary",
+                "{{productSummaryId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"productId\": \"44444444-4444-4444-4444-444444444444\",\n  \"title\": \"Plano Voice Express\",\n  \"totalOrders\": 12,\n  \"revenueCents\": 118800,\n  \"active\": true\n}"
+            },
+            "description": "Cria um resumo fiscal do produto."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary/{{productSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary",
+                "{{productSummaryId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"totalOrders\": 18,\n  \"revenueCents\": 178200,\n  \"active\": true\n}"
+            },
+            "description": "Atualiza métricas consolidadas de vendas."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/product_summary/{{productSummaryId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "product_summary",
+                "{{productSummaryId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "description": "### Products\nCatálogo de produtos e planos disponíveis para venda.\n\n**Campos principais**: title, description, priceCents, active.\n**Relações**: Base para Order Requests e Order Items.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "description": "Lista produtos ativos."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/search?name=Voice Express",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Voice Express",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plano Voice Express\",\n  \"description\": \"Atendimento assistido por IA para profissionais de imagem.\",\n  \"priceCents\": 9900\n}"
+            },
+            "description": "Registra um novo produto comercial."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Plano Voice Express Plus\",\n  \"description\": \"Atendimento com IA e relatórios avançados.\",\n  \"priceCents\": 12900,\n  \"active\": true\n}"
+            },
+            "description": "Atualiza dados comerciais do produto."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/products/{{productId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "products",
+                "{{productId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "### Users\nGestão de usuários internos e permissões de acesso.\n\n**Campos principais**: name, email, roles, active, lastLoginAt.\n**Relações**: Integra com os módulos de segurança e auditoria da plataforma.",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "description": "Lista usuários ativos do painel."
+          }
+        },
+        {
+          "name": "Buscar por nome",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/search?name=Joao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "name",
+                  "value": "Joao",
+                  "description": "Termo de busca (pode usar q)"
+                }
+              ]
+            },
+            "description": "Busca registros utilizando os parâmetros `name` ou `q`."
+          }
+        },
+        {
+          "name": "Obter por ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{userId}}"
+              ]
+            },
+            "description": "Recupera um registro pelo identificador."
+          }
+        },
+        {
+          "name": "Criar",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Joao Henrique\",\n  \"email\": \"joao.henrique@example.com\",\n  \"roles\": [\n    \"admin\",\n    \"orders\"\n  ],\n  \"active\": true\n}"
+            },
+            "description": "Cria um usuário interno com roles."
+          }
+        },
+        {
+          "name": "Atualizar",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{userId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"roles\": [\n    \"admin\",\n    \"orders\",\n    \"analytics\"\n  ],\n  \"lastLoginAt\": \"2024-03-12T15:30:00.000Z\",\n  \"active\": true\n}"
+            },
+            "description": "Atualiza permissões, login e status do usuário."
+          }
+        },
+        {
+          "name": "Desativar",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "{{authorization}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/{{userId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "user",
+                "{{userId}}"
+              ]
+            },
+            "description": "Desativa o registro mantendo histórico."
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://jtszrptnmhkjukwiexla.supabase.co/functions/v1",
+      "type": "default"
+    },
+    {
+      "key": "authorization",
+      "value": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imp0c3pycHRubWhranVrd2lleGxhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA0OTkyNzQsImV4cCI6MjA3NjA3NTI3NH0.ZurP8HHicJqHEwleRcd7IrhNLMXnKNX-HTHFJL3jmRU",
+      "type": "default"
+    },
+    {
+      "key": "projectName",
+      "value": "Image Express",
+      "type": "default"
+    },
+    {
+      "key": "agentId",
+      "value": "replace-with-agent-id",
+      "type": "default"
+    },
+    {
+      "key": "chatMessageId",
+      "value": "replace-with-chat-message-id",
+      "type": "default"
+    },
+    {
+      "key": "customerId",
+      "value": "replace-with-customers-id",
+      "type": "default"
+    },
+    {
+      "key": "customerSummaryId",
+      "value": "replace-with-customer-summary-id",
+      "type": "default"
+    },
+    {
+      "key": "orderCountersId",
+      "value": "replace-with-order-counters-id",
+      "type": "default"
+    },
+    {
+      "key": "orderItemId",
+      "value": "replace-with-order-item-id",
+      "type": "default"
+    },
+    {
+      "key": "orderRequestId",
+      "value": "replace-with-order-request-id",
+      "type": "default"
+    },
+    {
+      "key": "productSummaryId",
+      "value": "replace-with-product-summary-id",
+      "type": "default"
+    },
+    {
+      "key": "productId",
+      "value": "replace-with-products-id",
+      "type": "default"
+    },
+    {
+      "key": "userId",
+      "value": "replace-with-user-id",
+      "type": "default"
+    }
+  ]
+}

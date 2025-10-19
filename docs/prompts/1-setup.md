@@ -67,6 +67,9 @@ Recriar a estrutura base do projeto, incluindo diretorios, arquivo `.gitignore`,
    SUPABASE_ANON_KEY="public-anon-key"
    SUPABASE_SERVICE_ROLE_KEY="service-role-key"
    SUPABASE_PROJECT_ID="your-project-id"
+   SUPABASE_API_BASE_URL="http://localhost:8080"
+   SUPABASE_API_AUTHORIZATION="Bearer <token>"
+   PROJECT_NAME="Image Express"
    ```
 
 4. **Criar `deno.json`**\

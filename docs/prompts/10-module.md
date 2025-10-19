@@ -241,6 +241,9 @@ seguindo os padroes atuais do projeto, incluindo script de deploy, `index.ts` e
       ```
     - Assegure-se de que os secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_PROJECT_ID`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` e `SUPABASE_DB_PASSWORD` estejam configurados no GitHub antes de habilitar o pipeline.
 
+13. **Collection Postman**
+    - Após concluir o módulo execute o prompt `docs/prompts/9-collection.md`.
+
 # Checagem
 
 - Garanta que barrels (`index.ts`) existam em cada pasta.
