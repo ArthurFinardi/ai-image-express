@@ -1,4 +1,4 @@
-import { useMemo } from "preact/hooks";
+import { useMemo } from "../../../../deps.ts";
 import { createHomeViewModel } from "./home.viewmodel.ts";
 
 export const useHomeState = () => {

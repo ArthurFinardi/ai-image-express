@@ -20,3 +20,12 @@ export { existsSync } from "https://deno.land/std@0.224.0/fs/exists.ts";
 
 // Compatibilidade Node (Deno)
 export { process as nodeProcess };
+
+// Dependencies for web (Fresh + Preact)
+export { start } from "$fresh/server.ts";
+export { default as dev } from "$fresh/dev.ts";
+export type { AppProps } from "$fresh/server.ts";
+export { type Manifest } from "$fresh/server.ts";
+export { h } from "preact";
+export type { ComponentChildren, JSX } from "preact";
+export { useMemo } from "preact/hooks";

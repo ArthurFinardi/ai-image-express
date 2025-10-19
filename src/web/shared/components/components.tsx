@@ -1,5 +1,4 @@
-import { JSX } from "preact";
-import type { ComponentChildren } from "preact";
+import { type ComponentChildren, JSX } from "../../../deps.ts";
 
 export interface PageContainerProps extends JSX.HTMLAttributes<HTMLElement> {
   children: ComponentChildren;

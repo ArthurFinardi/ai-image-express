@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren } from "../../deps.ts";
 import { APP_TITLE } from "../shared/configs/configs.ts";
 import { BASE_BODY_CLASS } from "../shared/styles/styles.ts";
 
