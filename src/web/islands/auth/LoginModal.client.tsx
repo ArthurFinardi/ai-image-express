@@ -1,4 +1,5 @@
-import { type JSX, useEffect, useRef, useState } from "../../../deps.ts";
+import type { JSX } from "preact";
+import { useEffect, useRef, useState } from "preact/hooks";
 import type { LoginFormConfig } from "../../features/auth/models/auth.models.ts";
 import { LoginFormCard } from "../../features/auth/view/components/login.form.tsx";
 

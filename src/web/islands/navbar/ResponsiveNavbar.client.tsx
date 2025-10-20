@@ -1,4 +1,4 @@
-import { useState } from "../../../deps.ts";
+import { useState } from "preact/hooks";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
 
 const openLoginModal = () => {
