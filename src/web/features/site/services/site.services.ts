@@ -6,23 +6,20 @@ import type { SiteViewModel } from "../models/site.models.ts";
  */
 export const loadSiteViewModel = (): SiteViewModel => ({
   hero: {
-    title: "Image Express: transforme e reviva histórias em minutos",
-    subtitle:
-      "Somos especialistas em recuperar fotos antigas, criar retratos profissionais, animar lembranças e entregar tudo rapidamente pelo WhatsApp.",
+    title: "Transforme e reviva histórias em minutos",
+    subtitle: "Somos especialistas em recuperar fotos antigas.",
     ctaLabel: "Quero restaurar minhas fotos",
     ctaHref: "/signup",
     secondaryActionLabel: "Atendimento via WhatsApp",
     secondaryActionHref: "https://wa.me/5511999999999",
     highlightCode: [
-      "1. Envie suas fotos pelo WhatsApp",
-      "2. Escolha o serviço desejado",
-      "3. Receba tudo tratado e seguro",
+      "Criar retratos profissionais, animar lembranças e entregar tudo rapidamente pelo WhatsApp",
     ],
   },
   features: [
     {
       id: "restoration",
-      title: "Restauro de fotos antigas",
+      title: "Restauração de fotos antigas",
       description:
         "Reparos detalhados, remoção de manchas e reconstrução de cores para resgatar memórias familiares.",
       icon: "🕰️",
