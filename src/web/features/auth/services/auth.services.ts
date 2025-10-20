@@ -7,17 +7,12 @@ import type { LoginPageViewModel } from "../models/auth.models.ts";
 export const loadLoginViewModel = (): LoginPageViewModel => ({
   brandName: "Image Express AI",
   form: {
-    title: "Acesse sua conta",
-    subtitle: "Entre com suas credenciais para continuar",
-    submitLabel: "Entrar",
-    emailPlaceholder: "Seu e-mail",
-    passwordPlaceholder: "Sua senha",
-    forgotPasswordLabel: "Esqueci minha senha",
-    forgotPasswordHref: "/forgot-password",
-    signupLabel: "Criar conta",
-    signupHref: "/signup",
+    title: "Entrar ou cadastrar",
+    subtitle:
+      "Voce vai poder aproveitar respostas inteligentes e, alem disso, carregar imagens, arquivos e muito mais.",
+    submitLabel: "Continuar",
+    emailPlaceholder: "Digite seu e-mail",
   },
-  footerText: `© ${
-    new Date().getFullYear()
-  } Image Express. Todos os direitos reservados.`,
+  termsHref: "#terms",
+  privacyHref: "#privacy",
 });

@@ -1,12 +1,14 @@
-interface ChatFooterProps {
+export interface MarketingFooterProps {
   termsHref: string;
   privacyHref: string;
 }
 
 /**
- * Rodape reutilizavel para a experiencia de chat.
+ * Rodape reutilizavel utilizado nas paginas publicas.
  */
-export const ChatFooter = ({ termsHref, privacyHref }: ChatFooterProps) => (
+export const MarketingFooter = (
+  { termsHref, privacyHref }: MarketingFooterProps,
+) => (
   <footer class="w-full">
     <div class="mx-auto max-w-4xl px-6 py-6 text-center text-sm text-base-content/70">
       <span>

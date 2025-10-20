@@ -1,22 +1,70 @@
 import { useState } from "../../../deps.ts";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
 
+const openAuthModal = () => {
+  globalThis.dispatchEvent(new CustomEvent("auth-modal:open"));
+};
+
+const getHref = (action: NavbarAction, fallback = "#") =>
+  action.href ?? fallback;
+
+const handleAction = (
+  action: NavbarAction,
+  after?: () => void,
+) =>
+(event: Event) => {
+  after?.();
+  if (action.mode === "modal") {
+    event.preventDefault();
+    openAuthModal();
+  }
+};
+
 const renderDesktopAction = (action: NavbarAction) => {
-  if (action.variant === "outline") {
+  if (action.mode === "modal") {
+    if (action.variant === "icon") {
+      return (
+        <button
+          type="button"
+          data-auth-modal-open
+          class="flex h-12 w-12 items-center justify-center rounded-full text-base-content transition hover:bg-base-content/80 hover:text-base-100"
+          aria-label={action.ariaLabel ?? action.label}
+          onClick={handleAction(action)}
+        >
+          {action.iconClass && (
+            <span class={`${action.iconClass} text-2xl`} aria-hidden="true" />
+          )}
+        </button>
+      );
+    }
+    if (action.variant === "outline") {
+      return (
+        <button
+          type="button"
+          data-auth-modal-open
+          class="rounded-full border border-base-content px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content hover:text-base-100"
+          onClick={handleAction(action)}
+        >
+          {action.label}
+        </button>
+      );
+    }
     return (
-      <a
-        href={action.href}
-        class="rounded-full border border-base-content px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content hover:text-base-100"
+      <button
+        type="button"
+        data-auth-modal-open
+        class="text-sm font-medium text-base-content"
+        onClick={handleAction(action)}
       >
         {action.label}
-      </a>
+      </button>
     );
   }
 
   if (action.variant === "icon") {
     return (
       <a
-        href={action.href}
+        href={getHref(action)}
         class="flex h-12 w-12 items-center justify-center rounded-full text-base-content transition hover:bg-base-content/80 hover:text-base-100"
         aria-label={action.ariaLabel ?? action.label}
       >
@@ -27,8 +75,19 @@ const renderDesktopAction = (action: NavbarAction) => {
     );
   }
 
+  if (action.variant === "outline") {
+    return (
+      <a
+        href={getHref(action)}
+        class="rounded-full border border-base-content px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content hover:text-base-100"
+      >
+        {action.label}
+      </a>
+    );
+  }
+
   return (
-    <a href={action.href} class="text-sm font-medium text-base-content">
+    <a href={getHref(action)} class="text-sm font-medium text-base-content">
       {action.label}
     </a>
   );
@@ -36,20 +95,39 @@ const renderDesktopAction = (action: NavbarAction) => {
 
 const renderMobileAction = (
   action: NavbarAction,
-  onSelect: () => void,
-) => (
-  <a
-    key={`${action.variant}-${action.href}`}
-    href={action.href}
-    class="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
-    onClick={onSelect}
-  >
-    {action.iconClass && (
-      <span class={`${action.iconClass} text-lg`} aria-hidden="true" />
-    )}
-    <span>{action.label}</span>
-  </a>
-);
+  closeMenu: () => void,
+) => {
+  if (action.mode === "modal") {
+    return (
+      <button
+        key={`${action.variant}-${action.label}`}
+        type="button"
+        data-auth-modal-open
+        class="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
+        onClick={handleAction(action, closeMenu)}
+      >
+        {action.iconClass && (
+          <span class={`${action.iconClass} text-lg`} aria-hidden="true" />
+        )}
+        <span>{action.label}</span>
+      </button>
+    );
+  }
+
+  return (
+    <a
+      key={`${action.variant}-${action.href}`}
+      href={getHref(action)}
+      class="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
+      onClick={() => closeMenu()}
+    >
+      {action.iconClass && (
+        <span class={`${action.iconClass} text-lg`} aria-hidden="true" />
+      )}
+      <span>{action.label}</span>
+    </a>
+  );
+};
 
 /**
  * Island responsavel por controlar o menu responsivo da navbar.
@@ -67,6 +145,36 @@ const ResponsiveNavbarClient = ({
 
   const toggleMenu = () => setIsMenuOpen((open) => !open);
   const closeMenu = () => setIsMenuOpen(false);
+
+  const primaryButton = primaryAction.mode === "modal"
+    ? (
+      <button
+        type="button"
+        data-auth-modal-open
+        class="rounded-full px-4 py-2 text-sm font-semibold transition"
+        style={{
+          backgroundColor: "#1D293D",
+          color: "#DCFCE7",
+          boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+        }}
+        onClick={handleAction(primaryAction)}
+      >
+        {primaryAction.label}
+      </button>
+    )
+    : (
+      <a
+        href={getHref(primaryAction, "/login")}
+        class="rounded-full px-4 py-2 text-sm font-semibold transition"
+        style={{
+          backgroundColor: "#1D293D",
+          color: "#DCFCE7",
+          boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+        }}
+      >
+        {primaryAction.label}
+      </a>
+    );
 
   return (
     <header class="w-full">
@@ -97,34 +205,42 @@ const ResponsiveNavbarClient = ({
         </div>
 
         <div class="flex items-center gap-4 md:hidden">
-          <a
-            href={primaryAction.href}
-            class="rounded-full px-4 py-2 text-sm font-semibold transition"
-            style={{
-              backgroundColor: "#1D293D",
-              color: "#DCFCE7",
-              boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-            }}
-            onClick={closeMenu}
-          >
-            {primaryAction.label}
-          </a>
+          {primaryAction.mode === "modal"
+            ? (
+              <button
+                type="button"
+                data-auth-modal-open
+                class="rounded-full px-4 py-2 text-sm font-semibold transition"
+                style={{
+                  backgroundColor: "#1D293D",
+                  color: "#DCFCE7",
+                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+                }}
+                onClick={handleAction(primaryAction, closeMenu)}
+              >
+                {primaryAction.label}
+              </button>
+            )
+            : (
+              <a
+                href={getHref(primaryAction, "/login")}
+                class="rounded-full px-4 py-2 text-sm font-semibold transition"
+                style={{
+                  backgroundColor: "#1D293D",
+                  color: "#DCFCE7",
+                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+                }}
+                onClick={() => closeMenu()}
+              >
+                {primaryAction.label}
+              </a>
+            )}
         </div>
 
         <div class="hidden items-center gap-4 md:flex">
-          <a
-            href={primaryAction.href}
-            class="rounded-full px-4 py-2 text-sm font-semibold transition"
-            style={{
-              backgroundColor: "#1D293D",
-              color: "#DCFCE7",
-              boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-            }}
-          >
-            {primaryAction.label}
-          </a>
+          {primaryButton}
           {secondaryActions.map((action) => (
-            <div key={`${action.variant}-${action.href}`}>
+            <div key={`${action.variant}-${action.href ?? action.label}`}>
               {renderDesktopAction(action)}
             </div>
           ))}

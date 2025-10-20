@@ -1,6 +1,8 @@
 import { useChatState } from "./chat.state.ts";
 import { ChatPanel } from "./components/chat.panel.tsx";
-import { ChatFooter } from "./components/chat.footer.tsx";
+import { MarketingFooter } from "../../../islands/footer/index.ts";
+import { AuthModal } from "../../../islands/auth/index.ts";
+import { loadLoginViewModel } from "../../auth/services/auth.services.ts";
 import {
   type NavbarAction,
   ResponsiveNavbar,
@@ -19,22 +21,25 @@ export const ChatView = () => {
     inputPlaceholder,
   } = useChatState();
 
+  const loginModal = loadLoginViewModel();
   const primaryAction: NavbarAction = {
     label: "Entrar",
     href: "/login",
-    variant: "link" as const,
+    variant: "link",
+    mode: "modal",
   };
 
   const secondaryActions: NavbarAction[] = [
     {
       label: "Cadastrar-se gratuitamente",
       href: "/signup",
-      variant: "outline" as const,
+      variant: "outline",
+      mode: "modal",
     },
     {
       label: "Conhecer o site",
       href: "/site",
-      variant: "icon" as const,
+      variant: "icon",
       iconClass: "fa-solid fa-circle-question",
       ariaLabel: "Conhecer o site",
     },
@@ -71,7 +76,12 @@ export const ChatView = () => {
           attachLabel={attachLabel}
         />
       </main>
-      <ChatFooter termsHref={termsHref} privacyHref={privacyHref} />
+      <AuthModal
+        form={loginModal.form}
+        termsHref={loginModal.termsHref}
+        privacyHref={loginModal.privacyHref}
+      />
+      <MarketingFooter termsHref={termsHref} privacyHref={privacyHref} />
     </div>
   );
 };

@@ -8,6 +8,10 @@ import * as $chat from "./routes/chat.tsx";
 import * as $index from "./routes/index.tsx";
 import * as $login from "./routes/login.tsx";
 import * as $site from "./routes/site.tsx";
+import * as $auth_AuthModal_client from "./islands/auth/AuthModal.client.tsx";
+import * as $auth_index from "./islands/auth/index.ts";
+import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
+import * as $footer_index from "./islands/footer/index.ts";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
 import * as $navbar_index from "./islands/navbar/index.ts";
@@ -24,6 +28,10 @@ const manifest = {
     "./routes/site.tsx": $site,
   },
   islands: {
+    "./islands/auth/AuthModal.client.tsx": $auth_AuthModal_client,
+    "./islands/auth/index.ts": $auth_index,
+    "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
+    "./islands/footer/index.ts": $footer_index,
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
     "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,

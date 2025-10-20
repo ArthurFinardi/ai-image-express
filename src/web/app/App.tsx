@@ -110,7 +110,7 @@ const themeToggleScript = `(() => {
 })();`;
 
 interface AppProps {
-  children: ComponentChildren;
+  children?: ComponentChildren;
 }
 
 /**

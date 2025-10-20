@@ -1,7 +1,4 @@
-import { copy } from "https://deno.land/std@0.224.0/fs/copy.ts";
-import { ensureDir } from "https://deno.land/std@0.224.0/fs/ensure_dir.ts";
-import { renderToString } from "preact-render-to-string";
-import { h, options } from "../deps.ts";
+import { copy, ensureDir, h, options, renderToString } from "../deps.ts";
 import { App } from "./app/App.tsx";
 import { SiteView } from "./features/site/site.ts";
 
@@ -62,6 +59,7 @@ const spawnCommand = (commandArgs: string[]) =>
 const tailwindBaseArgs = [
   "run",
   "-A",
+  "--unstable-detect-cjs",
   "npm:tailwindcss",
   "-c",
   "tailwind.config.ts",

@@ -44,8 +44,10 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
         </div>
         <nav class="flex flex-wrap items-center justify-center gap-3 text-sm font-medium">
           <a href="/docs" class="btn btn-ghost btn-sm">Docs</a>
-          <a href="/showcase" class="btn btn-ghost btn-sm">Showcase</a>
-          <a href="/login" class="btn btn-ghost btn-sm">Login</a>
+          <a href="/" class="btn btn-ghost btn-sm">Chat</a>
+          <a href="/login" class="btn btn-ghost btn-sm" data-auth-modal-open>
+            Entrar
+          </a>
           <a href="#github" class="btn btn-ghost btn-sm" aria-label="Github">
             <i class="fa-brands fa-github text-lg"></i>
             <span class="ml-2 hidden sm:inline">Github</span>

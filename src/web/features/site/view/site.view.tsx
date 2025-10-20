@@ -7,6 +7,8 @@ import { SiteTestimonialSection } from "./components/site.testimonial.tsx";
 import { SiteFooter } from "./components/site.footer.tsx";
 import { SiteHeroInfoSection } from "./components/site.hero.info.tsx";
 import { SiteWhatsappHero } from "./components/site.whatsapp.tsx";
+import { AuthModal } from "../../../islands/auth/index.ts";
+import { loadLoginViewModel } from "../../auth/services/auth.services.ts";
 
 /**
  * Landing page pública exibida em `/`.
@@ -14,6 +16,7 @@ import { SiteWhatsappHero } from "./components/site.whatsapp.tsx";
 export const SiteView = () => {
   const { hero, features, callout, testimonial, communityLinks, whatsappHero } =
     useSiteState();
+  const loginModal = loadLoginViewModel();
 
   return (
     <div
@@ -33,6 +36,11 @@ export const SiteView = () => {
         <SiteTestimonialSection testimonial={testimonial} />
       </div>
       <SiteFooter links={communityLinks} />
+      <AuthModal
+        form={loginModal.form}
+        termsHref={loginModal.termsHref}
+        privacyHref={loginModal.privacyHref}
+      />
     </div>
   );
 };
