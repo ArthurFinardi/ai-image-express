@@ -4,10 +4,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "src/web/**"
-      - "wrangler.toml"
-      - ".github/workflows/deploy-pages.yml"
 
 jobs:
   deploy:
@@ -16,10 +12,8 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v1
-        with:
-          deno-version: v1.46.1
+      - name: Install Deno
+        run: ./scripts/install_deno.sh
 
       - name: Build web bundle
         run: deno task web --build
