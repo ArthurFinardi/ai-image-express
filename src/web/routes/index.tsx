@@ -1,8 +1,8 @@
-import { SiteView } from "../features/site/site.ts";
+import { ChatView } from "../features/chat/chat.ts";
 
 /**
- * Landing page pública acessível em `/`.
+ * Pagina inicial (chat) acessivel em `/`.
  */
 export default function IndexRoute() {
-  return <SiteView />;
+  return <ChatView />;
 }

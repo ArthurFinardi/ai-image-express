@@ -3,20 +3,33 @@
 // This file is automatically updated during development when running `dev.ts`.
 
 import * as $_app from "./routes/_app.tsx";
+import * as $_middleware from "./routes/_middleware.ts";
 import * as $chat from "./routes/chat.tsx";
 import * as $index from "./routes/index.tsx";
 import * as $login from "./routes/login.tsx";
-
+import * as $site from "./routes/site.tsx";
+import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
+import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
+import * as $navbar_index from "./islands/navbar/index.ts";
+import * as $navbar_types from "./islands/navbar/types.ts";
 import { type Manifest } from "$fresh/server.ts";
 
 const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
+    "./routes/_middleware.ts": $_middleware,
     "./routes/chat.tsx": $chat,
     "./routes/index.tsx": $index,
     "./routes/login.tsx": $login,
+    "./routes/site.tsx": $site,
   },
-  islands: {},
+  islands: {
+    "./islands/navbar/ResponsiveNavbar.client.tsx":
+      $navbar_ResponsiveNavbar_client,
+    "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,
+    "./islands/navbar/index.ts": $navbar_index,
+    "./islands/navbar/types.ts": $navbar_types,
+  },
   baseUrl: import.meta.url,
 } satisfies Manifest;
 

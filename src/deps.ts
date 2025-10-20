@@ -28,4 +28,4 @@ export type { AppProps } from "$fresh/server.ts";
 export { type Manifest } from "$fresh/server.ts";
 export { h, options } from "preact";
 export type { ComponentChildren, JSX } from "preact";
-export { useMemo } from "preact/hooks";
+export { useMemo, useState } from "preact/hooks";

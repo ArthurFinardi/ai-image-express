@@ -134,7 +134,6 @@ export const App = ({ children }: AppProps) => (
       <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
-        integrity="sha512-VwBEmp6kAMPx/+qvOB0fOkH1ZZ1xd6Q671O5jM90+hCbGyF/F7fs/3Gzdh0dX8GZFODdgNpTiFqouBZfyqabuA=="
         crossOrigin="anonymous"
         referrerpolicy="no-referrer"
       />
