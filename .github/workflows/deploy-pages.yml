@@ -2,30 +2,58 @@ name: Deploy to Cloudflare Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: [ main ]
     paths:
       - "src/web/**"
       - "wrangler.toml"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
     steps:
-      - name: Checkout code
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Deno
-        run: ./scripts/install_deno.sh
+      # Opção A (recomendada): action oficial
+      - name: Setup Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: 2.5.4
+
+      - name: Cache Deno deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/deno
+          key: ${{ runner.os }}-deno-${{ hashFiles('deno.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-deno-
+
+      # Opção B (se preferir seu script) — substitua os dois passos acima:
+      # - name: Install Deno
+      #   run: ./scripts/install_deno.sh
 
       - name: Build web bundle
         run: deno task web --build
+
+      - name: Assert build dir exists
+        run: |
+          test -d src/web/build && ls -la src/web/build || {
+            echo "❌ src/web/build não encontrado"; exit 1;
+          }
 
       - name: Deploy to Cloudflare Pages
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy src/web/build --project-name=image-express-web
+          # pages_build_output_dir já está no wrangler.toml
+          command: pages deploy --project-name=image-express-web
