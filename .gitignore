@@ -15,7 +15,6 @@ build/
 out/
 .turbo/
 .cache/
-static
 
 # IDE / SO
 .DS_Store

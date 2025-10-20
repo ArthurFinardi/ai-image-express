@@ -9,5 +9,5 @@ export default defineConfig({
   build: {
     outDir: "./src/web/build",
   },
-  staticDir: "./build/static",
+  staticDir: "./static",
 });

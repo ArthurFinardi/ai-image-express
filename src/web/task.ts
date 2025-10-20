@@ -31,7 +31,7 @@ const tailwindBaseArgs = [
   "-i",
   "./src/web/shared/styles/tailwind.css",
   "-o",
-  "./src/web/build/static/shared/tailwind.css",
+  "./src/web/static/shared/tailwind.css",
 ];
 
 const freshDevArgs = [

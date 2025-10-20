@@ -31,13 +31,19 @@ const secondaryButtonStyles = {
  * Seção hero com navegação, CTA e vitrine da marca.
  */
 export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
-  <section class="w-full overflow-hidden pt-10 pb-20" style={gradientStyle}>
+  <section
+    class="w-full overflow-hidden pt-10 pb-28 lg:pt-14 lg:pb-32"
+    style={gradientStyle}
+  >
     <div
       class="mx-auto flex w-full max-w-6xl flex-col gap-8 px-6 text-base"
       style={{ color: "#333333" }}
     >
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex items-center gap-3">
+          <span class="text-lg font-semibold tracking-wide uppercase text-[#1D293D]">
+            Image Express
+          </span>
         </div>
         <nav class="flex flex-wrap items-center justify-center gap-3 text-sm font-medium">
           <a href="/docs" class="btn btn-ghost btn-sm">Docs</a>
@@ -95,8 +101,8 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
         </nav>
       </div>
 
-      <div class="flex w-full flex-col items-start gap-8 lg:flex-row lg:items-center lg:gap-12">
-        <div class="flex flex-1 flex-col gap-5 text-left">
+      <div class="flex w-full flex-col items-start gap-10 lg:flex-row lg:items-center lg:gap-16">
+        <div class="flex flex-1 flex-col gap-6 text-left">
           <h1 style={headingStyles}>{hero.title}</h1>
           <div class="flex flex-wrap gap-4 text-sm text-[#4A5565]">
             {hero.highlightCode.map((line) => (
@@ -124,8 +130,12 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
           </div>
         </div>
         <div class="flex flex-1 items-center justify-center lg:justify-end">
-          <div class="flex h-56 w-56 items-center justify-center rounded-full bg-white/90 shadow-2xl backdrop-blur-sm lg:h-64 lg:w-64">
-            <i class="fa-solid fa-image text-6xl text-[#FFDA1F]"></i>
+          <div class="flex h-64 w-64 items-center justify-center overflow-hidden rounded-full bg-white/90 shadow-2xl backdrop-blur-sm lg:h-72 lg:w-72">
+            <img
+              src="/images/logo.png"
+              alt="Marca Image Express"
+              class="h-full w-full object-contain p-6"
+            />
           </div>
         </div>
       </div>
