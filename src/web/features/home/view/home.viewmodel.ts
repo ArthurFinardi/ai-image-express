@@ -1,33 +1,29 @@
+import { APP_TITLE } from "../../../shared/configs/configs.ts";
 import { loadHomeGreeting } from "../services/home.services.ts";
 import type { HomeGreeting } from "../models/home.models.ts";
 
-export interface HomeCounterView {
-  value: number;
-  incrementHref: string;
-  decrementHref: string;
+export interface HomeFormLinks {
+  createAccount: string;
+  forgotPassword: string;
 }
 
 export interface HomeViewModel {
+  projectName: string;
   greeting: HomeGreeting;
-  counter: HomeCounterView;
+  formTitle: string;
+  submitLabel: string;
+  formLinks: HomeFormLinks;
 }
 
-export interface CreateHomeViewModelOptions {
-  count: number;
-}
-
-const buildCounterView = (count: number): HomeCounterView => ({
-  value: count,
-  incrementHref: `/?count=${count + 1}`,
-  decrementHref: `/?count=${count - 1}`,
-});
-
-export const createHomeViewModel = (
-  options: CreateHomeViewModelOptions,
-): HomeViewModel => {
-  const counter = buildCounterView(options.count);
-  return {
-    greeting: loadHomeGreeting(),
-    counter,
-  };
+const DEFAULT_FORM_LINKS: HomeFormLinks = {
+  createAccount: "/signup",
+  forgotPassword: "/forgot-password",
 };
+
+export const createHomeViewModel = (): HomeViewModel => ({
+  projectName: APP_TITLE,
+  greeting: loadHomeGreeting(),
+  formTitle: "Acesse sua conta",
+  submitLabel: "Entrar",
+  formLinks: DEFAULT_FORM_LINKS,
+});
