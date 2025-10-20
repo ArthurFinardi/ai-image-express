@@ -43,12 +43,11 @@ jobs:
           test -d src/web/build && ls -la src/web/build || {
             echo "❌ Diretório de build src/web/build não encontrado"; exit 1;
           }
-
+      
       - name: Publish to Cloudflare Pages
         uses: cloudflare/pages-action@v1
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # Escopo: Account → Cloudflare Pages: Edit
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          projectName: image-express-web                   # Deve existir no Pages
-          directory: src/web/build                         # Saída gerada pelo build
-          # branch: main                                   # (opcional) define branch para produção/preview
+          projectName: image-express-web
+          directory: src/web/build
