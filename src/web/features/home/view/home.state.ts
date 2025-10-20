@@ -1,9 +1,16 @@
 import { useMemo } from "../../../../deps.ts";
-import { createHomeViewModel } from "./home.viewmodel.ts";
+import {
+  createHomeViewModel,
+  type CreateHomeViewModelOptions,
+  type HomeViewModel,
+} from "./home.viewmodel.ts";
 
-export const useHomeState = () => {
-  const viewModel = useMemo(() => createHomeViewModel(), []);
-  return {
-    greeting: viewModel.greeting,
-  };
+export const useHomeState = (
+  options: CreateHomeViewModelOptions,
+): HomeViewModel => {
+  const viewModel = useMemo(
+    () => createHomeViewModel(options),
+    [options.count],
+  );
+  return viewModel;
 };
