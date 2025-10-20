@@ -1,16 +1,13 @@
 name = "image-express-web"
 compatibility_date = "2024-07-01"
+pages_build_output_dir = "src/web/build"
+
+[build]
+command = "./scripts/pages_build.sh"
+watch_dir = "src/web"
 
 [assets]
 directory = "src/web/build/static"
 
 [vars]
-# Adicione variáveis de ambiente aqui (ex.: API_URL = "...")
-
-[build]
-command = "deno task web --build"
-watch_dir = "src/web"
-
-[build.upload]
-format = "modules"
-main = "src/web/build/main.js"
+# Adicione variáveis de ambiente aqui, ex.: API_URL = "..."
