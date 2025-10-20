@@ -1,4 +1,11 @@
+import { copy } from "https://deno.land/std@0.224.0/fs/copy.ts";
+import { ensureDir } from "https://deno.land/std@0.224.0/fs/ensure_dir.ts";
+
 const args = new Set(Deno.args);
+
+const BUILD_DIR = "./src/web/build";
+const STATIC_SOURCE_DIR = "./src/web/static";
+const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
 
 const runCommand = async (commandArgs: string[]) => {
   const command = new Deno.Command(Deno.execPath(), {
@@ -105,6 +112,10 @@ if (args.has("--build")) {
 
   console.log("[web] Building Fresh app...");
   await runCommand(freshBuildArgs);
+
+  console.log("[web] Copiando assets estáticos...");
+  await ensureDir(STATIC_TARGET_DIR);
+  await copy(STATIC_SOURCE_DIR, STATIC_TARGET_DIR, { overwrite: true });
 
   console.log("[web] Build finalizado com sucesso.");
   Deno.exit(0);
