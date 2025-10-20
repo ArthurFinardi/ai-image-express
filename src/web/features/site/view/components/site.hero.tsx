@@ -41,9 +41,6 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
     >
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div class="flex items-center gap-3">
-          <span class="text-lg font-semibold tracking-wide uppercase text-[#1D293D]">
-            Image Express
-          </span>
         </div>
         <nav class="flex flex-wrap items-center justify-center gap-3 text-sm font-medium">
           <a href="/docs" class="btn btn-ghost btn-sm">Docs</a>

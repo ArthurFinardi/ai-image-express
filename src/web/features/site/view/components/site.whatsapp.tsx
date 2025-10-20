@@ -12,9 +12,11 @@ export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
     <div class="mx-auto flex w-full max-w-6xl flex-col-reverse gap-10 px-6 lg:flex-row lg:items-center">
       <div class="flex flex-1 flex-col gap-6 text-left">
         <div class="flex items-center gap-4">
-          <div class="flex h-16 w-16 items-center justify-center rounded-full bg-[#FFDA1F] bg-opacity-30">
-            <i class="fa-solid fa-headset text-4xl text-[#FFDA1F]"></i>
-          </div>
+          <img
+            src="/images/icon_yellow.png"
+            alt="Ícone atendimento"
+            class="h-16 w-16 object-contain"
+          />
           <span class="text-sm font-semibold uppercase tracking-widest text-[#FFDA1F]">
           </span>
         </div>
@@ -41,7 +43,11 @@ export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
       </div>
       <div class="flex flex-1 items-center justify-center rounded-3xl bg-gradient-to-br from-[#BEDBFF] via-[#7BF1A8] to-[#FFDA1F] p-10 shadow-xl">
         <div class="flex aspect-[3/4] w-full max-w-md items-center justify-center overflow-hidden rounded-2xl bg-white/80">
-          <i class="fa-solid fa-headset text-7xl text-[#1D293D]"></i>
+          <img
+            src="/images/icon_yellow.png"
+            alt="Ícone atendimento"
+            class="h-32 w-32 object-contain"
+          />
         </div>
       </div>
     </div>

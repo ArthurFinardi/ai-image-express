@@ -1736,11 +1736,11 @@ html {
 .aspect-\[3\/4\] {
   aspect-ratio: 3/4;
 }
-.h-12 {
-  height: 3rem;
-}
 .h-16 {
   height: 4rem;
+}
+.h-32 {
+  height: 8rem;
 }
 .h-4 {
   height: 1rem;
@@ -1757,17 +1757,20 @@ html {
 .w-16 {
   width: 4rem;
 }
+.w-32 {
+  width: 8rem;
+}
 .w-4 {
   width: 1rem;
 }
 .w-64 {
   width: 16rem;
 }
-.w-auto {
-  width: auto;
-}
 .w-full {
   width: 100%;
+}
+.max-w-2xl {
+  max-width: 42rem;
 }
 .max-w-3xl {
   max-width: 48rem;
@@ -1869,10 +1872,6 @@ html {
   --tw-border-opacity: 1;
   border-color: var(--fallback-b3, oklch(var(--b3)/var(--tw-border-opacity)));
 }
-.bg-\[\#FFDA1F\] {
-  --tw-bg-opacity: 1;
-  background-color: rgb(255 218 31/var(--tw-bg-opacity));
-}
 .bg-base-100 {
   --tw-bg-opacity: 1;
   background-color: var(--fallback-b1, oklch(var(--b1)/var(--tw-bg-opacity)));
@@ -1897,9 +1896,6 @@ html {
 }
 .bg-white\/90 {
   background-color: hsla(0, 0%, 100%, 0.9);
-}
-.bg-opacity-30 {
-  --tw-bg-opacity: 0.3;
 }
 .bg-gradient-to-br {
   background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
@@ -1982,14 +1978,6 @@ html {
   font-size: 1.875rem;
   line-height: 2.25rem;
 }
-.text-4xl {
-  font-size: 2.25rem;
-  line-height: 2.5rem;
-}
-.text-7xl {
-  font-size: 4.5rem;
-  line-height: 1;
-}
 .text-\[18px\] {
   font-size: 18px;
 }
@@ -2042,10 +2030,6 @@ html {
 .text-\[\#05DF72\] {
   --tw-text-opacity: 1;
   color: rgb(5 223 114/var(--tw-text-opacity));
-}
-.text-\[\#1D293D\] {
-  --tw-text-opacity: 1;
-  color: rgb(29 41 61/var(--tw-text-opacity));
 }
 .text-\[\#333333\] {
   --tw-text-opacity: 1;

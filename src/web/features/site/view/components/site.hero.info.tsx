@@ -14,14 +14,13 @@ export const SiteHeroInfoSection = ({ subtitle }: SiteHeroInfoProps) => (
       >
         {subtitle}
       </h2>
-      <div
-        class="flex flex-col gap-2 text-[20px] text-[#333333]"
+      <p
+        class="max-w-2xl text-[20px] text-[#333333]"
         style={{ fontFamily: "'Roboto', sans-serif", fontWeight: 500 }}
       >
-        <span>1. Envie suas fotos pelo WhatsApp</span>
-        <span>2. Escolha o serviço desejado</span>
-        <span>3. Receba tudo tratado e seguro</span>
-      </div>
+        Cuidamos de cada detalhe do processo. Da restauração à entrega, para que
+        você tenha resultados profissionais sem sair do WhatsApp.
+      </p>
     </div>
   </section>
 );
