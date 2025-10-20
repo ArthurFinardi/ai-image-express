@@ -1,4 +1,5 @@
 {
+  "nodeModulesDir": "auto",
   "compilerOptions": {
     "jsx": "react-jsx",
     "jsxImportSource": "preact"
@@ -7,7 +8,9 @@
     "$fresh/": "https://deno.land/x/fresh@1.6.3/",
     "$std/": "https://deno.land/std@0.224.0/",
     "preact": "https://esm.sh/preact@10.19.2",
-    "preact/": "https://esm.sh/preact@10.19.2/"
+    "preact/": "https://esm.sh/preact@10.19.2/",
+    "tailwindcss": "npm:tailwindcss@3.4.10",
+    "daisyui": "npm:daisyui@4.11.1"
   },
   "tasks": {
     "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/products/task.ts",
@@ -22,6 +25,8 @@
     "user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/user/task.ts",
     "system_log": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/system_log/task.ts",
     "migrations": "bash ./deploy.script",
-    "web": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts"
+    "web": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts",
+    "tailwind": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/build/static/shared/tailwind.css --minify",
+    "tailwind:watch": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/build/static/shared/tailwind.css --watch"
   }
 }

@@ -4,4 +4,5 @@ export default defineConfig({
   build: {
     outDir: "./src/web/build",
   },
+  staticDir: "./src/web/build/static",
 });
