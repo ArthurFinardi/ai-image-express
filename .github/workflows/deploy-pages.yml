@@ -5,7 +5,6 @@ on:
     branches: [ main ]
     paths:
       - "src/web/**"
-      - "wrangler.toml"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -42,13 +41,14 @@ jobs:
       - name: Assert build dir exists
         run: |
           test -d src/web/build && ls -la src/web/build || {
-            echo "❌ src/web/build não encontrado"; exit 1;
+            echo "❌ Diretório de build src/web/build não encontrado"; exit 1;
           }
 
-      - name: Deploy to Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+      - name: Publish to Cloudflare Pages
+        uses: cloudflare/pages-action@v1
         with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}   # Escopo: Account → Cloudflare Pages: Edit
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          # pages_build_output_dir já está no wrangler.toml
-          command: pages deploy --project-name=image-express-web
+          projectName: image-express-web                   # Deve existir no Pages
+          directory: src/web/build                         # Saída gerada pelo build
+          # branch: main                                   # (opcional) define branch para produção/preview
