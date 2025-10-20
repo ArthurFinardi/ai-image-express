@@ -15,7 +15,7 @@ export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
           <img
             src="/images/icon_yellow.png"
             alt="Ícone atendimento"
-            class="h-16 w-16 object-contain"
+            class="h-8 w-8 object-contain lg:h-10 lg:w-10"
           />
           <span class="text-sm font-semibold uppercase tracking-widest text-[#FFDA1F]">
           </span>
@@ -41,14 +41,12 @@ export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
           <li>3. Receba tudo tratado e seguro</li>
         </ul>
       </div>
-      <div class="flex flex-1 items-center justify-center rounded-3xl bg-gradient-to-br from-[#BEDBFF] via-[#7BF1A8] to-[#FFDA1F] p-10 shadow-xl">
-        <div class="flex aspect-[3/4] w-full max-w-md items-center justify-center overflow-hidden rounded-2xl bg-white/80">
-          <img
-            src="/images/icon_yellow.png"
-            alt="Ícone atendimento"
-            class="h-32 w-32 object-contain"
-          />
-        </div>
+      <div class="flex flex-1 items-center justify-center">
+        <img
+          src="/images/whatsapp.png"
+          alt="Fluxo via WhatsApp"
+          class="h-full max-h-[520px] w-full max-w-xl object-contain"
+        />
       </div>
     </div>
   </section>
