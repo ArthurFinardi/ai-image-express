@@ -13,8 +13,11 @@ yarn.lock
 dist/
 build/
 out/
+.fresh/
+src/web/_fresh/
 .turbo/
 .cache/
+_fresh
 
 # IDE / SO
 .DS_Store

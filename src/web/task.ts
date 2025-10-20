@@ -41,6 +41,13 @@ const freshDevArgs = [
   "src/web/dev.ts",
 ];
 
+const freshBuildArgs = [
+  "run",
+  "-A",
+  "src/web/dev.ts",
+  "build",
+];
+
 /**
  * Atalho principal: `deno task web -- --run`
  * - Faz build do Tailwind uma vez.
@@ -89,6 +96,17 @@ if (args.has("--run")) {
     Deno.exit(freshStatus.code ?? 1);
   }
 
+  Deno.exit(0);
+}
+
+if (args.has("--build")) {
+  console.log("[web] Building Tailwind CSS...");
+  await runCommand([...tailwindBaseArgs, "--minify"]);
+
+  console.log("[web] Building Fresh app...");
+  await runCommand(freshBuildArgs);
+
+  console.log("[web] Build finalizado com sucesso.");
   Deno.exit(0);
 }
 
