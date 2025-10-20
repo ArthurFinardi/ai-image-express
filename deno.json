@@ -10,7 +10,8 @@
     "preact": "https://esm.sh/preact@10.19.2",
     "preact/": "https://esm.sh/preact@10.19.2/",
     "tailwindcss": "npm:tailwindcss@3.4.10",
-    "daisyui": "npm:daisyui@4.11.1"
+    "daisyui": "npm:daisyui@4.11.1",
+    "preact-render-to-string": "https://esm.sh/preact-render-to-string@6.3.1?deps=preact@10.19.2"
   },
   "tasks": {
     "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/products/task.ts",

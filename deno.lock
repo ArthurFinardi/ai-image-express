@@ -1151,6 +1151,8 @@
     "https://esm.sh/*preact-render-to-string@6.3.1/denonext/preact-render-to-string.mjs": "859e9f3dc137a53c17542bbed4cf8accdca81a2895d7a52d1fca38e6c5c00c90",
     "https://esm.sh/@babel/helper-validator-identifier@7.22.20": "3b0b7d94b8ac689175ecb7e72183b07c6a771cc7680a7c9916091add73bd7f88",
     "https://esm.sh/@babel/helper-validator-identifier@7.22.20/denonext/helper-validator-identifier.mjs": "f765fd69eb4fd81b839b76bf60f227caac4fe4d41b4c646cc08aa7b8d948fe17",
+    "https://esm.sh/preact-render-to-string@6.3.1/X-ZHByZWFjdEAxMC4xOS4y/denonext/preact-render-to-string.mjs": "087826350ff8f2ed8e0e0f0b66a561ee8336c7ff66a4db5a150496b8ee34687f",
+    "https://esm.sh/preact-render-to-string@6.3.1?deps=preact@10.19.2": "a0b57d09a56378ed054f93d4d038ef96e6b12a62616aadcbf452158ae2aedafc",
     "https://esm.sh/preact@10.19.2": "a54c21042d5aace76ae26ab8870375502c2fda726204221068dbc1fb385b3d4b",
     "https://esm.sh/preact@10.19.2/debug": "cedd6a510ce7db74e1f65d35f3988a765d4b3be597f757cf910ddaedabfb71f0",
     "https://esm.sh/preact@10.19.2/denonext/debug.mjs": "71bd0202c72fe143f25b8522f5cbe6a2a7c97a2a2fb3667bdb48e356c41c3fce",

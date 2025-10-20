@@ -26,6 +26,6 @@ export { start } from "$fresh/server.ts";
 export { default as dev } from "$fresh/dev.ts";
 export type { AppProps } from "$fresh/server.ts";
 export { type Manifest } from "$fresh/server.ts";
-export { h } from "preact";
+export { h, options } from "preact";
 export type { ComponentChildren, JSX } from "preact";
 export { useMemo } from "preact/hooks";

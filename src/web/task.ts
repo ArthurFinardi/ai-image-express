@@ -1,11 +1,41 @@
 import { copy } from "https://deno.land/std@0.224.0/fs/copy.ts";
 import { ensureDir } from "https://deno.land/std@0.224.0/fs/ensure_dir.ts";
+import { renderToString } from "preact-render-to-string";
+import { h, options } from "../deps.ts";
+import { App } from "./app/App.tsx";
+import { SiteView } from "./features/site/site.ts";
 
 const args = new Set(Deno.args);
 
 const BUILD_DIR = "./src/web/build";
 const STATIC_SOURCE_DIR = "./src/web/static";
 const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
+const REDIRECTS_FILE = `${BUILD_DIR}/_redirects`;
+const ROUTE_FALLBACK_CONTENT = "/*   /index.html   200\n";
+
+const createStaticIndex = () => {
+  const preactOptions = options as typeof options & {
+    __b?: (vnode: unknown) => void;
+  };
+  const previousBeforeDiff = preactOptions.__b;
+  preactOptions.__b = undefined;
+  try {
+    const markup = renderToString(
+      h(App, null, h(SiteView, null)),
+    );
+    return `<!DOCTYPE html>${markup}`;
+  } finally {
+    preactOptions.__b = previousBeforeDiff;
+  }
+};
+
+const replicateStaticAssetsToRoot = async () => {
+  for await (const entry of Deno.readDir(STATIC_SOURCE_DIR)) {
+    const source = `${STATIC_SOURCE_DIR}/${entry.name}`;
+    const target = `${BUILD_DIR}/${entry.name}`;
+    await copy(source, target, { overwrite: true });
+  }
+};
 
 const runCommand = async (commandArgs: string[]) => {
   const command = new Deno.Command(Deno.execPath(), {
@@ -116,6 +146,16 @@ if (args.has("--build")) {
   console.log("[web] Copiando assets estáticos...");
   await ensureDir(STATIC_TARGET_DIR);
   await copy(STATIC_SOURCE_DIR, STATIC_TARGET_DIR, { overwrite: true });
+
+  console.log("[web] Replicando assets na raiz do build...");
+  await replicateStaticAssetsToRoot();
+
+  console.log("[web] Gerando index.html estático...");
+  const html = createStaticIndex();
+  await Deno.writeTextFile(`${BUILD_DIR}/index.html`, html);
+
+  console.log("[web] Criando fallback de rotas (_redirects)...");
+  await Deno.writeTextFile(REDIRECTS_FILE, ROUTE_FALLBACK_CONTENT);
 
   console.log("[web] Build finalizado com sucesso.");
   Deno.exit(0);
