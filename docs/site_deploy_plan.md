@@ -9,24 +9,24 @@ que os assets estejam em src/web/static/** (logo, ícones, tokens). Criar um
 comando de build Fresh, por exemplo deno task web:build executando deno task
 tailwind e deno run -A --unstable src/web/dev.ts --build (ou fresh build se
 estiver com o CLI oficial). Conferir se os assets finais ficam em src/web/build/
-e se o manifesto fresh.gen.ts está atualizado. 2. Configurar o projeto
-Cloudflare
+e se o manifesto fresh.gen.ts está atualizado.
 
-Para Cloudflare Pages: npm install -g wrangler (ou usar o binário oficial).
-Criar wrangler.toml com: name = "image-express-web" compatibility_date =
-"2024-07-01" No painel, criar um projeto Pages e conectar ao repositório. Build
-command: deno task tailwind && deno run -A --unstable src/web/dev.ts --build.
-Pasta de saída: src/web/build. Habilitar flag “Use Deno for Pages Functions” (se
-estiver utilizando rotas/functions). Para Cloudflare Workers + Assets: Usar
-wrangler init. Ajustar wrangler.toml para rodar o servidor Fresh via deno
-compile ou deno run com script de entrada (ex.: src/web/dev.ts em modo server).
-Subir os arquivos estáticos (wrangler pages deploy src/web/build ou configurar
-bucket R2). 3. Pipelines e variáveis
+2. Configurar o projeto Cloudflare Para Cloudflare Pages: npm install -g
+   wrangler (ou usar o binário oficial). Criar wrangler.toml com: name =
+   "image-express-web" compatibility_date = "2024-07-01" No painel, criar um
+   projeto Pages e conectar ao repositório. Build command: deno task tailwind &&
+   deno run -A --unstable src/web/dev.ts --build. Pasta de saída: src/web/build.
+   Habilitar flag “Use Deno for Pages Functions” (se estiver utilizando
+   rotas/functions). Para Cloudflare Workers + Assets: Usar wrangler init.
+   Ajustar wrangler.toml para rodar o servidor Fresh via deno compile ou deno
+   run com script de entrada (ex.: src/web/dev.ts em modo server). Subir os
+   arquivos estáticos (wrangler pages deploy src/web/build ou configurar bucket
+   R2).
 
-Definir variáveis de ambiente e secrets (API keys, URLs etc.) pelo painel do
-Cloudflare ou via wrangler secret put. Se houver backend/API, expor os endpoints
-esperados na config (CORS, env). Configurar cache (CDN) e headers em
-wrangler.toml ou no painel. 4. Testar antes de subir
+3. Pipelines e variáveis Definir variáveis de ambiente e secrets (API keys, URLs
+   etc.) pelo painel do Cloudflare ou via wrangler secret put. Se houver
+   backend/API, expor os endpoints esperados na config (CORS, env). Configurar
+   cache (CDN) e headers em wrangler.toml ou no painel. 4. Testar antes de subir
 
 deno task web -- --run → conferir localmente. wrangler pages dev src/web/build
 (ou wrangler dev) para testar com emulação Cloudflare. 5. Deploy final
