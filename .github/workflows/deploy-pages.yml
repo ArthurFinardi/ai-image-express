@@ -51,3 +51,4 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           projectName: image-express-web
           directory: src/web/build
+          branch: main
