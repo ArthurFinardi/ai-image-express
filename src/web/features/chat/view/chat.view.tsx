@@ -1,12 +1,12 @@
 import { useChatState } from "./chat.state.ts";
 import { ChatPanel } from "./components/chat.panel.tsx";
 import { MarketingFooter } from "../../../islands/footer/index.ts";
-import { AuthModal } from "../../../islands/auth/index.ts";
 import { loadLoginViewModel } from "../../auth/services/auth.services.ts";
 import {
   type NavbarAction,
   ResponsiveNavbar,
 } from "../../../islands/navbar/index.ts";
+import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 
 /**
  * Tela publica de chat exibida em `/chat`.
@@ -76,7 +76,7 @@ export const ChatView = () => {
           attachLabel={attachLabel}
         />
       </main>
-      <AuthModal
+      <LoginModal
         form={loginModal.form}
         termsHref={loginModal.termsHref}
         privacyHref={loginModal.privacyHref}

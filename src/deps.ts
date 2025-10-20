@@ -30,5 +30,5 @@ export { copy } from "$std/fs/copy.ts";
 export { ensureDir } from "$std/fs/ensure_dir.ts";
 export { h, options } from "preact";
 export type { ComponentChildren, JSX } from "preact";
-export { useEffect, useMemo, useState } from "preact/hooks";
+export { useEffect, useMemo, useRef, useState } from "preact/hooks";
 export { renderToString } from "preact-render-to-string";

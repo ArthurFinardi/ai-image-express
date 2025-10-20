@@ -1,6 +1,6 @@
 import { useLoginState } from "./login.state.ts";
 import { MarketingFooter } from "../../../islands/footer/index.ts";
-import { AuthModal } from "../../../islands/auth/index.ts";
+import { LoginModal } from "./components/login.modal.tsx";
 import {
   type NavbarAction,
   ResponsiveNavbar,
@@ -64,7 +64,7 @@ export const LoginView = () => {
           </div>
           <button
             type="button"
-            data-auth-modal-open
+            data-login-modal-open
             class="mx-auto flex items-center justify-center rounded-full px-6 py-3 text-sm font-semibold transition"
             style={{
               backgroundColor: "#1D293D",
@@ -76,7 +76,7 @@ export const LoginView = () => {
           </button>
         </div>
       </main>
-      <AuthModal
+      <LoginModal
         form={form}
         termsHref={termsHref}
         privacyHref={privacyHref}

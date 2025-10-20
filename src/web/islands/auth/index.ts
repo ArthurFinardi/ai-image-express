@@ -1,2 +1,2 @@
-export { default as AuthModal } from "./AuthModal.client.tsx";
-export type { AuthModalProps } from "./AuthModal.client.tsx";
+export { default as LoginModalIsland } from "./LoginModal.client.tsx";
+export type { LoginModalProps } from "./LoginModal.client.tsx";

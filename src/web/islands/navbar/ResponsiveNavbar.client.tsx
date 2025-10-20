@@ -1,8 +1,8 @@
 import { useState } from "../../../deps.ts";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
 
-const openAuthModal = () => {
-  globalThis.dispatchEvent(new CustomEvent("auth-modal:open"));
+const openLoginModal = () => {
+  globalThis.dispatchEvent(new CustomEvent("login-modal:open"));
 };
 
 const getHref = (action: NavbarAction, fallback = "#") =>
@@ -16,7 +16,7 @@ const handleAction = (
   after?.();
   if (action.mode === "modal") {
     event.preventDefault();
-    openAuthModal();
+    openLoginModal();
   }
 };
 
@@ -26,7 +26,7 @@ const renderDesktopAction = (action: NavbarAction) => {
       return (
         <button
           type="button"
-          data-auth-modal-open
+          data-login-modal-open
           class="flex h-12 w-12 items-center justify-center rounded-full text-base-content transition hover:bg-base-content/80 hover:text-base-100"
           aria-label={action.ariaLabel ?? action.label}
           onClick={handleAction(action)}
@@ -41,7 +41,7 @@ const renderDesktopAction = (action: NavbarAction) => {
       return (
         <button
           type="button"
-          data-auth-modal-open
+          data-login-modal-open
           class="rounded-full border border-base-content px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content hover:text-base-100"
           onClick={handleAction(action)}
         >
@@ -52,7 +52,7 @@ const renderDesktopAction = (action: NavbarAction) => {
     return (
       <button
         type="button"
-        data-auth-modal-open
+        data-login-modal-open
         class="text-sm font-medium text-base-content"
         onClick={handleAction(action)}
       >
@@ -102,7 +102,7 @@ const renderMobileAction = (
       <button
         key={`${action.variant}-${action.label}`}
         type="button"
-        data-auth-modal-open
+        data-login-modal-open
         class="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
         onClick={handleAction(action, closeMenu)}
       >
@@ -150,7 +150,7 @@ const ResponsiveNavbarClient = ({
     ? (
       <button
         type="button"
-        data-auth-modal-open
+        data-login-modal-open
         class="rounded-full px-4 py-2 text-sm font-semibold transition"
         style={{
           backgroundColor: "#1D293D",
@@ -209,7 +209,7 @@ const ResponsiveNavbarClient = ({
             ? (
               <button
                 type="button"
-                data-auth-modal-open
+                data-login-modal-open
                 class="rounded-full px-4 py-2 text-sm font-semibold transition"
                 style={{
                   backgroundColor: "#1D293D",

@@ -34,12 +34,16 @@ const replicateStaticAssetsToRoot = async () => {
   }
 };
 
-const runCommand = async (commandArgs: string[]) => {
+const runCommand = async (
+  commandArgs: string[],
+  env: Record<string, string> = {},
+) => {
   const command = new Deno.Command(Deno.execPath(), {
     args: commandArgs,
     stdin: "inherit",
     stdout: "inherit",
     stderr: "inherit",
+    env: { ...Deno.env.toObject(), BROWSERSLIST_IGNORE_OLD_DATA: "1", ...env },
   });
   const child = command.spawn();
   const status = await child.status;
@@ -48,12 +52,16 @@ const runCommand = async (commandArgs: string[]) => {
   }
 };
 
-const spawnCommand = (commandArgs: string[]) =>
+const spawnCommand = (
+  commandArgs: string[],
+  env: Record<string, string> = {},
+) =>
   new Deno.Command(Deno.execPath(), {
     args: commandArgs,
     stdin: "inherit",
     stdout: "inherit",
     stderr: "inherit",
+    env: { ...Deno.env.toObject(), BROWSERSLIST_IGNORE_OLD_DATA: "1", ...env },
   }).spawn();
 
 const tailwindBaseArgs = [

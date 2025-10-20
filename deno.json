@@ -5,17 +5,15 @@
     "jsxImportSource": "preact"
   },
   "imports": {
-    "$fresh/": "https://deno.land/x/fresh@1.6.3/",
+    "$fresh/": "https://deno.land/x/fresh@1.7.3/",
     "$std/": "https://deno.land/std@0.224.0/",
-    "preact": "https://esm.sh/preact@10.19.2",
-    "preact/": "https://esm.sh/preact@10.19.2/",
+    "preact": "https://esm.sh/preact@10.22.0",
+    "preact/": "https://esm.sh/preact@10.22.0/",
+    "preact-render-to-string": "https://esm.sh/preact-render-to-string@6.5.10?deps=preact@10.22.0",
     "tailwindcss": "npm:tailwindcss@3.4.10",
     "daisyui": "npm:daisyui@4.11.1",
-    "preact-render-to-string": "https://esm.sh/preact-render-to-string@6.3.1?deps=preact@10.19.2",
-
     "https://deno.land/x/esbuild_deno_loader@0.8.3/mod.ts": "jsr:@luca/esbuild-deno-loader@0.11.1",
     "https://deno.land/x/esbuild@v0.19.11/mod.js": "https://deno.land/x/esbuild@v0.21.5/mod.js",
-
     "fs": "node:fs",
     "path": "node:path",
     "os": "node:os",
@@ -23,8 +21,9 @@
     "buffer": "node:buffer",
     "perf_hooks": "node:perf_hooks",
     "inspector": "node:inspector",
-
-    "source-map-support": "npm:source-map-support@0.5.21"
+    "source-map-support": "npm:source-map-support@0.5.21",
+    "@preact/signals": "https://esm.sh/@preact/signals@1.2.2",
+    "@preact/signals-core": "https://esm.sh/@preact/signals-core@1.5.1"
   },
   "tasks": {
     "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/products/task.ts",
@@ -42,6 +41,19 @@
     "web": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts",
     "web:build": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts --build",
     "tailwind": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --minify",
-    "tailwind:watch": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --watch"
-  }
+    "tailwind:watch": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --watch",
+    "build": "deno run -A dev.ts build",
+    "preview": "deno run -A main.ts"
+  },
+  "lint": {
+    "rules": {
+      "tags": [
+        "fresh",
+        "recommended"
+      ]
+    }
+  },
+  "exclude": [
+    "**/_fresh/*"
+  ]
 }
