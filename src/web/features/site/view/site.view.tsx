@@ -6,12 +6,13 @@ import { SiteCalloutSection } from "./components/site.callout.tsx";
 import { SiteTestimonialSection } from "./components/site.testimonial.tsx";
 import { SiteFooter } from "./components/site.footer.tsx";
 import { SiteHeroInfoSection } from "./components/site.hero.info.tsx";
+import { SiteWhatsappHero } from "./components/site.whatsapp.tsx";
 
 /**
  * Landing page pública exibida em `/`.
  */
 export const SiteView = () => {
-  const { hero, features, callout, testimonial, communityLinks } =
+  const { hero, features, callout, testimonial, communityLinks, whatsappHero } =
     useSiteState();
 
   return (
@@ -26,6 +27,7 @@ export const SiteView = () => {
       <div class="flex min-h-screen flex-col">
         <SiteHeroSection hero={hero} />
         <SiteHeroInfoSection subtitle={hero.subtitle} />
+        <SiteWhatsappHero feature={whatsappHero} />
         <SiteFeaturesGrid features={features} />
         <SiteCalloutSection callout={callout} />
         <SiteTestimonialSection testimonial={testimonial} />

@@ -38,14 +38,14 @@ export const loadSiteViewModel = (): SiteViewModel => ({
         "Dê vida a imagens estáticas com movimentos sutis e emocionantes para compartilhar com quem você ama.",
       icon: "✨",
     },
-    {
-      id: "whatsapp",
-      title: "Fluxo simplificado pelo WhatsApp",
-      description:
-        "Envio, aprovação e entrega diretamente no aplicativo. Sem logins complicados ou burocracia.",
-      icon: "💬",
-    },
   ],
+  whatsappHero: {
+    id: "whatsapp",
+    title: "Fluxo simplificado pelo WhatsApp",
+    description:
+      "Envio, aprovação e entrega diretamente no aplicativo. Sem logins complicados ou burocracia.",
+    icon: "💬",
+  },
   callout: {
     eyebrow: "Por que Image Express?",
     title: "Tecnologia humana para preservar memórias e criar novas histórias.",

@@ -38,4 +38,5 @@ export interface SiteViewModel {
   callout: SiteCallout;
   testimonial: SiteTestimonial;
   communityLinks: SiteCommunityLink[];
+  whatsappHero: SiteFeature;
 }

@@ -1,10 +1,10 @@
 import type { ComponentChildren } from "../../deps.ts";
 import { APP_TITLE, DEFAULT_THEME } from "../shared/configs/configs.ts";
 import { BASE_BODY_CLASS } from "../shared/styles/styles.ts";
-import lightTokens from "../../../assets/tokens/light.json" with {
+import lightTokens from "../build/static/tokens/light.json" with {
   type: "json",
 };
-import darkTokens from "../../../assets/tokens/dark.json" with {
+import darkTokens from "../build/static/tokens/dark.json" with {
   type: "json",
 };
 
