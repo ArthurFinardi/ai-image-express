@@ -9,19 +9,78 @@ const runCommand = async (commandArgs: string[]) => {
   });
   const child = command.spawn();
   const status = await child.status;
-  if (status.success) {
-    return;
+  if (!status.success) {
+    Deno.exit(status.code ?? 1);
   }
-  Deno.exit(status.code ?? 1);
 };
 
+const spawnCommand = (commandArgs: string[]) =>
+  new Deno.Command(Deno.execPath(), {
+    args: commandArgs,
+    stdin: "inherit",
+    stdout: "inherit",
+    stderr: "inherit",
+  }).spawn();
+
+const tailwindBaseArgs = [
+  "run",
+  "-A",
+  "npm:tailwindcss",
+  "-c",
+  "tailwind.config.ts",
+  "-i",
+  "./src/web/shared/styles/tailwind.css",
+  "-o",
+  "./src/web/build/static/shared/tailwind.css",
+];
+
+const freshDevArgs = [
+  "run",
+  "-A",
+  "--watch=src/web/routes/,src/web/features/,src/web/shared/,src/web/app/",
+  "src/web/dev.ts",
+];
+
 if (args.has("--run")) {
-  await runCommand([
-    "run",
-    "-A",
-    "--watch=src/web/routes/,src/web/features/,src/web/shared/,src/web/app/",
-    "src/web/dev.ts",
+  console.log("[web] Building Tailwind CSS (one-off)...");
+  await runCommand([...tailwindBaseArgs, "--minify"]);
+
+  console.log("[web] Starting Tailwind (watch) and Fresh dev server...");
+  const tailwindWatcher = spawnCommand([
+    ...tailwindBaseArgs,
+    "--watch",
+    "--minify",
   ]);
+  const freshWatcher = spawnCommand(freshDevArgs);
+
+  const [tailwindStatus, freshStatus] = await Promise.all([
+    (async () => {
+      const status = await tailwindWatcher.status;
+      try {
+        freshWatcher.kill("SIGTERM");
+      } catch (_) {
+        // ignore if already closed
+      }
+      return status;
+    })(),
+    (async () => {
+      const status = await freshWatcher.status;
+      try {
+        tailwindWatcher.kill("SIGTERM");
+      } catch (_) {
+        // ignore if already closed
+      }
+      return status;
+    })(),
+  ]);
+
+  if (!tailwindStatus.success) {
+    Deno.exit(tailwindStatus.code ?? 1);
+  }
+  if (!freshStatus.success) {
+    Deno.exit(freshStatus.code ?? 1);
+  }
+
   Deno.exit(0);
 }
 
