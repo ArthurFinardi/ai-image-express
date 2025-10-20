@@ -32,8 +32,8 @@ export const SiteHeroInfoSection = ({ subtitle }: SiteHeroInfoProps) => (
           color: "var(--color-text-secondary)",
         }}
       >
-        Cuidamos de cada detalhe do processo — da restauração à entrega — para
-        que você tenha resultados profissionais sem sair do WhatsApp.
+        Cuidamos de cada detalhe do processo. Da restauração à entrega, para que
+        você tenha resultados profissionais sem sair do WhatsApp.
       </p>
     </div>
   </section>
