@@ -20,6 +20,15 @@ const DEFAULT_FORM_LINKS: HomeFormLinks = {
   forgotPassword: "/forgot-password",
 };
 
+/**
+ * Constrói o modelo de dados utilizado pela HomeView.
+ *
+ * Exemplo:
+ * ```ts
+ * const vm = createHomeViewModel();
+ * alert(vm.projectName);
+ * ```
+ */
 export const createHomeViewModel = (): HomeViewModel => ({
   projectName: APP_TITLE,
   greeting: loadHomeGreeting(),

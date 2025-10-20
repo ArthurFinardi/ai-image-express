@@ -6,6 +6,17 @@ interface AppProps {
   children: ComponentChildren;
 }
 
+/**
+ * Estrutura HTML básica aplicada a todas as rotas Fresh.
+ *
+ * Exemplo de uso:
+ * ```tsx
+ * // routes/_app.tsx
+ * export default function RootLayout(props: AppProps) {
+ *   return <App {...props} />;
+ * }
+ * ```
+ */
 export const App = ({ children }: AppProps) => (
   <html lang="pt-BR">
     <head>

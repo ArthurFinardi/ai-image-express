@@ -1,6 +1,9 @@
 import { PageContainer } from "../../../shared/components/components.tsx";
 import { useHomeState } from "./home.state.ts";
 
+/**
+ * Página inicial responsiva com navbar e formulário de autenticação.
+ */
 export const HomeView = () => {
   const { projectName, greeting, formTitle, submitLabel, formLinks } =
     useHomeState();

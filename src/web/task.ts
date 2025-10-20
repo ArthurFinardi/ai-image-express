@@ -41,6 +41,14 @@ const freshDevArgs = [
   "src/web/dev.ts",
 ];
 
+/**
+ * Atalho principal: `deno task web -- --run`
+ * - Faz build do Tailwind uma vez.
+ * - Sobe watcher do Tailwind.
+ * - Sobe servidor Fresh em modo watch.
+ *
+ * Encerrar o processo encerra ambos os watchers.
+ */
 if (args.has("--run")) {
   console.log("[web] Building Tailwind CSS (one-off)...");
   await runCommand([...tailwindBaseArgs, "--minify"]);
