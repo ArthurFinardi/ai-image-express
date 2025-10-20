@@ -1,8 +1,8 @@
-import { HomeView } from "../features/home/view/home.view.tsx";
+import { SiteView } from "../features/site/site.ts";
 
 /**
- * Rota raiz (`/`) que exibe a página de login.
+ * Landing page pública acessível em `/`.
  */
 export default function IndexRoute() {
-  return <HomeView />;
+  return <SiteView />;
 }

@@ -59,7 +59,11 @@ Configurar o módulo `src/web` para rodar uma aplicação Fresh com:
 
 1. `src/web/app/App.tsx`: incluir
    `<link rel="stylesheet" href="/shared/tailwind.css" />` no `<head>`, aplicar
-   `data-theme` no `<body>` e documentar o componente.
+   `data-theme` no `<body>` e documentar o componente. Acrescente também o link
+   CDN do Font Awesome
+   (`https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css`)
+   com atributos `integrity`, `crossOrigin` e `referrerPolicy` conforme a versão
+   atual.
 2. `src/web/shared/configs/configs.ts`: definir `APP_TITLE` e `DEFAULT_THEME`.
 3. `src/web/shared/styles/styles.ts`: manter `BASE_BODY_CLASS` como base do
    body.

@@ -1,6 +1,108 @@
 import type { ComponentChildren } from "../../deps.ts";
 import { APP_TITLE, DEFAULT_THEME } from "../shared/configs/configs.ts";
 import { BASE_BODY_CLASS } from "../shared/styles/styles.ts";
+import lightTokens from "../../../assets/tokens/light.json" with {
+  type: "json",
+};
+import darkTokens from "../../../assets/tokens/dark.json" with {
+  type: "json",
+};
+
+interface ThemeTokens {
+  name: string;
+  palette: Record<string, string>;
+  typography: {
+    fontFamily: string;
+    headingFamily: string;
+    baseSize: string;
+    lineHeight: string;
+    headingLineHeight: string;
+  };
+}
+
+const themes = [lightTokens as ThemeTokens, darkTokens as ThemeTokens];
+
+const toKebabCase = (value: string) =>
+  value.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+
+const themeCss = themes.map((theme) => {
+  const paletteVars = Object.entries(theme.palette).map(([key, color]) =>
+    `  --color-${toKebabCase(key)}: ${color};`
+  ).join("\n");
+
+  return `
+[data-theme='${theme.name}'] {
+${paletteVars}
+  --font-base: ${theme.typography.fontFamily};
+  --font-heading: ${theme.typography.headingFamily};
+}
+
+[data-theme='${theme.name}'] body {
+  background-color: var(--color-background);
+  color: var(--color-text-primary);
+  font-family: var(--font-base);
+  line-height: ${theme.typography.lineHeight};
+  font-size: ${theme.typography.baseSize};
+}
+
+[data-theme='${theme.name}'] h1,
+[data-theme='${theme.name}'] h2,
+[data-theme='${theme.name}'] h3,
+[data-theme='${theme.name}'] h4,
+[data-theme='${theme.name}'] h5,
+[data-theme='${theme.name}'] h6 {
+  font-family: var(--font-heading);
+  line-height: ${theme.typography.headingLineHeight};
+}
+
+[data-theme='${theme.name}'] .btn-primary {
+  background-color: var(--color-primary);
+  border-color: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+[data-theme='${theme.name}'] .btn-outline {
+  border-color: var(--color-primary);
+  color: var(--color-text-primary);
+}
+
+[data-theme='${theme.name}'] .btn-ghost {
+  color: var(--color-text-secondary);
+}
+`.trim();
+}).join("\n\n") + `
+body {
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+`;
+
+const themeToggleScript = `(() => {
+  const applyIcon = (theme) => {
+    document.querySelectorAll('[data-theme-icon]').forEach((el) => {
+      el.classList.toggle('fa-sun', theme === 'light');
+      el.classList.toggle('fa-moon', theme === 'dark');
+    });
+  };
+  const setTheme = (theme) => {
+    document.documentElement.dataset.theme = theme;
+    applyIcon(theme);
+    localStorage.setItem('theme', theme);
+  };
+  const stored = localStorage.getItem('theme');
+  if (stored && stored !== document.documentElement.dataset.theme) {
+    setTheme(stored);
+  } else {
+    applyIcon(document.documentElement.dataset.theme || '${DEFAULT_THEME}');
+  }
+  document.addEventListener('click', (event) => {
+    const target = event.target.closest('[data-theme-toggle]');
+    if (!target) return;
+    event.preventDefault();
+    const current = document.documentElement.dataset.theme || '${DEFAULT_THEME}';
+    const next = current === 'light' ? 'dark' : 'light';
+    setTheme(next);
+  });
+})();`;
 
 interface AppProps {
   children: ComponentChildren;
@@ -18,14 +120,31 @@ interface AppProps {
  * ```
  */
 export const App = ({ children }: AppProps) => (
-  <html lang="pt-BR">
+  <html lang="pt-BR" data-theme={DEFAULT_THEME}>
     <head>
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{APP_TITLE}</title>
       <link rel="stylesheet" href="/shared/tailwind.css" />
+      <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
+        integrity="sha512-VwBEmp6kAMPx/+qvOB0fOkH1ZZ1xd6Q671O5jM90+hCbGyF/F7fs/3Gzdh0dX8GZFODdgNpTiFqouBZfyqabuA=="
+        crossOrigin="anonymous"
+        referrerpolicy="no-referrer"
+      />
+      <style
+        dangerouslySetInnerHTML={{
+          __html: themeCss,
+        }}
+      />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: themeToggleScript,
+        }}
+      />
     </head>
-    <body class={BASE_BODY_CLASS} data-theme={DEFAULT_THEME}>
+    <body class={BASE_BODY_CLASS}>
       {children}
     </body>
   </html>

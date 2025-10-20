@@ -1,0 +1,36 @@
+import { useSiteState } from "./site.state.ts";
+import { SiteBanner } from "./components/site.banner.tsx";
+import { SiteHeroSection } from "./components/site.hero.tsx";
+import { SiteFeaturesGrid } from "./components/site.features.tsx";
+import { SiteCalloutSection } from "./components/site.callout.tsx";
+import { SiteTestimonialSection } from "./components/site.testimonial.tsx";
+import { SiteFooter } from "./components/site.footer.tsx";
+import { SiteHeroInfoSection } from "./components/site.hero.info.tsx";
+
+/**
+ * Landing page pública exibida em `/`.
+ */
+export const SiteView = () => {
+  const { hero, features, callout, testimonial, communityLinks } =
+    useSiteState();
+
+  return (
+    <div
+      class="min-h-screen"
+      style={{
+        backgroundColor: "var(--color-background)",
+        color: "var(--color-text-primary)",
+      }}
+    >
+      <SiteBanner />
+      <div class="flex min-h-screen flex-col">
+        <SiteHeroSection hero={hero} />
+        <SiteHeroInfoSection subtitle={hero.subtitle} />
+        <SiteFeaturesGrid features={features} />
+        <SiteCalloutSection callout={callout} />
+        <SiteTestimonialSection testimonial={testimonial} />
+      </div>
+      <SiteFooter links={communityLinks} />
+    </div>
+  );
+};

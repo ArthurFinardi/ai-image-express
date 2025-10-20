@@ -1,0 +1,26 @@
+{
+  "name": "dark",
+  "palette": {
+    "background": "#0F172A",
+    "surface": "#111827",
+    "primary": "#FFDA1F",
+    "primaryHover": "#FBBF24",
+    "secondary": "#05DF72",
+    "secondaryHover": "#22C55E",
+    "accent": "#7BF1A8",
+    "muted": "#1E293B",
+    "textPrimary": "#F8FAFC",
+    "textSecondary": "#94A3B8",
+    "border": "#1E293B",
+    "success": "#22C55E",
+    "warning": "#FBBF24",
+    "danger": "#F87171"
+  },
+  "typography": {
+    "fontFamily": "'Inter', sans-serif",
+    "headingFamily": "'Poppins', sans-serif",
+    "baseSize": "16px",
+    "lineHeight": "1.6",
+    "headingLineHeight": "1.3"
+  }
+}
