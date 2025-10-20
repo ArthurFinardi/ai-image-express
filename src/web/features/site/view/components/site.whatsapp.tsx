@@ -8,7 +8,13 @@ interface SiteWhatsappHeroProps {
  * Hero dedicado ao fluxo via WhatsApp.
  */
 export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
-  <section class="w-full bg-white py-20">
+  <section
+    class="w-full py-20"
+    style={{
+      backgroundColor: "var(--color-hero-surface)",
+      color: "var(--color-text-primary)",
+    }}
+  >
     <div class="mx-auto flex w-full max-w-6xl flex-col-reverse gap-10 px-6 lg:flex-row lg:items-center">
       <div class="flex flex-1 flex-col gap-6 text-left">
         <div class="flex items-center gap-4">
@@ -17,24 +23,40 @@ export const SiteWhatsappHero = ({ feature }: SiteWhatsappHeroProps) => (
             alt="Ícone atendimento"
             class="h-8 w-8 object-contain lg:h-10 lg:w-10"
           />
-          <span class="text-sm font-semibold uppercase tracking-widest text-[#FFDA1F]">
+          <span
+            class="text-sm font-semibold uppercase tracking-widest"
+            style={{ color: "var(--color-primary)" }}
+          >
+            Atendimento ágil
           </span>
         </div>
         <h3
-          class="max-w-xl text-[48px] leading-tight text-[#4A5565]"
-          style={{ fontFamily: "'Roboto', sans-serif", fontWeight: 800 }}
+          class="max-w-xl text-[48px] leading-tight"
+          style={{
+            fontFamily: "'Roboto', sans-serif",
+            fontWeight: 800,
+            color: "var(--color-text-primary)",
+          }}
         >
           {feature.title}
         </h3>
         <p
-          class="text-[18px] text-[#333333]"
-          style={{ fontFamily: "'Roboto', sans-serif", fontWeight: 500 }}
+          class="text-[18px]"
+          style={{
+            fontFamily: "'Roboto', sans-serif",
+            fontWeight: 500,
+            color: "var(--color-text-secondary)",
+          }}
         >
           {feature.description}
         </p>
         <ul
-          class="flex flex-col gap-2 text-[18px] text-[#333333]"
-          style={{ fontFamily: "'Roboto', sans-serif", fontWeight: 500 }}
+          class="flex flex-col gap-2 text-[18px]"
+          style={{
+            fontFamily: "'Roboto', sans-serif",
+            fontWeight: 500,
+            color: "var(--color-text-secondary)",
+          }}
         >
           <li>1. Envie suas fotos pelo WhatsApp</li>
           <li>2. Escolha o serviço desejado</li>

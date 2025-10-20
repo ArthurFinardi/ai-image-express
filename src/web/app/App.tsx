@@ -30,11 +30,16 @@ const themeCss = themes.map((theme) => {
     `  --color-${toKebabCase(key)}: ${color};`
   ).join("\n");
 
+  const heroSurface = theme.name === "light"
+    ? "#FFFFFF"
+    : theme.palette.surface ?? "#111827";
+
   return `
 [data-theme='${theme.name}'] {
 ${paletteVars}
   --font-base: ${theme.typography.fontFamily};
   --font-heading: ${theme.typography.headingFamily};
+  --color-hero-surface: ${heroSurface};
 }
 
 [data-theme='${theme.name}'] body {
