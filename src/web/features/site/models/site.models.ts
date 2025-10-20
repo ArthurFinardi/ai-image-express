@@ -12,7 +12,7 @@ export interface SiteFeature {
   id: string;
   title: string;
   description: string;
-  icon: string;
+  image: string;
 }
 
 export interface SiteCallout {

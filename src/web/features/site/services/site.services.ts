@@ -22,21 +22,21 @@ export const loadSiteViewModel = (): SiteViewModel => ({
       title: "Restauração de fotos antigas",
       description:
         "Reparos detalhados, remoção de manchas e reconstrução de cores para resgatar memórias familiares.",
-      icon: "🕰️",
+      image: "/images/restauro.png",
     },
     {
       id: "profile",
       title: "Retratos profissionais",
       description:
         "Fotos perfeitas para LinkedIn, currículos e apresentações, produzidas sem estúdio físico.",
-      icon: "📸",
+      image: "/images/profissional.png",
     },
     {
       id: "animation",
       title: "Animação de fotos",
       description:
         "Dê vida a imagens estáticas com movimentos sutis e emocionantes para compartilhar com quem você ama.",
-      icon: "✨",
+      image: "/images/animation.png",
     },
   ],
   whatsappHero: {
@@ -44,7 +44,7 @@ export const loadSiteViewModel = (): SiteViewModel => ({
     title: "Fluxo simplificado pelo WhatsApp",
     description:
       "Envio, aprovação e entrega diretamente no aplicativo. Sem logins complicados ou burocracia.",
-    icon: "💬",
+    image: "/images/whatsapp.png",
   },
   callout: {
     eyebrow: "Por que Image Express?",
