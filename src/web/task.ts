@@ -8,7 +8,7 @@ const BUILD_DIR = "./src/web/build";
 const STATIC_SOURCE_DIR = "./src/web/static";
 const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
 const HEADERS_FILE = `${BUILD_DIR}/_headers`;
-// SPA fallback desabilitado para permitir páginas estáticas distintas.
+const REDIRECTS_FILE = `${BUILD_DIR}/_redirects`;
 
 const createStaticIndex = () => {
   const preactOptions = options as typeof options & {
@@ -160,7 +160,18 @@ if (args.has("--build")) {
   const html = createStaticIndex();
   await Deno.writeTextFile(`${BUILD_DIR}/index.html`, html);
 
-  // Não criar _redirects catch-all; deixa o Pages servir cada rota estática.
+  console.log("[web] Criando _redirects com exceções e fallback SPA...");
+  const redirects = [
+    // rotas estáticas que devem ser servidas como páginas próprias
+    "/terms-of-use   /terms-of-use   200",
+    "/privacy-policy   /privacy-policy   200",
+    "/site   /site   200",
+    "/chat   /chat   200",
+    "/login   /login   200",
+    // fallback SPA para quaisquer outras rotas
+    "/*   /index.html   200",
+  ].join("\n") + "\n";
+  await Deno.writeTextFile(REDIRECTS_FILE, redirects);
 
   console.log("[web] Escrevendo regras de cache (_headers)...");
   const headers = [
