@@ -1,71 +1,96 @@
-import { PageContainer } from "../../../shared/components/components.tsx";
 import type { HomeViewModel } from "./home.model.ts";
+import Sidebar, {
+  type SidebarItem,
+} from "../../../islands/layout/Sidebar.client.tsx";
+import type { HomeSection } from "./home.model.ts";
+import { HomeDashboardPanel } from "./components/home.panel.dashboard.tsx";
+import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
+import { HomeChatPanel } from "./components/home.panel.chat.tsx";
+import { HomeSettingsPanel } from "./components/home.panel.settings.tsx";
 
-/**
- * Página SSR da Home. Recebe o ViewModel já resolvido no servidor.
- */
-export const HomePage = ({
-  projectName,
-  greeting,
-  formTitle,
-  submitLabel,
-  formLinks,
-}: HomeViewModel) => (
-  <PageContainer class="bg-base-200 text-base-content">
-    <header class="navbar bg-base-100 shadow-sm rounded-box w-full max-w-3xl">
-      <div class="flex-1">
-        <span class="text-2xl font-semibold">{projectName}</span>
-      </div>
-    </header>
+export const HomePage = (
+  { projectName, section = "dashboard" }: HomeViewModel,
+) => {
+  const items: SidebarItem[] = [
+    {
+      iconClass: "fa-solid fa-gauge-high",
+      label: "Dashboard",
+      href: "/home?section=dashboard",
+    },
+    {
+      iconClass: "fa-solid fa-receipt",
+      label: "Pedidos",
+      href: "/home?section=orders",
+    },
+    {
+      iconClass: "fa-solid fa-comments",
+      label: "Mensagens",
+      href: "/home?section=chat",
+    },
+    {
+      iconClass: "fa-solid fa-gear",
+      label: "Configurações",
+      href: "/home?section=settings",
+    },
+    {
+      iconClass: "fa-solid fa-right-from-bracket",
+      label: "Sair",
+      href: "/logout",
+    },
+  ] as const;
 
-    <section class="card w-full max-w-md bg-base-100 shadow-xl">
-      <div class="card-body gap-6">
-        <header class="space-y-1">
-          <h1 class="card-title text-2xl">{formTitle}</h1>
-          <p class="text-sm text-base-content/70">{greeting.message}</p>
-        </header>
+  return (
+    <div class="min-h-screen w-full bg-base-100 text-base-content">
+      <div class="flex">
+        {/* Sidebar (island) */}
+        <Sidebar items={items} initialCollapsed={false} />
 
-        <form class="flex flex-col gap-4">
-          <label class="form-control w-full">
-            <div class="label">
-              <span class="label-text">E-mail</span>
+        {/* Conteúdo principal */}
+        <div class="flex h-screen min-w-0 flex-1 flex-col">
+          {/* Navbar */}
+          <header class="flex h-16 items-center justify-between border-b border-base-200 bg-base-100 px-4">
+            <div class="flex items-center gap-3">
+              <img src="/images/icon.png" alt="Logo" width={28} height={28} />
+              <span class="text-lg font-semibold">{projectName}</span>
             </div>
-            <input
-              type="email"
-              name="email"
-              required
-              placeholder="seu@email.com"
-              class="input input-bordered w-full"
-            />
-          </label>
-
-          <label class="form-control w-full">
-            <div class="label">
-              <span class="label-text">Senha</span>
+            <div class="flex items-center gap-2">
+              <a
+                href="/logout"
+                class="flex h-10 w-10 items-center justify-center rounded-full text-base-content/80 transition hover:bg-base-200 hover:text-base-content"
+                aria-label="Sair"
+                title="Sair"
+              >
+                <span
+                  class="fa-solid fa-right-from-bracket"
+                  aria-hidden="true"
+                />
+              </a>
             </div>
-            <input
-              type="password"
-              name="password"
-              required
-              placeholder="••••••••"
-              class="input input-bordered w-full"
-            />
-          </label>
+          </header>
 
-          <button type="submit" class="btn btn-primary w-full">
-            {submitLabel}
-          </button>
-        </form>
-
-        <div class="flex flex-col gap-2 text-sm">
-          <a href={formLinks.createAccount} class="link link-hover">
-            Criar conta
-          </a>
-          <a href={formLinks.forgotPassword} class="link link-hover">
-            Recuperar senha
-          </a>
+          {/* Área do dashboard */}
+          <main class="flex-1 overflow-auto bg-base-100 p-6">
+            <div class="mx-auto max-w-7xl">
+              {section === "dashboard" && (
+                <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+                  <HomeDashboardPanel />
+                  <section class="rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm md:col-span-2 xl:col-span-2">
+                    <h2 class="mb-2 text-sm font-semibold text-base-content/70">
+                      Atividade recente
+                    </h2>
+                    <div class="rounded-xl border border-dashed border-base-200 p-6 text-base-content/60">
+                      Em breve você verá sua atividade recente aqui.
+                    </div>
+                  </section>
+                </div>
+              )}
+              {section === "orders" && <HomeOrdersPanel />}
+              {section === "chat" && <HomeChatPanel />}
+              {section === "settings" && <HomeSettingsPanel />}
+            </div>
+          </main>
         </div>
       </div>
-    </section>
-  </PageContainer>
-);
+    </div>
+  );
+};

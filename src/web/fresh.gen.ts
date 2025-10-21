@@ -19,6 +19,7 @@ import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
 import * as $footer_index from "./islands/footer/index.ts";
+import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
 import * as $navbar_index from "./islands/navbar/index.ts";
@@ -46,6 +47,7 @@ const manifest = {
     "./islands/auth/index.ts": $auth_index,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
     "./islands/footer/index.ts": $footer_index,
+    "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
     "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,

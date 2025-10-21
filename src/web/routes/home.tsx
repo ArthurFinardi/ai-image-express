@@ -1,6 +1,9 @@
 import type { Handlers, PageProps } from "$fresh/server.ts";
 import { loadHomeFeature } from "../features/home/index.ts";
-import type { HomeViewModel } from "../features/home/view/home.model.ts";
+import type {
+  HomeSection,
+  HomeViewModel,
+} from "../features/home/view/home.model.ts";
 import { HomePage } from "../features/home/index.ts";
 import { getUserFromRequest } from "../features/auth/data/infra/session.server.ts";
 
@@ -13,7 +16,13 @@ export const handler: Handlers<HomeViewModel> = {
       return Response.redirect(url, 307);
     }
     const { vm } = await loadHomeFeature();
-    return ctx.render(vm);
+    const url = new URL(req.url);
+    const sectionParam = url.searchParams.get("section") ?? "dashboard";
+    const allowed: HomeSection[] = ["dashboard", "orders", "chat", "settings"];
+    const section = allowed.includes(sectionParam as HomeSection)
+      ? sectionParam as HomeSection
+      : "dashboard";
+    return ctx.render({ ...vm, section });
   },
 };
 
