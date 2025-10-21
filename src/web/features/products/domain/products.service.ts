@@ -21,7 +21,7 @@ export class ProductsService {
 
   async list(filters: ProductFilters): Promise<ProductListItem[]> {
     const f = this.normalizeFilters(filters);
-    return this.repo.list(f);
+    return await this.repo.list(f);
   }
 
   getById(id: string): Promise<Product | null> {
