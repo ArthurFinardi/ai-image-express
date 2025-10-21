@@ -2,6 +2,8 @@ import { TermsDatasource } from "../features/site/terms/terms.datasource.ts";
 import { TermsService } from "../features/site/terms/terms.service.ts";
 import { ResponsiveNavbar } from "../islands/navbar/index.ts";
 import { MarketingFooter } from "../islands/footer/index.ts";
+import { LoginModal } from "../features/auth/view/components/login.modal.tsx";
+import { loadLoginViewModel } from "../features/auth/services/auth.services.ts";
 
 export default async function PrivacyPolicyRoute() {
   const service = new TermsService(new TermsDatasource());
@@ -14,6 +16,7 @@ export default async function PrivacyPolicyRoute() {
     privacyHref: "/privacy-policy",
   };
   const vm = vmOutcome.ok ? vmOutcome.value : fallback;
+  const loginModal = loadLoginViewModel();
 
   return (
     <div class="min-h-screen bg-white text-left text-[#333333]">
@@ -74,6 +77,11 @@ export default async function PrivacyPolicyRoute() {
           ))}
         </article>
       </main>
+      <LoginModal
+        form={loginModal.form}
+        termsHref={loginModal.termsHref}
+        privacyHref={loginModal.privacyHref}
+      />
       <MarketingFooter termsHref={vm.termsHref} privacyHref={vm.privacyHref} />
     </div>
   );
