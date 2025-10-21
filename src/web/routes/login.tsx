@@ -1,8 +1,9 @@
-import { LoginView } from "../features/auth/auth.ts";
+import { loadAuthFeature } from "../features/auth/index.ts";
 
 /**
  * Rota publica de login acessivel em `/login`.
  */
-export default function LoginRoute() {
-  return <LoginView />;
+export default async function LoginRoute() {
+  const { LoginPage, vm } = await loadAuthFeature();
+  return <LoginPage {...vm} />;
 }

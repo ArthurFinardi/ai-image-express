@@ -7,7 +7,6 @@ import { SiteTestimonialSection } from "./components/site.testimonial.tsx";
 import { SiteFooter } from "./components/site.footer.tsx";
 import { SiteHeroInfoSection } from "./components/site.hero.info.tsx";
 import { SiteWhatsappHero } from "./components/site.whatsapp.tsx";
-import { loadLoginViewModel } from "../../auth/services/auth.services.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 
 /**
@@ -16,7 +15,17 @@ import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 export const SiteView = () => {
   const { hero, features, callout, testimonial, communityLinks, whatsappHero } =
     useSiteState();
-  const loginModal = loadLoginViewModel();
+  const loginModal = {
+    form: {
+      title: "Entrar ou cadastrar",
+      subtitle:
+        "Voce vai poder aproveitar respostas inteligentes e, alem disso, carregar imagens, arquivos e muito mais.",
+      submitLabel: "Continuar",
+      emailPlaceholder: "Digite seu e-mail",
+    },
+    termsHref: "/terms-of-use",
+    privacyHref: "/privacy-policy",
+  } as const;
 
   return (
     <div

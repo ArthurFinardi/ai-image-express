@@ -44,7 +44,7 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
         </div>
         <nav class="flex flex-wrap items-center justify-center gap-3 text-sm font-medium">
           <a href="/docs" class="btn btn-ghost btn-sm">Docs</a>
-          <a href="/chat" class="btn btn-ghost btn-sm">Chat</a>
+          <a href="/" class="btn btn-ghost btn-sm">Chat</a>
           <button
             type="button"
             class="btn btn-ghost btn-sm"

@@ -5,6 +5,7 @@
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
 import * as $chat from "./routes/chat.tsx";
+import * as $home from "./routes/home.tsx";
 import * as $index from "./routes/index.tsx";
 import * as $login from "./routes/login.tsx";
 import * as $privacy_policy from "./routes/privacy-policy.tsx";
@@ -25,6 +26,7 @@ const manifest = {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
     "./routes/chat.tsx": $chat,
+    "./routes/home.tsx": $home,
     "./routes/index.tsx": $index,
     "./routes/login.tsx": $login,
     "./routes/privacy-policy.tsx": $privacy_policy,

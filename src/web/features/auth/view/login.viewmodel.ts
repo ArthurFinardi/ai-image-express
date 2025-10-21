@@ -1,8 +1,21 @@
-import { loadLoginViewModel } from "../services/auth.services.ts";
-import type { LoginPageViewModel } from "../models/auth.models.ts";
+import type { LoginViewModel } from "./login.model.ts";
+import { AuthService } from "../domain/auth.service.ts";
 
 /**
  * Carrega os dados usados na tela de login.
  */
-export const createLoginViewModel = (): LoginPageViewModel =>
-  loadLoginViewModel();
+export const createLoginViewModel = async (
+  service: AuthService,
+): Promise<LoginViewModel> => {
+  const [brandName, form, links] = await Promise.all([
+    service.getBrandName(),
+    service.getLoginFormConfig(),
+    service.getLinks(),
+  ]);
+  return {
+    brandName,
+    form,
+    termsHref: links.termsHref,
+    privacyHref: links.privacyHref,
+  };
+};

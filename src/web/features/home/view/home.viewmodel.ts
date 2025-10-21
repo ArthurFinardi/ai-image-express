@@ -1,19 +1,7 @@
 import { APP_TITLE } from "../../../shared/configs/configs.ts";
-import { loadHomeGreeting } from "../services/home.services.ts";
-import type { HomeGreeting } from "../models/home.models.ts";
-
-export interface HomeFormLinks {
-  createAccount: string;
-  forgotPassword: string;
-}
-
-export interface HomeViewModel {
-  projectName: string;
-  greeting: HomeGreeting;
-  formTitle: string;
-  submitLabel: string;
-  formLinks: HomeFormLinks;
-}
+import { HomeService } from "../domain/home.service.ts";
+import type { HomeGreeting } from "../domain/entities/home.entity.ts";
+import type { HomeFormLinks, HomeViewModel } from "./home.model.ts";
 
 const DEFAULT_FORM_LINKS: HomeFormLinks = {
   createAccount: "/signup",
@@ -29,10 +17,15 @@ const DEFAULT_FORM_LINKS: HomeFormLinks = {
  * alert(vm.projectName);
  * ```
  */
-export const createHomeViewModel = (): HomeViewModel => ({
-  projectName: APP_TITLE,
-  greeting: loadHomeGreeting(),
-  formTitle: "Acesse sua conta",
-  submitLabel: "Entrar",
-  formLinks: DEFAULT_FORM_LINKS,
-});
+export const createHomeViewModel = async (
+  service: HomeService,
+): Promise<HomeViewModel> => {
+  const greeting: HomeGreeting = await service.getGreeting();
+  return {
+    projectName: APP_TITLE,
+    greeting,
+    formTitle: "Acesse sua conta",
+    submitLabel: "Entrar",
+    formLinks: DEFAULT_FORM_LINKS,
+  };
+};

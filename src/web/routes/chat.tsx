@@ -1,8 +1,9 @@
-import { ChatView } from "../features/chat/chat.ts";
+import { loadChatFeature } from "../features/chat/index.ts";
 
 /**
  * Rota publica do chatbot acessivel em `/chat`.
  */
-export default function ChatRoute() {
-  return <ChatView />;
+export default async function ChatRoute() {
+  const { ChatPage, vm } = await loadChatFeature();
+  return <ChatPage {...vm} />;
 }
