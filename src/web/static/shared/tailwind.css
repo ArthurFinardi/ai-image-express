@@ -2293,6 +2293,12 @@ html {
 .ml-2 {
   margin-left: 0.5rem;
 }
+.mt-2 {
+  margin-top: 0.5rem;
+}
+.mt-4 {
+  margin-top: 1rem;
+}
 .mt-6 {
   margin-top: 1.5rem;
 }
@@ -2519,6 +2525,9 @@ html {
 .bg-base-100 {
   --tw-bg-opacity: 1;
   background-color: var(--fallback-b1, oklch(var(--b1)/var(--tw-bg-opacity)));
+}
+.bg-base-100\/80 {
+  background-color: var(--fallback-b1, oklch(var(--b1)/0.8));
 }
 .bg-base-100\/95 {
   background-color: var(--fallback-b1, oklch(var(--b1)/0.95));

@@ -6,4 +6,3 @@ export interface ChatViewModel {
   attachLabel: string;
   inputPlaceholder: string;
 }
-

@@ -1,6 +1,13 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
-import type { LoginFormConfig } from "../../features/auth/domain/entities/auth.entity.ts";
+
+// Tipagem local (client-safe)
+interface LoginFormConfig {
+  title: string;
+  subtitle: string;
+  submitLabel: string;
+  emailPlaceholder: string;
+}
 
 export interface AuthFlowModalProps {
   form: LoginFormConfig;
@@ -29,6 +36,7 @@ export default function AuthFlowModalClient({
   const [otp, setOtp] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [showOtpInput, setShowOtpInput] = useState(false);
 
   useEffect(() => {
     if (autoOpen) setIsOpen(true);
@@ -80,7 +88,7 @@ export default function AuthFlowModalClient({
 
   const closeModal = () => setIsOpen(false);
 
-  const submit = async (payload: unknown) => {
+  const submit = async (payload: Record<string, unknown>) => {
     setLoading(true);
     setError(null);
     try {
@@ -92,9 +100,9 @@ export default function AuthFlowModalClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(String(data?.error || "Falha na requisição"));
+        throw new Error(String((data as any)?.error || "Falha na requisição"));
       }
-      return data;
+      return data as Record<string, unknown>;
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha inesperada");
       return null;
@@ -107,16 +115,14 @@ export default function AuthFlowModalClient({
     e.preventDefault();
     const data = await submit({ action: "check-email", email });
     if (!data) return;
-    setStep(data.exists ? "password" : "signup");
+    setStep((data as any).exists ? "password" : "signup");
   };
 
   const onSubmitPassword = async (e: Event) => {
     e.preventDefault();
     const data = await submit({ action: "sign-in", email, password });
     if (!data) return;
-    if (data.ok) {
-      globalThis.location.href = "/home";
-    }
+    if ((data as any).ok) globalThis.location.href = "/home";
   };
 
   const onSubmitSignup = async (e: Event) => {
@@ -127,29 +133,22 @@ export default function AuthFlowModalClient({
     }
     const data = await submit({ action: "sign-up", email, password });
     if (!data) return;
-    if (data.next === "otp") {
-      setStep("otp");
-    } else if (data.ok) {
-      globalThis.location.href = "/home";
-    }
+    if ((data as any).next === "otp") setStep("otp");
+    else if ((data as any).ok) globalThis.location.href = "/home";
   };
 
   const onSubmitOtp = async (e: Event) => {
     e.preventDefault();
     const data = await submit({ action: "verify-otp", email, token: otp });
     if (!data) return;
-    if (data.ok) {
-      globalThis.location.href = "/home";
-    }
+    if ((data as any).ok) globalThis.location.href = "/home";
   };
 
   const handleDialogClick = (
     event: JSX.TargetedMouseEvent<HTMLDialogElement>,
   ) => {
     const dialog = dialogRef.current;
-    if (dialog && event.target === dialog) {
-      closeModal();
-    }
+    if (dialog && event.target === dialog) closeModal();
   };
 
   return (
@@ -280,35 +279,65 @@ export default function AuthFlowModalClient({
           )}
 
           {step === "otp" && (
-            <form class="space-y-6" onSubmit={onSubmitOtp}>
-              <label class="form-control w-full">
-                <span class="label-text text-base-content/80">
-                  Código de verificação
-                </span>
-                <input
-                  type="text"
-                  name="otp"
-                  value={otp}
-                  onInput={(e) => setOtp((e.target as HTMLInputElement).value)}
-                  placeholder="Digite o código de 6 dígitos"
-                  class="input input-bordered w-full"
-                  required
-                  pattern="\d{6}"
-                />
-              </label>
-              <button
-                type="submit"
-                class="btn btn-primary btn-block text-base font-semibold"
-                disabled={loading}
-              >
-                {loading ? "Validando..." : "Confirmar"}
-              </button>
-              <p class="text-xs text-base-content/60">
-                Dica: se o e-mail recebido contiver um link de confirmação,
-                basta clicar no link para concluir o acesso. Este campo é usado
-                quando o e‑mail trouxer um código de 6 dígitos.
-              </p>
-            </form>
+            <div class="space-y-6">
+              <div class="rounded-xl border border-base-content/10 bg-base-100/80 p-4 text-left">
+                <h3 class="mb-2 text-lg font-semibold text-base-content">
+                  Confirme seu e‑mail
+                </h3>
+                <p class="text-sm text-base-content/70">
+                  Enviamos um e‑mail de confirmação para{" "}
+                  <strong>{email}</strong>. Abra sua caixa de entrada e clique
+                  no link para concluir o acesso.
+                </p>
+                <p class="mt-2 text-xs text-base-content/60">
+                  Se o e‑mail trouxe um{" "}
+                  <strong>código de 6 dígitos</strong>, você pode digitá-lo
+                  abaixo.
+                </p>
+                {!showOtpInput
+                  ? (
+                    <div class="mt-4">
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        onClick={() => setShowOtpInput(true)}
+                      >
+                        Tenho um código de 6 dígitos
+                      </button>
+                    </div>
+                  )
+                  : null}
+              </div>
+              {showOtpInput
+                ? (
+                  <form class="space-y-4" onSubmit={onSubmitOtp}>
+                    <label class="form-control w-full">
+                      <span class="label-text text-base-content/80">
+                        Código de verificação
+                      </span>
+                      <input
+                        type="text"
+                        name="otp"
+                        value={otp}
+                        onInput={(e) =>
+                          setOtp((e.target as HTMLInputElement).value)}
+                        placeholder="Digite o código de 6 dígitos"
+                        class="input input-bordered w-full"
+                        required
+                        pattern="\\d{6}"
+                      />
+                    </label>
+                    <button
+                      type="submit"
+                      class="btn btn-primary btn-block text-base font-semibold"
+                      disabled={loading}
+                    >
+                      {loading ? "Validando..." : "Confirmar"}
+                    </button>
+                  </form>
+                )
+                : null}
+            </div>
           )}
 
           <p class="mt-6 text-xs text-base-content/60">

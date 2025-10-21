@@ -109,6 +109,32 @@ const themeToggleScript = `(() => {
   });
 })();`;
 
+const authHashScript = `(() => {
+  try {
+    const hash = globalThis.location.hash && globalThis.location.hash.startsWith('#')
+      ? globalThis.location.hash.slice(1)
+      : '';
+    if (!hash) return;
+    const params = new URLSearchParams(hash);
+    const access_token = params.get('access_token');
+    const refresh_token = params.get('refresh_token');
+    const expires_at = params.get('expires_at');
+    if (!access_token || !refresh_token) return;
+    fetch('/login', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ action: 'set-session', access_token, refresh_token, expires_at }),
+    }).then((res) => {
+      if (!res.ok) return;
+      // limpa o fragmento da URL e vai para /home
+      const clean = globalThis.location.pathname + globalThis.location.search;
+      globalThis.history.replaceState(null, '', clean);
+      globalThis.location.replace('/home');
+    }).catch(() => {});
+  } catch (_) {}
+})();`;
+
 interface AppProps {
   children?: ComponentChildren;
 }
@@ -153,6 +179,11 @@ export const App = ({ children }: AppProps) => (
       <script
         dangerouslySetInnerHTML={{
           __html: themeToggleScript,
+        }}
+      />
+      <script
+        dangerouslySetInnerHTML={{
+          __html: authHashScript,
         }}
       />
     </head>

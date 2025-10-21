@@ -3,6 +3,7 @@ import type { Handlers } from "$fresh/server.ts";
 import { createAuthRepository } from "../features/auth/data/auth.repository.ts";
 import { AuthService } from "../features/auth/domain/auth.service.ts";
 import { makeSessionCookies } from "../features/auth/data/infra/session.server.ts";
+import { getAnonAuthClient } from "../features/auth/data/infra/supabase.auth.client.ts";
 
 /**
  * Rota publica de login acessivel em `/login`.
@@ -62,6 +63,39 @@ export const handler: Handlers = {
         const session = await service.verifyOtp(email, token);
         const headers = new Headers({ "content-type": "application/json" });
         for (const c of makeSessionCookies(session)) {
+          headers.append("set-cookie", c);
+        }
+        return new Response(JSON.stringify({ ok: true }), { headers });
+      }
+
+      if (action === "set-session") {
+        const access = String(body?.access_token ?? "");
+        const refresh = String(body?.refresh_token ?? "");
+        const expires_at = body?.expires_at != null
+          ? Number(body.expires_at)
+          : undefined;
+        if (!access || !refresh) {
+          return new Response(JSON.stringify({ error: "Tokens ausentes" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        const client = getAnonAuthClient();
+        const { data, error } = await client.auth.getUser(access);
+        if (error || !data.user) {
+          return new Response(JSON.stringify({ error: "Token inválido" }), {
+            status: 400,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        const headers = new Headers({ "content-type": "application/json" });
+        for (
+          const c of makeSessionCookies({
+            access_token: access,
+            refresh_token: refresh,
+            expires_at,
+          })
+        ) {
           headers.append("set-cookie", c);
         }
         return new Response(JSON.stringify({ ok: true }), { headers });

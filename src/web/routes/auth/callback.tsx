@@ -20,12 +20,49 @@ export const handler: Handlers = {
     }
 
     if (!code) {
-      const headers = new Headers({
-        "content-type": "text/plain; charset=utf-8",
-      });
-      return new Response("Código de autenticação ausente.", {
-        status: 400,
-        headers,
+      // Fallback para links que trazem tokens no fragmento (#access_token=...)
+      const html = `<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Conectando...</title>
+  </head>
+  <body>
+    <script>
+      (async () => {
+        try {
+          const hash = globalThis.location.hash && globalThis.location.hash.startsWith('#')
+            ? globalThis.location.hash.slice(1)
+            : '';
+          const params = new URLSearchParams(hash);
+          const access_token = params.get('access_token');
+          const refresh_token = params.get('refresh_token');
+          const expires_at = params.get('expires_at');
+          if (!access_token || !refresh_token) {
+            globalThis.location.replace('/login');
+            return;
+          }
+          const res = await fetch('/login', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ action: 'set-session', access_token, refresh_token, expires_at }),
+          });
+          if (!res.ok) {
+            globalThis.location.replace('/login');
+            return;
+          }
+          globalThis.location.replace('/home');
+        } catch (_) {
+          globalThis.location.replace('/login');
+        }
+      })();
+    </script>
+  </body>
+</html>`;
+      return new Response(html, {
+        headers: { "content-type": "text/html; charset=utf-8" },
       });
     }
 
