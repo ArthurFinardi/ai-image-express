@@ -4,6 +4,8 @@ import { App } from "./app/App.tsx";
 import { SiteView } from "./features/site/site.ts";
 import TermsOfUseRoute from "./routes/terms-of-use.tsx";
 import PrivacyPolicyRoute from "./routes/privacy-policy.tsx";
+import ChatRoute from "./routes/chat.tsx";
+import LoginRoute from "./routes/login.tsx";
 
 const args = new Set(Deno.args);
 
@@ -29,7 +31,9 @@ const createStaticIndex = () => {
   }
 };
 
-const createStaticPage = async (routeComponent: () => Promise<JSX.Element>) => {
+const createStaticPage = async (
+  routeComponent: () => JSX.Element | Promise<JSX.Element>,
+) => {
   const preactOptions = options as typeof options & {
     __b?: (vnode: unknown) => void;
   };
@@ -190,6 +194,15 @@ if (args.has("--build")) {
     privacyHtml,
   );
 
+  console.log("[web] Gerando páginas estáticas de chat e login...");
+  await ensureDir(`${BUILD_DIR}/chat`);
+  const chatHtml = await createStaticPage(ChatRoute);
+  await Deno.writeTextFile(`${BUILD_DIR}/chat/index.html`, chatHtml);
+
+  await ensureDir(`${BUILD_DIR}/login`);
+  const loginHtml = await createStaticPage(LoginRoute);
+  await Deno.writeTextFile(`${BUILD_DIR}/login/index.html`, loginHtml);
+
   console.log("[web] Criando _redirects com exceções e fallback SPA...");
   const redirects = [
     // rotas estáticas que devem ser servidas como páginas próprias
@@ -208,6 +221,8 @@ if (args.has("--build")) {
     "/index.html\n  Cache-Control: no-cache, no-store, must-revalidate\n",
     "/terms-of-use\n  Cache-Control: no-cache, no-store, must-revalidate\n",
     "/privacy-policy\n  Cache-Control: no-cache, no-store, must-revalidate\n",
+    "/chat\n  Cache-Control: no-cache, no-store, must-revalidate\n",
+    "/login\n  Cache-Control: no-cache, no-store, must-revalidate\n",
     "/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
     "/shared/*\n  Cache-Control: public, max-age=31536000, immutable\n",
     "/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n",
