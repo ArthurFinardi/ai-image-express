@@ -7,7 +7,7 @@ on:
       - "src/web/**"
       - "deno.json"
       - "tailwind.config.ts"
-      - "./deploy-deno.yml"
+      - ".github/workflows/deploy-deno.yml"
   workflow_dispatch:
 
 concurrency:
@@ -19,6 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
 
     steps:
       - name: Checkout
@@ -45,5 +46,3 @@ jobs:
         with:
           project: ${{ secrets.DENO_DEPLOY_PROJECT }}
           entrypoint: src/web/main.ts
-          prod: true
-          token: ${{ secrets.DENO_DEPLOY_TOKEN }}
