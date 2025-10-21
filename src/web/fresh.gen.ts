@@ -4,13 +4,17 @@
 
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
+import * as $auth_callback from "./routes/auth/callback.tsx";
 import * as $chat from "./routes/chat.tsx";
 import * as $home from "./routes/home.tsx";
 import * as $index from "./routes/index.tsx";
 import * as $login from "./routes/login.tsx";
+import * as $logout from "./routes/logout.tsx";
 import * as $privacy_policy from "./routes/privacy-policy.tsx";
+import * as $session from "./routes/session.ts";
 import * as $site from "./routes/site.tsx";
 import * as $terms_of_use from "./routes/terms-of-use.tsx";
+import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
@@ -25,15 +29,19 @@ const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
+    "./routes/auth/callback.tsx": $auth_callback,
     "./routes/chat.tsx": $chat,
     "./routes/home.tsx": $home,
     "./routes/index.tsx": $index,
     "./routes/login.tsx": $login,
+    "./routes/logout.tsx": $logout,
     "./routes/privacy-policy.tsx": $privacy_policy,
+    "./routes/session.ts": $session,
     "./routes/site.tsx": $site,
     "./routes/terms-of-use.tsx": $terms_of_use,
   },
   islands: {
+    "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,

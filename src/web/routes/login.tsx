@@ -1,4 +1,8 @@
 import { loadAuthFeature } from "../features/auth/index.ts";
+import type { Handlers } from "$fresh/server.ts";
+import { createAuthRepository } from "../features/auth/data/auth.repository.ts";
+import { AuthService } from "../features/auth/domain/auth.service.ts";
+import { makeSessionCookies } from "../features/auth/data/infra/session.server.ts";
 
 /**
  * Rota publica de login acessivel em `/login`.
@@ -7,3 +11,72 @@ export default async function LoginRoute() {
   const { LoginPage, vm } = await loadAuthFeature();
   return <LoginPage {...vm} />;
 }
+
+export const handler: Handlers = {
+  async POST(req) {
+    try {
+      const body = await req.json().catch(() => ({}));
+      const action = String(body?.action ?? "");
+      const repo = createAuthRepository();
+      const service = new AuthService(repo);
+
+      if (action === "check-email") {
+        const email = String(body?.email ?? "");
+        const exists = await service.checkEmailExists(email);
+        return new Response(JSON.stringify({ exists }), {
+          headers: { "content-type": "application/json" },
+        });
+      }
+
+      if (action === "sign-in") {
+        const email = String(body?.email ?? "");
+        const password = String(body?.password ?? "");
+        const session = await service.signIn({ email, password });
+        const headers = new Headers({ "content-type": "application/json" });
+        for (const c of makeSessionCookies(session)) {
+          headers.append("set-cookie", c);
+        }
+        return new Response(JSON.stringify({ ok: true }), { headers });
+      }
+
+      if (action === "sign-up") {
+        const email = String(body?.email ?? "");
+        const password = String(body?.password ?? "");
+        const result = await service.signUp({ email, password });
+        if ("next" in result) {
+          return new Response(JSON.stringify({ next: result.next }), {
+            headers: { "content-type": "application/json" },
+          });
+        }
+        // Caso signUp retorne sessão (confirm email desativado), já seta cookies.
+        const headers = new Headers({ "content-type": "application/json" });
+        for (const c of makeSessionCookies(result)) {
+          headers.append("set-cookie", c);
+        }
+        return new Response(JSON.stringify({ ok: true }), { headers });
+      }
+
+      if (action === "verify-otp") {
+        const email = String(body?.email ?? "");
+        const token = String(body?.token ?? "");
+        const session = await service.verifyOtp(email, token);
+        const headers = new Headers({ "content-type": "application/json" });
+        for (const c of makeSessionCookies(session)) {
+          headers.append("set-cookie", c);
+        }
+        return new Response(JSON.stringify({ ok: true }), { headers });
+      }
+
+      return new Response(JSON.stringify({ error: "Ação inválida" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Erro desconhecido";
+      return new Response(JSON.stringify({ error: message }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }
+  },
+};

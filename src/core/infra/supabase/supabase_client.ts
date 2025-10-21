@@ -37,7 +37,7 @@ export const loadSupabaseConfigFromEnv = (): SupabaseConfig => {
 
   if (!url) {
     throw new Error(
-      `Variavel ${SUPABASE_URL_KEY} nao encontrada. Configure o arquivo .env.local.`,
+      `Variavel ${SUPABASE_URL_KEY} nao encontrada. Configure via env (ex.: .env ou variáveis do Deploy).`,
     );
   }
 

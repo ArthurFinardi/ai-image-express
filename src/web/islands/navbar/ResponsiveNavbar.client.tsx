@@ -1,5 +1,6 @@
 import { useState } from "preact/hooks";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
+import { useAuth } from "../../shared/auth/useAuth.client.ts";
 
 const openLoginModal = () => {
   globalThis.dispatchEvent(new CustomEvent("login-modal:open"));
@@ -142,6 +143,7 @@ const ResponsiveNavbarClient = ({
   secondaryActions,
 }: ResponsiveNavbarProps) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const { status } = useAuth();
 
   const toggleMenu = () => setIsMenuOpen((open) => !open);
   const closeMenu = () => setIsMenuOpen(false);
@@ -244,6 +246,19 @@ const ResponsiveNavbarClient = ({
               {renderDesktopAction(action)}
             </div>
           ))}
+          {status === "authenticated" && (
+            <a
+              href="/logout"
+              class="flex h-12 w-12 items-center justify-center rounded-full text-base-content transition hover:bg-base-content/80 hover:text-base-100"
+              aria-label="Sair"
+              title="Sair"
+            >
+              <span
+                class="fa-solid fa-right-from-bracket text-2xl"
+                aria-hidden="true"
+              />
+            </a>
+          )}
         </div>
       </div>
 
@@ -252,6 +267,21 @@ const ResponsiveNavbarClient = ({
           <nav class="flex flex-col gap-3 rounded-2xl border border-base-content/10 bg-base-100/95 p-4 shadow-lg">
             {secondaryActions.map((action) =>
               renderMobileAction(action, closeMenu)
+            )}
+            {status === "authenticated" && (
+              <a
+                href="/logout"
+                class="flex items-center gap-3 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
+                aria-label="Sair"
+                title="Sair"
+                onClick={() => closeMenu()}
+              >
+                <span
+                  class="fa-solid fa-right-from-bracket text-lg"
+                  aria-hidden="true"
+                />
+                <span>Sair</span>
+              </a>
             )}
           </nav>
         </div>
