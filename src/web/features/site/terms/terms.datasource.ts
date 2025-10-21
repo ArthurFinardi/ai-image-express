@@ -1,8 +1,8 @@
-import {
-  jsonHelper,
-  type Result,
-  result,
-} from "../../../../core/helpers/index.ts";
+import { type Result, result } from "../../../../core/helpers/index.ts";
+import termsDoc from "../../../static/terms/terms.json" with { type: "json" };
+import privacyDoc from "../../../static/terms/police.json" with {
+  type: "json",
+};
 
 export interface TermsSection {
   heading: string;
@@ -19,30 +19,27 @@ export interface ITermsDatasource {
   readPrivacyPolicy(): Promise<Result<TermsDocument, Error>>;
 }
 
-const TERMS_PATH = "src/web/static/terms/terms.json";
-const PRIVACY_PATH = "src/web/static/terms/police.json";
-
 export class TermsDatasource implements ITermsDatasource {
-  async #readFile(path: string): Promise<Result<TermsDocument, Error>> {
+  async readTermsOfUse(): Promise<Result<TermsDocument, Error>> {
     try {
-      const content = await Deno.readTextFile(path);
-      const parsed = result.from(jsonHelper.fromJson<TermsDocument>(content));
-      if (parsed.isError()) return result.Error(parsed.ErrorValue()).unwrap();
-      return result.Success(parsed.SuccessValue()).unwrap();
-    } catch (error) {
-      return result
-        .Error<TermsDocument, Error>(
-          error instanceof Error ? error : new Error(String(error)),
-        )
+      return result.Success<TermsDocument, Error>(termsDoc as TermsDocument)
         .unwrap();
+    } catch (error) {
+      return result.Error<TermsDocument, Error>(
+        error instanceof Error ? error : new Error(String(error)),
+      ).unwrap();
     }
   }
 
-  async readTermsOfUse(): Promise<Result<TermsDocument, Error>> {
-    return await this.#readFile(TERMS_PATH);
-  }
-
   async readPrivacyPolicy(): Promise<Result<TermsDocument, Error>> {
-    return await this.#readFile(PRIVACY_PATH);
+    try {
+      return result
+        .Success<TermsDocument, Error>(privacyDoc as TermsDocument)
+        .unwrap();
+    } catch (error) {
+      return result.Error<TermsDocument, Error>(
+        error instanceof Error ? error : new Error(String(error)),
+      ).unwrap();
+    }
   }
 }

@@ -1,10 +1,10 @@
-import type { ComponentChildren } from "../../deps.ts";
-import { APP_TITLE, DEFAULT_THEME } from "../shared/configs/configs.ts";
-import { BASE_BODY_CLASS } from "../shared/styles/styles.ts";
-import lightTokens from "../static/tokens/light.json" with {
+import type { ComponentChildren } from "../deps.ts";
+import { APP_TITLE, DEFAULT_THEME } from "./shared/configs/configs.ts";
+import { BASE_BODY_CLASS } from "./shared/styles/styles.ts";
+import lightTokens from "./static/tokens/light.json" with {
   type: "json",
 };
-import darkTokens from "../static/tokens/dark.json" with {
+import darkTokens from "./static/tokens/dark.json" with {
   type: "json",
 };
 
@@ -132,8 +132,9 @@ export const App = ({ children }: AppProps) => (
       <title>{APP_TITLE}</title>
       {(() => {
         const ver = (typeof Deno !== "undefined" &&
-          (Deno.env.get("GITHUB_SHA") ??
-            Deno.env.get("CF_PAGES_COMMIT_SHA"))) ||
+          (Deno.env.get("DENO_DEPLOYMENT_ID") ??
+            Deno.env.get("CF_PAGES_COMMIT_SHA") ??
+            Deno.env.get("GITHUB_SHA"))) ||
           Date.now().toString();
         const href = `/shared/tailwind.css?v=${ver}`;
         return <link rel="stylesheet" href={href} />;

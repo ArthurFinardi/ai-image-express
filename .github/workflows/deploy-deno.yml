@@ -1,0 +1,48 @@
+name: Deploy Web to Deno Deploy
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "src/web/**"
+      - "deno.json"
+      - ".github/workflows/deploy-deno.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deno-deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v1
+        with:
+          deno-version: 2.x
+
+      - name: Cache Deno deps
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/deno
+          key: ${{ runner.os }}-deno-${{ hashFiles('deno.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-deno-
+
+      - name: Build Tailwind + Fresh bundles
+        run: deno task web:deploy:build
+
+      - name: Deploy to Deno Deploy
+        uses: denoland/deployctl@v1
+        with:
+          project: ${{ secrets.DENO_DEPLOY_PROJECT }}
+          entrypoint: src/web/main.ts
+          prod: true
+          token: ${{ secrets.DENO_DEPLOY_TOKEN }}
