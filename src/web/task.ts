@@ -8,6 +8,7 @@ const BUILD_DIR = "./src/web/build";
 const STATIC_SOURCE_DIR = "./src/web/static";
 const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
 const HEADERS_FILE = `${BUILD_DIR}/_headers`;
+const REDIRECTS_FILE = `${BUILD_DIR}/_redirects`;
 // (sem geração manual de HTML: o Fresh build emite as páginas e islands)
 
 const replicateStaticAssetsToRoot = async () => {
@@ -144,7 +145,9 @@ if (args.has("--build")) {
 
   // As páginas /chat e /login serão emitidas pelo Fresh build em `${BUILD_DIR}`
 
-  // Não gerar _redirects catch-all aqui; deixe o Pages servir os arquivos estáticos gerados.
+  // Adicionar fallback SPA para URLs que não existirem como arquivo estático
+  // (não interfere nas rotas que existem fisicamente em `${BUILD_DIR}`).
+  await Deno.writeTextFile(REDIRECTS_FILE, "/*   /index.html   200\n");
 
   console.log("[web] Escrevendo regras de cache (_headers)...");
   const headers = [
