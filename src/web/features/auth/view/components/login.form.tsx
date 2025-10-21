@@ -1,4 +1,4 @@
-import type { LoginFormConfig } from "../../models/auth.models.ts";
+import type { LoginFormConfig } from "../../domain/entities/auth.entity.ts";
 
 const gradientStyle = {
   backgroundImage:

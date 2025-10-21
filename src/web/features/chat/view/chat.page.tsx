@@ -1,5 +1,6 @@
-import { ResponsiveNavbar } from "../../../islands/navbar/index.ts";
-import { MarketingFooter } from "../../../islands/footer/index.ts";
+import { ResponsiveNavbar } from "../../../islands/navbar/ResponsiveNavbar.tsx";
+import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
+import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
 import { ChatPanel } from "./components/chat.panel.tsx";
@@ -23,11 +24,27 @@ export const ChatPage = ({
     termsHref,
     privacyHref,
   } as const;
-  const primaryAction = { label: "Entrar", href: "/login", variant: "link", mode: "modal" } as const;
-  const secondaryActions = [
-    { label: "Cadastrar-se gratuitamente", href: "/signup", variant: "outline", mode: "modal" },
-    { label: "Conhecer o site", href: "/site", variant: "icon", iconClass: "fa-solid fa-circle-question", ariaLabel: "Conhecer o site" },
-  ] as const;
+  const primaryAction: NavbarAction = {
+    label: "Entrar",
+    href: "/login",
+    variant: "link",
+    mode: "modal",
+  };
+  const secondaryActions: NavbarAction[] = [
+    {
+      label: "Cadastrar-se gratuitamente",
+      href: "/signup",
+      variant: "outline",
+      mode: "modal",
+    },
+    {
+      label: "Conhecer o site",
+      href: "/site",
+      variant: "icon",
+      iconClass: "fa-solid fa-circle-question",
+      ariaLabel: "Conhecer o site",
+    },
+  ];
 
   return (
     <div
@@ -43,7 +60,7 @@ export const ChatPage = ({
         brandLogoSrc="/images/icon.png"
         brandLogoAlt="IExpress AI"
         primaryAction={primaryAction}
-        secondaryActions={secondaryActions as any}
+        secondaryActions={secondaryActions}
       />
       <main class="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center">
         <h1

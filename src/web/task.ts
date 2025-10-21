@@ -7,8 +7,7 @@ const args = new Set(Deno.args);
 const BUILD_DIR = "./src/web/build";
 const STATIC_SOURCE_DIR = "./src/web/static";
 const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
-const HEADERS_FILE = `${BUILD_DIR}/_headers`;
-const REDIRECTS_FILE = `${BUILD_DIR}/_redirects`;
+// (sem _headers/_redirects: deploy via Deno Deploy)
 // (sem geração manual de HTML: o Fresh build emite as páginas e islands)
 
 const replicateStaticAssetsToRoot = async () => {
@@ -65,7 +64,7 @@ const tailwindBaseArgs = [
 const freshDevArgs = [
   "run",
   "-A",
-  "--watch=src/web/routes/,src/web/features/,src/web/shared/,src/web/app/",
+  "--watch=src/web/routes/,src/web/features/,src/web/shared/",
   "src/web/dev.ts",
 ];
 
@@ -145,22 +144,7 @@ if (args.has("--build")) {
 
   // As páginas /chat e /login serão emitidas pelo Fresh build em `${BUILD_DIR}`
 
-  // Adicionar fallback SPA para URLs que não existirem como arquivo estático
-  // (não interfere nas rotas que existem fisicamente em `${BUILD_DIR}`).
-  await Deno.writeTextFile(REDIRECTS_FILE, "/*   /index.html   200\n");
-
-  console.log("[web] Escrevendo regras de cache (_headers)...");
-  const headers = [
-    "/index.html\n  Cache-Control: no-cache, no-store, must-revalidate\n",
-    "/terms-of-use\n  Cache-Control: no-cache, no-store, must-revalidate\n",
-    "/privacy-policy\n  Cache-Control: no-cache, no-store, must-revalidate\n",
-    "/chat\n  Cache-Control: no-cache, no-store, must-revalidate\n",
-    "/login\n  Cache-Control: no-cache, no-store, must-revalidate\n",
-    "/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
-    "/shared/*\n  Cache-Control: public, max-age=31536000, immutable\n",
-    "/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n",
-  ].join("\n");
-  await Deno.writeTextFile(HEADERS_FILE, headers);
+  // Sem _redirects/_headers: SSR no Deno Deploy resolve rotas e headers.
 
   console.log("[web] Build finalizado com sucesso.");
   Deno.exit(0);

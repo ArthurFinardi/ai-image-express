@@ -1,5 +1,5 @@
-import { ResponsiveNavbar } from "../../../islands/navbar/index.ts";
-import { MarketingFooter } from "../../../islands/footer/index.ts";
+import { ResponsiveNavbar } from "../../../islands/navbar/ResponsiveNavbar.tsx";
+import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { TermsViewModel } from "./terms.model.ts";
 

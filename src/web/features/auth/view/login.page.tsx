@@ -1,14 +1,33 @@
-import { MarketingFooter } from "../../../islands/footer/index.ts";
+import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
 import { LoginModal } from "./components/login.modal.tsx";
-import { ResponsiveNavbar } from "../../../islands/navbar/index.ts";
+import { ResponsiveNavbar } from "../../../islands/navbar/ResponsiveNavbar.tsx";
+import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import type { LoginViewModel } from "./login.model.ts";
 
-export const LoginPage = ({ brandName, form, termsHref, privacyHref }: LoginViewModel) => {
-  const primaryAction = { label: "Entrar", href: "/login", variant: "link", mode: "modal" } as const;
-  const secondaryActions = [
-    { label: "Cadastrar-se gratuitamente", href: "/signup", variant: "outline", mode: "modal" },
-    { label: "Conhecer o site", href: "/site", variant: "icon", iconClass: "fa-solid fa-circle-question", ariaLabel: "Conhecer o site" },
-  ] as const;
+export const LoginPage = (
+  { brandName, form, termsHref, privacyHref }: LoginViewModel,
+) => {
+  const primaryAction: NavbarAction = {
+    label: "Entrar",
+    href: "/login",
+    variant: "link",
+    mode: "modal",
+  };
+  const secondaryActions: NavbarAction[] = [
+    {
+      label: "Cadastrar-se gratuitamente",
+      href: "/signup",
+      variant: "outline",
+      mode: "modal",
+    },
+    {
+      label: "Conhecer o site",
+      href: "/site",
+      variant: "icon",
+      iconClass: "fa-solid fa-circle-question",
+      ariaLabel: "Conhecer o site",
+    },
+  ];
 
   return (
     <div
@@ -24,7 +43,7 @@ export const LoginPage = ({ brandName, form, termsHref, privacyHref }: LoginView
         brandLogoSrc="/images/icon.png"
         brandLogoAlt="IExpress AI"
         primaryAction={primaryAction}
-        secondaryActions={secondaryActions as any}
+        secondaryActions={secondaryActions}
       />
       <main class="flex flex-1 items-center justify-center px-6 text-center">
         <div class="max-w-xl space-y-6">
@@ -51,9 +70,13 @@ export const LoginPage = ({ brandName, form, termsHref, privacyHref }: LoginView
           </button>
         </div>
       </main>
-      <LoginModal form={form} termsHref={termsHref} privacyHref={privacyHref} autoOpen />
+      <LoginModal
+        form={form}
+        termsHref={termsHref}
+        privacyHref={privacyHref}
+        autoOpen
+      />
       <MarketingFooter termsHref={termsHref} privacyHref={privacyHref} />
     </div>
   );
 };
-
