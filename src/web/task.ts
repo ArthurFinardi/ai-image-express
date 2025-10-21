@@ -8,6 +8,7 @@ const BUILD_DIR = "./src/web/build";
 const STATIC_SOURCE_DIR = "./src/web/static";
 const STATIC_TARGET_DIR = `${BUILD_DIR}/static`;
 const REDIRECTS_FILE = `${BUILD_DIR}/_redirects`;
+const HEADERS_FILE = `${BUILD_DIR}/_headers`;
 const ROUTE_FALLBACK_CONTENT = "/*   /index.html   200\n";
 
 const createStaticIndex = () => {
@@ -162,6 +163,15 @@ if (args.has("--build")) {
 
   console.log("[web] Criando fallback de rotas (_redirects)...");
   await Deno.writeTextFile(REDIRECTS_FILE, ROUTE_FALLBACK_CONTENT);
+
+  console.log("[web] Escrevendo regras de cache (_headers)...");
+  const headers = [
+    "/index.html\n  Cache-Control: no-cache, no-store, must-revalidate\n",
+    "/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+    "/shared/*\n  Cache-Control: public, max-age=31536000, immutable\n",
+    "/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n",
+  ].join("\n");
+  await Deno.writeTextFile(HEADERS_FILE, headers);
 
   console.log("[web] Build finalizado com sucesso.");
   Deno.exit(0);

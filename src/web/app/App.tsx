@@ -130,7 +130,14 @@ export const App = ({ children }: AppProps) => (
       <meta charSet="utf-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{APP_TITLE}</title>
-      <link rel="stylesheet" href="/shared/tailwind.css" />
+      {(() => {
+        const ver = (typeof Deno !== "undefined" &&
+          (Deno.env.get("GITHUB_SHA") ??
+            Deno.env.get("CF_PAGES_COMMIT_SHA"))) ||
+          Date.now().toString();
+        const href = `/shared/tailwind.css?v=${ver}`;
+        return <link rel="stylesheet" href={href} />;
+      })()}
       <link
         rel="stylesheet"
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css"
