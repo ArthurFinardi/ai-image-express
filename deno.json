@@ -56,5 +56,9 @@
   },
   "exclude": [
     "**/_fresh/*"
-  ]
+  ],
+  "deploy": {
+    "org": "dippingcode",
+    "app": "image-express-ai"
+  }
 }

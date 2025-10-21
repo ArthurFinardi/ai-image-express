@@ -6,7 +6,7 @@ on:
     paths:
       - "src/web/**"
       - "deno.json"
-      - ".github/workflows/deploy-deno.yml"
+      - "tailwind.config.ts"
   workflow_dispatch:
 
 concurrency:
