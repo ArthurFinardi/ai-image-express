@@ -15,11 +15,25 @@ export const SiteFooter = ({ links }: SiteFooterProps) => (
         Image Express. Todos os direitos reservados.
       </p>
       <nav class="flex flex-wrap gap-4 text-sm">
-        {links.map((link) => (
-          <a key={link.href} href={link.href} class="link link-hover">
-            {link.label}
-          </a>
-        ))}
+        {links.map((link) => {
+          const label = link.label.toLowerCase();
+          if (label === "termos e privacidade") {
+            return (
+              <span key={link.href} class="inline-flex items-center gap-1">
+                <a href="/terms-of-use" class="link link-hover">Termos</a>
+                <span>e</span>
+                <a href="/privacy-policy" class="link link-hover">
+                  privacidade
+                </a>
+              </span>
+            );
+          }
+          return (
+            <a key={link.href} href={link.href} class="link link-hover">
+              {link.label}
+            </a>
+          );
+        })}
       </nav>
     </div>
   </footer>

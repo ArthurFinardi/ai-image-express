@@ -6,8 +6,8 @@ import type { ChatPageViewModel } from "../models/chat.models.ts";
 export const loadChatViewModel = (): ChatPageViewModel => ({
   brandName: "IExpress AI",
   heroQuestion: "Como posso ajudar?",
-  termsHref: "#terms",
-  privacyHref: "#privacy",
+  termsHref: "/terms-of-use",
+  privacyHref: "/privacy-policy",
   attachLabel: "Anexar",
   inputPlaceholder: "Pergunte qualquer coisa",
 });

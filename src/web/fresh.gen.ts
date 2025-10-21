@@ -7,7 +7,9 @@ import * as $_middleware from "./routes/_middleware.ts";
 import * as $chat from "./routes/chat.tsx";
 import * as $index from "./routes/index.tsx";
 import * as $login from "./routes/login.tsx";
+import * as $privacy_policy from "./routes/privacy-policy.tsx";
 import * as $site from "./routes/site.tsx";
+import * as $terms_of_use from "./routes/terms-of-use.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
@@ -25,7 +27,9 @@ const manifest = {
     "./routes/chat.tsx": $chat,
     "./routes/index.tsx": $index,
     "./routes/login.tsx": $login,
+    "./routes/privacy-policy.tsx": $privacy_policy,
     "./routes/site.tsx": $site,
+    "./routes/terms-of-use.tsx": $terms_of_use,
   },
   islands: {
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
