@@ -1,6 +1,9 @@
 import { copy, ensureDir, h, options, renderToString } from "../deps.ts";
+import type { ComponentChildren, JSX } from "../deps.ts";
 import { App } from "./app/App.tsx";
 import { SiteView } from "./features/site/site.ts";
+import TermsOfUseRoute from "./routes/terms-of-use.tsx";
+import PrivacyPolicyRoute from "./routes/privacy-policy.tsx";
 
 const args = new Set(Deno.args);
 
@@ -20,6 +23,21 @@ const createStaticIndex = () => {
     const markup = renderToString(
       h(App, null, h(SiteView, null)),
     );
+    return `<!DOCTYPE html>${markup}`;
+  } finally {
+    preactOptions.__b = previousBeforeDiff;
+  }
+};
+
+const createStaticPage = async (routeComponent: () => Promise<JSX.Element>) => {
+  const preactOptions = options as typeof options & {
+    __b?: (vnode: unknown) => void;
+  };
+  const previousBeforeDiff = preactOptions.__b;
+  preactOptions.__b = undefined;
+  try {
+    const vnode: JSX.Element = await routeComponent();
+    const markup = renderToString(h(App, null, vnode as ComponentChildren));
     return `<!DOCTYPE html>${markup}`;
   } finally {
     preactOptions.__b = previousBeforeDiff;
@@ -160,6 +178,18 @@ if (args.has("--build")) {
   const html = createStaticIndex();
   await Deno.writeTextFile(`${BUILD_DIR}/index.html`, html);
 
+  console.log("[web] Gerando páginas estáticas de termos e privacidade...");
+  await ensureDir(`${BUILD_DIR}/terms-of-use`);
+  const termsHtml = await createStaticPage(TermsOfUseRoute);
+  await Deno.writeTextFile(`${BUILD_DIR}/terms-of-use/index.html`, termsHtml);
+
+  await ensureDir(`${BUILD_DIR}/privacy-policy`);
+  const privacyHtml = await createStaticPage(PrivacyPolicyRoute);
+  await Deno.writeTextFile(
+    `${BUILD_DIR}/privacy-policy/index.html`,
+    privacyHtml,
+  );
+
   console.log("[web] Criando _redirects com exceções e fallback SPA...");
   const redirects = [
     // rotas estáticas que devem ser servidas como páginas próprias
@@ -176,6 +206,8 @@ if (args.has("--build")) {
   console.log("[web] Escrevendo regras de cache (_headers)...");
   const headers = [
     "/index.html\n  Cache-Control: no-cache, no-store, must-revalidate\n",
+    "/terms-of-use\n  Cache-Control: no-cache, no-store, must-revalidate\n",
+    "/privacy-policy\n  Cache-Control: no-cache, no-store, must-revalidate\n",
     "/static/*\n  Cache-Control: public, max-age=31536000, immutable\n",
     "/shared/*\n  Cache-Control: public, max-age=31536000, immutable\n",
     "/*\n  X-Frame-Options: DENY\n  X-Content-Type-Options: nosniff\n",
