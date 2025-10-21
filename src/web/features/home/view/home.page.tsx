@@ -7,15 +7,21 @@ import { HomeDashboardPanel } from "./components/home.panel.dashboard.tsx";
 import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
 import { HomeChatPanel } from "./components/home.panel.chat.tsx";
 import { HomeSettingsPanel } from "./components/home.panel.settings.tsx";
+import { ProductsPanel } from "../../products/view/components/products.panel.tsx";
 
 export const HomePage = (
-  { projectName, section = "dashboard" }: HomeViewModel,
+  { projectName, section = "dashboard", productsVm }: HomeViewModel,
 ) => {
   const items: SidebarItem[] = [
     {
       iconClass: "fa-solid fa-gauge-high",
       label: "Dashboard",
       href: "/home?section=dashboard",
+    },
+    {
+      iconClass: "fa-solid fa-box",
+      label: "Produtos",
+      href: "/home?section=products",
     },
     {
       iconClass: "fa-solid fa-receipt",
@@ -83,6 +89,9 @@ export const HomePage = (
                     </div>
                   </section>
                 </div>
+              )}
+              {section === "products" && productsVm && (
+                <ProductsPanel {...productsVm} />
               )}
               {section === "orders" && <HomeOrdersPanel />}
               {section === "chat" && <HomeChatPanel />}
