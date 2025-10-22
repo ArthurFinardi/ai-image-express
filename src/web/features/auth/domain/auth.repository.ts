@@ -4,7 +4,6 @@ import type {
   LoginFormConfig,
   OtpCode,
   SessionResult,
-  SessionUser,
 } from "./entities/auth.entity.ts";
 
 export interface IAuthRepository {

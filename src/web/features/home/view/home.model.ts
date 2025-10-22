@@ -1,7 +1,12 @@
 import type { HomeGreeting } from "../domain/entities/home.entity.ts";
 import type { ProductsViewModel } from "../../products/view/products.model.ts";
 
-export type HomeSection = "dashboard" | "orders" | "chat" | "settings";
+export type HomeSection =
+  | "dashboard"
+  | "orders"
+  | "chat"
+  | "settings"
+  | "products";
 
 export interface HomeFormLinks {
   createAccount: string;

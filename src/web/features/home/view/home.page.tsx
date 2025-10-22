@@ -2,7 +2,6 @@ import type { HomeViewModel } from "./home.model.ts";
 import Sidebar, {
   type SidebarItem,
 } from "../../../islands/layout/Sidebar.client.tsx";
-import type { HomeSection } from "./home.model.ts";
 import { HomeDashboardPanel } from "./components/home.panel.dashboard.tsx";
 import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
 import { HomeChatPanel } from "./components/home.panel.chat.tsx";

@@ -59,7 +59,7 @@ export const handler: Handlers<HomeViewModel> = {
     }
     return ctx.render({ ...vm, section });
   },
-  async POST(req, ctx) {
+  async POST(req, _ctx) {
     const user = await getUserFromRequest(req);
     if (!user) {
       const url = new URL(req.url);
@@ -73,7 +73,6 @@ export const handler: Handlers<HomeViewModel> = {
     }
     const form = await req.formData();
     const action = String(form.get("action") ?? "");
-    const { ProductsPanel } = await import("../features/products/index.ts");
     // Use service directly
     const { ProductsService } = await import(
       "../features/products/domain/products.service.ts"

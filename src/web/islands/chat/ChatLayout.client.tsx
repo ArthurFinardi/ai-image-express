@@ -11,7 +11,9 @@ export default function ChatLayout() {
           main.classList.remove("justify-center", "text-center");
           main.classList.add("justify-end");
         }
-      } catch {}
+      } catch {
+        /* noop */
+      }
     };
     globalThis.addEventListener("chat:started", onStart);
     return () => globalThis.removeEventListener("chat:started", onStart);

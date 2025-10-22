@@ -123,9 +123,12 @@ export default function ProductDetailsPanel(
               successEvent="products:updated"
               onSuccess={(data) => {
                 try {
-                  const item = (data as any)?.item as ProductDetail | undefined;
+                  const item =
+                    (data as { item?: ProductDetail | null })?.item ??
+                      undefined;
                   if (item) setProduct(item);
                 } catch {
+                  /* noop */
                 }
               }}
               actionsInline
@@ -155,9 +158,8 @@ export default function ProductDetailsPanel(
                           String(data?.message || data?.error || "Falha"),
                         );
                       }
-                      const item = (data as any)?.item as
-                        | ProductDetail
-                        | undefined;
+                      const item = (data as { item?: ProductDetail | null })
+                        ?.item ?? undefined;
                       if (item) {
                         setProduct(item);
                         try {
@@ -166,7 +168,9 @@ export default function ProductDetailsPanel(
                               detail: { item },
                             }),
                           );
-                        } catch {}
+                        } catch {
+                          /* noop */
+                        }
                       }
                     } catch (err) {
                       setError(

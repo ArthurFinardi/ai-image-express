@@ -173,7 +173,9 @@ export default function FormCreate({
           globalThis.dispatchEvent(
             new CustomEvent(successEvent, { detail: data }),
           );
-        } catch {}
+        } catch {
+          /* noop */
+        }
       }
       if (resetOnSuccess) reset();
     } catch (err) {
@@ -276,7 +278,10 @@ function renderField(
           value={coerceString(value)}
           onInput={(e) => onChange((e.target as HTMLInputElement).value)}
           required={f.required}
-          step={(common as any).step ?? "any"}
+          step={(f.inputProps as
+            | JSX.HTMLAttributes<HTMLInputElement>
+            | undefined)
+            ?.step ?? "any"}
         />
       );
     case "text":

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import DataTable from "../ui/table/DataTable.client.tsx";
+import type { ColumnDef } from "../ui/table/DataTable.client.tsx";
 
 export interface ProductListItem {
   id: string;
@@ -73,7 +74,7 @@ export default function ProductsTablePanel(
                 ? Number(item.priceCents)
                 : row.priceCents,
               active: item.active != null ? Boolean(item.active) : row.active,
-              createdAt: (item as any).createdAt ?? row.createdAt,
+              createdAt: item.createdAt ?? row.createdAt,
             }
             : row
         )
@@ -102,7 +103,7 @@ export default function ProductsTablePanel(
       id: "createdAt",
       header: "Criado em",
       sortable: true,
-      accessor: (row: any) => formatBrDate(row.createdAt),
+      accessor: (row: ProductListItem) => formatBrDate(row.createdAt),
     },
     {
       header: "Status",
@@ -116,10 +117,12 @@ export default function ProductsTablePanel(
       globalThis.dispatchEvent(
         new CustomEvent("products:select", { detail: { id } }),
       );
-    } catch {}
+    } catch {
+      /* noop */
+    }
   };
 
-  const onSortChange = (col: any) => {
+  const onSortChange = (col: ColumnDef<ProductListItem>) => {
     const key = col.id as string | undefined;
     if (!key) return;
     setSortKey(key);

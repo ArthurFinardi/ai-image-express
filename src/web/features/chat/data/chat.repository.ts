@@ -2,11 +2,11 @@ import type { ChatConfig } from "../domain/entities/chat.entity.ts";
 import type { IChatRepository } from "../domain/chat.repository.ts";
 
 export class ChatRepository implements IChatRepository {
-  async getConfig(): Promise<ChatConfig> {
-    return {
+  getConfig(): Promise<ChatConfig> {
+    return Promise.resolve({
       brandName: "IExpress AI",
       heroQuestion: "Como posso ajudar?",
-    };
+    });
   }
 }
 

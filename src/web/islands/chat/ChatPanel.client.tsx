@@ -30,7 +30,9 @@ export default function ChatPanel(
         top: listRef.current.scrollHeight,
         behavior: "smooth",
       });
-    } catch {}
+    } catch {
+      /* noop */
+    }
   };
 
   useEffect(() => scrollToEnd(), [messages.length]);

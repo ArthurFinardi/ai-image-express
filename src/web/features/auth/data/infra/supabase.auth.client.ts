@@ -47,7 +47,9 @@ export class SupabaseAuthClient implements ISupabaseAuthClient {
       if (env) {
         return Deno.env.get("SUPABASE_EMAIL_REDIRECT_TO") ?? undefined;
       }
-    } catch {}
+    } catch {
+      /* noop */
+    }
     return undefined;
   }
 
