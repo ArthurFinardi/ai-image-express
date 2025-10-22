@@ -174,6 +174,8 @@ if (args.has("--run")) {
 }
 
 if (args.has("--build")) {
+  // Pré-validação: formatar, lint e type-check antes do build
+  await runPreflight();
   console.log("[web] Building Tailwind CSS...");
   await runCommand([...tailwindBaseArgs, "--minify"]);
 

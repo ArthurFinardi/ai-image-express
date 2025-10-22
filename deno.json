@@ -40,7 +40,7 @@
     "migrations": "bash ./deploy.script",
     "web": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts",
     "web:build": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts --build",
-    "web:deploy:build": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --minify && deno run -A src/web/dev.ts build",
+    "web:deploy:build": "deno run --allow-env --allow-net --allow-read --allow-write --allow-run src/web/task.ts --build",
     "tailwind": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --minify",
     "tailwind:watch": "deno run -A npm:tailwindcss -c tailwind.config.ts -i ./src/web/shared/styles/tailwind.css -o ./src/web/static/shared/tailwind.css --watch",
     "build": "deno run -A dev.ts build",
