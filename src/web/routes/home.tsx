@@ -29,6 +29,8 @@ export const handler: Handlers<HomeViewModel> = {
     const section = allowed.includes(sectionParam as HomeSection)
       ? sectionParam as HomeSection
       : "dashboard";
+    const accept = (req.headers.get("accept") ?? "").toLowerCase();
+    const wantsJson = accept.includes("application/json");
     if (section === "products") {
       const q = url.searchParams.get("q") ?? undefined;
       const page = url.searchParams.get("page") ?? undefined;
@@ -40,6 +42,19 @@ export const handler: Handlers<HomeViewModel> = {
         pageSize: pageSize ? Number(pageSize) : undefined,
         product: product ?? undefined,
       });
+      if (wantsJson && product) {
+        // Responder somente detalhes para islands
+        return new Response(
+          JSON.stringify({ item: productsVm.selected ?? null }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }
+      if (wantsJson && !product) {
+        return new Response(
+          JSON.stringify({ items: productsVm.items ?? [] }),
+          { headers: { "content-type": "application/json" } },
+        );
+      }
       return ctx.render({ ...vm, section, productsVm });
     }
     return ctx.render({ ...vm, section });
@@ -68,31 +83,76 @@ export const handler: Handlers<HomeViewModel> = {
     );
     const service = new ProductsService(createProductsRepository());
 
+    const accept = (req.headers.get("accept") ?? "").toLowerCase();
+    const wantsJson = accept.includes("application/json");
+
     if (action === "products.create") {
       const title = String(form.get("title") ?? "");
+      const descriptionRaw = form.get("description");
+      const description = descriptionRaw != null
+        ? String(descriptionRaw)
+        : undefined;
       const price = Number(form.get("price") ?? 0);
       const product = await service.create({
         title,
+        description: description ?? null,
         priceCents: Math.round(price * 100),
       });
-      const next = new URL(req.url);
-      next.searchParams.set("section", "products");
-      next.searchParams.set("product", product.id);
-      return Response.redirect(next, 303);
+      if (wantsJson) {
+        const item = {
+          id: product.id,
+          title: product.title,
+          priceCents: product.priceCents,
+          active: product.active,
+        };
+        return new Response(JSON.stringify({ ok: true, item }), {
+          headers: { "content-type": "application/json" },
+          status: 201,
+        });
+      } else {
+        const next = new URL(req.url);
+        next.searchParams.set("section", "products");
+        return Response.redirect(next, 303);
+      }
     }
 
     if (action === "products.update") {
       const id = String(form.get("id") ?? "");
       const title = form.get("title");
       const price = form.get("price");
-      const payload: any = {};
+      const descriptionRaw = form.get("description");
+      const payload: {
+        title?: string;
+        priceCents?: number;
+        description?: string | null;
+      } = {};
       if (title != null) payload.title = String(title);
+      if (descriptionRaw !== null) payload.description = String(descriptionRaw);
       if (price != null) payload.priceCents = Math.round(Number(price) * 100);
       await service.update(id, payload);
-      const next = new URL(req.url);
-      next.searchParams.set("section", "products");
-      next.searchParams.set("product", id);
-      return Response.redirect(next, 303);
+      if (wantsJson) {
+        const updated = await service.getById(id);
+        if (!updated) {
+          return new Response(JSON.stringify({ ok: false }), {
+            status: 404,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        const item = {
+          id: updated.id,
+          title: updated.title,
+          priceCents: updated.priceCents,
+          active: updated.active,
+        };
+        return new Response(JSON.stringify({ ok: true, item }), {
+          headers: { "content-type": "application/json" },
+        });
+      } else {
+        const next = new URL(req.url);
+        next.searchParams.set("section", "products");
+        next.searchParams.set("product", id);
+        return Response.redirect(next, 303);
+      }
     }
 
     if (action === "products.toggle") {
@@ -101,10 +161,29 @@ export const handler: Handlers<HomeViewModel> = {
       if (current) {
         await service.toggleActive(id, !current.active);
       }
-      const next = new URL(req.url);
-      next.searchParams.set("section", "products");
-      next.searchParams.set("product", id);
-      return Response.redirect(next, 303);
+      if (wantsJson) {
+        const updated = await service.getById(id);
+        if (!updated) {
+          return new Response(JSON.stringify({ ok: false }), {
+            status: 404,
+            headers: { "content-type": "application/json" },
+          });
+        }
+        const item = {
+          id: updated.id,
+          title: updated.title,
+          priceCents: updated.priceCents,
+          active: updated.active,
+        };
+        return new Response(JSON.stringify({ ok: true, item }), {
+          headers: { "content-type": "application/json" },
+        });
+      } else {
+        const next = new URL(req.url);
+        next.searchParams.set("section", "products");
+        next.searchParams.set("product", id);
+        return Response.redirect(next, 303);
+      }
     }
 
     return new Response("Bad Request", { status: 400 });

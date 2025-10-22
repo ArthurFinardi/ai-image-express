@@ -1,4 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
+import { useAuth } from "../../shared/auth/useAuth.client.ts";
 
 export interface SidebarItem {
   iconClass: string;
@@ -38,9 +39,12 @@ export default function Sidebar(
 
   const widthClass = collapsed ? "w-16" : "w-64";
 
+  const { user } = useAuth();
+  const initials = (user?.email || "?").slice(0, 2).toUpperCase();
+
   return (
     <aside
-      class={`h-screen ${widthClass} overflow-hidden border-r border-base-200 bg-base-100 transition-[width] duration-200`}
+      class={`relative h-screen ${widthClass} overflow-hidden border-r border-base-200 bg-base-100 transition-[width] duration-200`}
       aria-label="Menu lateral"
     >
       <div class="flex h-16 items-center justify-between px-3">
@@ -53,10 +57,10 @@ export default function Sidebar(
           aria-label={collapsed ? "Expandir menu" : "Encolher menu"}
           onClick={() => setCollapsed((v) => !v)}
         >
-          <span class="fa-solid fa-bars" aria-hidden="true" />
+          <img src="/images/icon.png" alt="Logo" width={20} height={20} />
         </button>
       </div>
-      <nav class="mt-2 flex flex-col gap-1 px-2">
+      <nav class="mt-2 flex flex-col gap-1 px-2 pb-16">
         {items.map((it) => (
           <a
             key={it.href + it.label}
@@ -69,6 +73,21 @@ export default function Sidebar(
           </a>
         ))}
       </nav>
+      <div class="absolute bottom-3 left-0 right-0 flex items-center justify-center px-2">
+        <a
+          href="/home?section=settings"
+          class="flex h-11 w-11 items-center justify-center rounded-full"
+          style={{
+            backgroundColor: "#1D293D",
+            color: "#DCFCE7",
+            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+          }}
+          title={user?.email ?? "Conta"}
+          aria-label="Conta"
+        >
+          <span class="text-sm font-semibold">{initials}</span>
+        </a>
+      </div>
     </aside>
   );
 }

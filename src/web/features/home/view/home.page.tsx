@@ -56,7 +56,6 @@ export const HomePage = (
           {/* Navbar */}
           <header class="flex h-16 items-center justify-between border-b border-base-200 bg-base-100 px-4">
             <div class="flex items-center gap-3">
-              <img src="/images/icon.png" alt="Logo" width={28} height={28} />
               <span class="text-lg font-semibold">{projectName}</span>
             </div>
             <div class="flex items-center gap-2">
@@ -77,6 +76,11 @@ export const HomePage = (
           {/* Área do dashboard */}
           <main class="flex-1 overflow-auto bg-base-100 p-6">
             <div class="mx-auto max-w-7xl">
+              {section === "products" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Produtos
+                </h1>
+              )}
               {section === "dashboard" && (
                 <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                   <HomeDashboardPanel />

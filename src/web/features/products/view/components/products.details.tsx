@@ -17,6 +17,10 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
               <span class="text-base-content/60">Nome:</span> {product.title}
             </div>
             <div>
+              <span class="text-base-content/60">Descrição:</span>{" "}
+              {product.description ?? "—"}
+            </div>
+            <div>
               <span class="text-base-content/60">Preço:</span> R${" "}
               {(product.priceCents / 100).toFixed(2)}
             </div>
@@ -27,7 +31,7 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
           </div>
           <form
             method="post"
-            action="/home?section=products&product={product.id}"
+            action={`/home?section=products&product=${product.id}`}
             class="space-y-3"
           >
             <input type="hidden" name="action" value="products.update" />
@@ -40,6 +44,15 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
                 name="title"
                 defaultValue={product.title}
                 required
+              />
+            </label>
+            <label class="form-control w-full">
+              <span class="label-text text-base-content/80">Descrição</span>
+              <textarea
+                class="textarea textarea-bordered w-full"
+                name="description"
+                rows={4}
+                defaultValue={product.description ?? ""}
               />
             </label>
             <label class="form-control w-full">
@@ -60,7 +73,7 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
                 formMethod="post"
                 name="action"
                 value="products.toggle"
-                formaction="/home?section=products&product={product.id}"
+                formaction={`/home?section=products&product=${product.id}`}
               >
                 {product.active ? "Desativar" : "Ativar"}
               </button>
@@ -82,6 +95,14 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
                 type="text"
                 name="title"
                 required
+              />
+            </label>
+            <label class="form-control w-full">
+              <span class="label-text text-base-content/80">Descrição</span>
+              <textarea
+                class="textarea textarea-bordered w-full"
+                name="description"
+                rows={4}
               />
             </label>
             <label class="form-control w-full">

@@ -18,14 +18,20 @@ const readEnv = (k: string): string | undefined => {
   return undefined;
 };
 
-const baseUrl = readEnv("BASE_URL") ??
+const rawBase = readEnv("BASE_URL") ??
   `${readEnv("SUPABASE_URL")}/functions/v1`;
-const authToken = readEnv("AUTHORIZATION_TOKEN") ??
-  readEnv("SUPABASE_ANON_KEY");
+const baseUrl = (rawBase || "").replace(/\/+$/, "").replace(
+  /\/system_log$/,
+  "",
+);
+const rawToken = readEnv("AUTHORIZATION_TOKEN") ?? readEnv("SUPABASE_ANON_KEY");
+const authHeader = rawToken
+  ? (rawToken.startsWith("Bearer ") ? rawToken : `Bearer ${rawToken}`)
+  : undefined;
 
 const http = createHttpClient({
   "Content-Type": "application/json",
-  ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+  ...(authHeader ? { Authorization: authHeader } : {}),
 });
 
 export class ProductsRepository implements IProductsRepository {
@@ -35,7 +41,11 @@ export class ProductsRepository implements IProductsRepository {
     const title = String(o.title ?? o.name ?? "");
     const priceCents = Number(o.priceCents ?? o.price_cents ?? 0);
     const active = Boolean(o.active ?? true);
-    return { id, title, priceCents, active };
+    const createdAt = (o.createdAt as string | undefined) ??
+      (o.created_at as string | undefined);
+    const out: ProductListItem = { id, title, priceCents, active };
+    if (createdAt) (out as { createdAt?: string }).createdAt = createdAt;
+    return out;
   }
 
   private coerceProduct(item: unknown, fallbackId?: string): Product {
@@ -55,7 +65,7 @@ export class ProductsRepository implements IProductsRepository {
   async list(filters: ProductFilters): Promise<ProductListItem[]> {
     const q = filters.q?.trim();
     const url = q ? `${baseUrl}/products/search` : `${baseUrl}/products`;
-    const query = q ? { name: q } : undefined;
+    const query = q ? { q } : undefined;
     const res = await http.get<ProductListItem[]>({ url, query });
     const handled = result.from(res);
     if (handled.isError()) throw handled.ErrorValue();

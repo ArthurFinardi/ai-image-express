@@ -24,6 +24,10 @@ import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNav
 import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
 import * as $navbar_index from "./islands/navbar/index.ts";
 import * as $navbar_types from "./islands/navbar/types.ts";
+import * as $products_ProductDetailsPanel_client from "./islands/products/ProductDetailsPanel.client.tsx";
+import * as $products_ProductsTablePanel_client from "./islands/products/ProductsTablePanel.client.tsx";
+import * as $ui_form_FormCreate_client from "./islands/ui/form/FormCreate.client.tsx";
+import * as $ui_table_DataTable_client from "./islands/ui/table/DataTable.client.tsx";
 import type { Manifest } from "$fresh/server.ts";
 
 const manifest = {
@@ -53,6 +57,12 @@ const manifest = {
     "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,
     "./islands/navbar/index.ts": $navbar_index,
     "./islands/navbar/types.ts": $navbar_types,
+    "./islands/products/ProductDetailsPanel.client.tsx":
+      $products_ProductDetailsPanel_client,
+    "./islands/products/ProductsTablePanel.client.tsx":
+      $products_ProductsTablePanel_client,
+    "./islands/ui/form/FormCreate.client.tsx": $ui_form_FormCreate_client,
+    "./islands/ui/table/DataTable.client.tsx": $ui_table_DataTable_client,
   },
   baseUrl: import.meta.url,
 } satisfies Manifest;

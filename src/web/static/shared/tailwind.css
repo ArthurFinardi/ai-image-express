@@ -596,6 +596,11 @@ html {
 .btn-disabled, .btn:disabled, .btn[disabled] {
   pointer-events: none;
 }
+.btn-square {
+  height: 3rem;
+  width: 3rem;
+  padding: 0;
+}
 :where(.btn:is(input[type="checkbox"])), :where(.btn:is(input[type="radio"])) {
   width: auto;
   -webkit-appearance: none;
@@ -665,6 +670,21 @@ html {
   column-gap: 0.75rem;
   padding-top: 0.25rem;
   padding-bottom: 0.25rem;
+}
+.checkbox {
+  flex-shrink: 0;
+  --chkbg: var(--fallback-bc, oklch(var(--bc)/1));
+  --chkfg: var(--fallback-b1, oklch(var(--b1)/1));
+  height: 1.5rem;
+  width: 1.5rem;
+  cursor: pointer;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  border-radius: var(--rounded-btn, 0.5rem);
+  border-width: 1px;
+  border-color: var(--fallback-bc, oklch(var(--bc)/var(--tw-border-opacity)));
+  --tw-border-opacity: 0.2;
 }
 @media (hover: hover) {
   .btm-nav > .disabled:hover, .btm-nav > [disabled]:hover {
@@ -1178,6 +1198,39 @@ html {
   display: inline-flex;
   align-items: center;
 }
+.select {
+  display: inline-flex;
+  cursor: pointer;
+  -webkit-user-select: none;
+  -moz-user-select: none;
+  user-select: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  height: 3rem;
+  min-height: 3rem;
+  padding-left: 1rem;
+  padding-right: 2.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  line-height: 2;
+  border-radius: var(--rounded-btn, 0.5rem);
+  border-width: 1px;
+  border-color: transparent;
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-b1, oklch(var(--b1)/var(--tw-bg-opacity)));
+  background-image:
+    linear-gradient(45deg, transparent 50%, currentColor 0),
+    linear-gradient(135deg, currentColor 50%, transparent 0);
+  background-position:
+    calc(100% - 20px) calc(1px + 50%),
+    calc(100% - 16.1px) calc(1px + 50%);
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+}
+.select[multiple] {
+  height: auto;
+}
 .steps .step {
   display: grid;
   grid-template-columns: repeat(1, minmax(0, 1fr));
@@ -1593,6 +1646,56 @@ html {
   overflow: hidden;
   border-radius: inherit;
 }
+.checkbox:focus {
+  box-shadow: none;
+}
+.checkbox:focus-visible {
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: var(--fallback-bc, oklch(var(--bc)/1));
+}
+.checkbox:disabled {
+  border-width: 0;
+  cursor: not-allowed;
+  border-color: transparent;
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-bc, oklch(var(--bc)/var(--tw-bg-opacity)));
+  opacity: 0.2;
+}
+.checkbox:checked, .checkbox[aria-checked="true"] {
+  background-repeat: no-repeat;
+  animation: checkmark var(--animation-input, 0.2s) ease-out;
+  background-color: var(--chkbg);
+  background-image:
+    linear-gradient(-45deg, transparent 65%, var(--chkbg) 65.99%),
+    linear-gradient(45deg, transparent 75%, var(--chkbg) 75.99%),
+    linear-gradient(-45deg, var(--chkbg) 40%, transparent 40.99%),
+    linear-gradient(
+    45deg,
+    var(--chkbg) 30%,
+    var(--chkfg) 30.99%,
+    var(--chkfg) 40%,
+    transparent 40.99%
+  ),
+    linear-gradient(-45deg, var(--chkfg) 50%, var(--chkbg) 50.99%);
+}
+.checkbox:indeterminate {
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-bc, oklch(var(--bc)/var(--tw-bg-opacity)));
+  background-repeat: no-repeat;
+  animation: checkmark var(--animation-input, 0.2s) ease-out;
+  background-image:
+    linear-gradient(90deg, transparent 80%, var(--chkbg) 80%),
+    linear-gradient(-90deg, transparent 80%, var(--chkbg) 80%),
+    linear-gradient(
+    0deg,
+    var(--chkbg) 43%,
+    var(--chkfg) 43%,
+    var(--chkfg) 57%,
+    var(--chkbg) 57%
+  );
+}
 @keyframes checkmark {
   0% {
     background-position-y: 5px;
@@ -1676,6 +1779,23 @@ html {
 .link:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
+}
+.\!loading {
+  pointer-events: none !important;
+  display: inline-block !important;
+  aspect-ratio: 1/1 !important;
+  width: 1.5rem !important;
+  background-color: currentColor !important;
+  -webkit-mask-size: 100% !important;
+  mask-size: 100% !important;
+  -webkit-mask-repeat: no-repeat !important;
+  mask-repeat: no-repeat !important;
+  -webkit-mask-position: center !important;
+  mask-position: center !important;
+  -webkit-mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' stroke='%23000'%3E%3Cstyle%3E@keyframes spinner_zKoa{to{transform:rotate(360deg)}}@keyframes spinner_YpZS{0%25{stroke-dasharray:0 150;stroke-dashoffset:0}47.5%25{stroke-dasharray:42 150;stroke-dashoffset:-16}95%25,to{stroke-dasharray:42 150;stroke-dashoffset:-59}}%3C/style%3E%3Cg style='transform-origin:center;animation:spinner_zKoa 2s linear infinite'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3' class='spinner_V8m1' style='stroke-linecap:round;animation:spinner_YpZS 1.5s ease-out infinite'/%3E%3C/g%3E%3C/svg%3E")
+    !important;
+  mask-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' stroke='%23000'%3E%3Cstyle%3E@keyframes spinner_zKoa{to{transform:rotate(360deg)}}@keyframes spinner_YpZS{0%25{stroke-dasharray:0 150;stroke-dashoffset:0}47.5%25{stroke-dasharray:42 150;stroke-dashoffset:-16}95%25,to{stroke-dasharray:42 150;stroke-dashoffset:-59}}%3C/style%3E%3Cg style='transform-origin:center;animation:spinner_zKoa 2s linear infinite'%3E%3Ccircle cx='12' cy='12' r='9.5' fill='none' stroke-width='3' class='spinner_V8m1' style='stroke-linecap:round;animation:spinner_YpZS 1.5s ease-out infinite'/%3E%3C/g%3E%3C/svg%3E")
+    !important;
 }
 .loading {
   pointer-events: none;
@@ -1919,6 +2039,43 @@ html {
     transform: translateY(0);
   }
 }
+.select-bordered, .select:focus {
+  border-color: var(--fallback-bc, oklch(var(--bc)/0.2));
+}
+.select:focus {
+  box-shadow: none;
+  outline-style: solid;
+  outline-width: 2px;
+  outline-offset: 2px;
+  outline-color: var(--fallback-bc, oklch(var(--bc)/0.2));
+}
+.select-disabled, .select:disabled, .select[disabled] {
+  cursor: not-allowed;
+  --tw-border-opacity: 1;
+  border-color: var(--fallback-b2, oklch(var(--b2)/var(--tw-border-opacity)));
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-b2, oklch(var(--b2)/var(--tw-bg-opacity)));
+  color: var(--fallback-bc, oklch(var(--bc)/0.4));
+}
+.select-disabled::-moz-placeholder,
+.select:disabled::-moz-placeholder,
+.select[disabled]::-moz-placeholder {
+  color: var(--fallback-bc, oklch(var(--bc)/var(--tw-placeholder-opacity)));
+  --tw-placeholder-opacity: 0.2;
+}
+.select-disabled::placeholder,
+.select:disabled::placeholder,
+.select[disabled]::placeholder {
+  color: var(--fallback-bc, oklch(var(--bc)/var(--tw-placeholder-opacity)));
+  --tw-placeholder-opacity: 0.2;
+}
+.select-multiple, .select[multiple], .select[size].select:not([size="1"]) {
+  background-image: none;
+  padding-right: 1rem;
+}
+[dir="rtl"] .select {
+  background-position: 12px calc(1px + 50%), 16px calc(1px + 50%);
+}
 @keyframes skeleton {
   0% {
     background-position: 150%;
@@ -2050,9 +2207,11 @@ html {
     oklch(var(--b2)/var(--tw-border-opacity))
   );
 }
+.textarea-bordered, .textarea:focus {
+  border-color: var(--fallback-bc, oklch(var(--bc)/0.2));
+}
 .textarea:focus {
   box-shadow: none;
-  border-color: var(--fallback-bc, oklch(var(--bc)/0.2));
   outline-style: solid;
   outline-width: 2px;
   outline-offset: 2px;
@@ -2163,9 +2322,19 @@ html {
 .btn-block {
   width: 100%;
 }
+.btn-square:where(.btn-xs) {
+  height: 1.5rem;
+  width: 1.5rem;
+  padding: 0;
+}
 .btn-square:where(.btn-sm) {
   height: 2rem;
   width: 2rem;
+  padding: 0;
+}
+.btn-square:where(.btn-md) {
+  height: 3rem;
+  width: 3rem;
   padding: 0;
 }
 .btn-square:where(.btn-lg) {
@@ -2352,11 +2521,32 @@ html {
   white-space: nowrap;
   border-width: 0;
 }
+.\!visible {
+  visibility: visible !important;
+}
+.visible {
+  visibility: visible;
+}
 .static {
   position: static;
 }
+.absolute {
+  position: absolute;
+}
+.relative {
+  position: relative;
+}
 .sticky {
   position: sticky;
+}
+.bottom-3 {
+  bottom: 0.75rem;
+}
+.left-0 {
+  left: 0;
+}
+.right-0 {
+  right: 0;
 }
 .top-0 {
   top: 0;
@@ -2371,6 +2561,9 @@ html {
 .mb-2 {
   margin-bottom: 0.5rem;
 }
+.mb-3 {
+  margin-bottom: 0.75rem;
+}
 .mb-4 {
   margin-bottom: 1rem;
 }
@@ -2382,6 +2575,9 @@ html {
 }
 .ml-2 {
   margin-left: 0.5rem;
+}
+.mt-1 {
+  margin-top: 0.25rem;
 }
 .mt-2 {
   margin-top: 0.5rem;
@@ -2409,6 +2605,9 @@ html {
 }
 .h-10 {
   height: 2.5rem;
+}
+.h-11 {
+  height: 2.75rem;
 }
 .h-12 {
   height: 3rem;
@@ -2440,6 +2639,9 @@ html {
 .max-h-\[520px\] {
   max-height: 520px;
 }
+.min-h-\[240px\] {
+  min-height: 240px;
+}
 .min-h-\[5rem\] {
   min-height: 5rem;
 }
@@ -2451,6 +2653,9 @@ html {
 }
 .w-10 {
   width: 2.5rem;
+}
+.w-11 {
+  width: 2.75rem;
 }
 .w-12 {
   width: 3rem;
@@ -2505,6 +2710,9 @@ html {
 }
 .flex-1 {
   flex: 1 1 0%;
+}
+.grow {
+  flex-grow: 1;
 }
 .resize-none {
   resize: none;
@@ -2783,6 +2991,9 @@ html {
   padding-top: 1.5rem;
   padding-bottom: 1.5rem;
 }
+.pb-16 {
+  padding-bottom: 4rem;
+}
 .pb-28 {
   padding-bottom: 7rem;
 }
@@ -2795,6 +3006,9 @@ html {
 .pb-8 {
   padding-bottom: 2rem;
 }
+.pt-1 {
+  padding-top: 0.25rem;
+}
 .pt-10 {
   padding-top: 2.5rem;
 }
@@ -2806,6 +3020,9 @@ html {
 }
 .text-center {
   text-align: center;
+}
+.text-right {
+  text-align: right;
 }
 .font-sans {
   font-family:
@@ -2961,6 +3178,12 @@ html {
 .outline {
   outline-style: solid;
 }
+.filter {
+  filter: var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(
+    --tw-grayscale
+  ) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia)
+    var(--tw-drop-shadow);
+}
 .backdrop-blur {
   --tw-backdrop-blur: blur(8px);
 }
@@ -3107,6 +3330,9 @@ html {
   --tw-text-opacity: 1;
   color: var(--fallback-bc, oklch(var(--bc)/var(--tw-text-opacity)));
 }
+.hover\:underline:hover {
+  text-decoration-line: underline;
+}
 .hover\:opacity-80:hover {
   opacity: 0.8;
 }
@@ -3183,6 +3409,12 @@ html {
   }
 }
 @media (min-width: 1024px) {
+  .lg\:col-span-1 {
+    grid-column: span 1/span 1;
+  }
+  .lg\:col-span-2 {
+    grid-column: span 2/span 2;
+  }
   .lg\:h-10 {
     height: 2.5rem;
   }
@@ -3194,9 +3426,6 @@ html {
   }
   .lg\:w-72 {
     width: 18rem;
-  }
-  .lg\:grid-cols-2 {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .lg\:grid-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -3224,9 +3453,6 @@ html {
   }
 }
 @media (min-width: 1280px) {
-  .xl\:col-span-1 {
-    grid-column: span 1/span 1;
-  }
   .xl\:col-span-2 {
     grid-column: span 2/span 2;
   }

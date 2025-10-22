@@ -13,6 +13,7 @@ export interface ProductListItem {
   title: string;
   priceCents: number;
   active: boolean;
+  createdAt?: string;
 }
 
 export type ProductSort = "name" | "price" | "createdAt";

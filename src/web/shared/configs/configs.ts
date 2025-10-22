@@ -1,7 +1,7 @@
 /**
  * Nome da aplicação exibido no `<title>` e na Navbar.
  */
-export const APP_TITLE = "Image Express Web";
+export const APP_TITLE = "Image Express";
 
 /**
  * Tema padrão da daisyUI aplicado via atributo `data-theme`.
