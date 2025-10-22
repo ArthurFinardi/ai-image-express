@@ -1,4 +1,4 @@
-import { copy, ensureDir } from "../deps.ts";
+import { copy, ensureDir } from "./deps.ts";
 // Rotas estáticas serão geradas pelo Fresh build; não renderizamos manualmente.
 // (nenhum import de rotas — o Fresh build gera o HTML e hidratação)
 

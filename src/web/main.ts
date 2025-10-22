@@ -1,4 +1,4 @@
-import { start } from "../deps.ts";
+import { start } from "./deps.ts";
 import config from "./fresh.config.ts";
 import manifest from "./fresh.gen.ts";
 

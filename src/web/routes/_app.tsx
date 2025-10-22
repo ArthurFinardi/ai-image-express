@@ -1,4 +1,4 @@
-import type { AppProps } from "../../deps.ts";
+import type { AppProps } from "../deps.ts";
 import { App } from "../main.tsx";
 
 export default function RootLayout({ Component }: AppProps) {

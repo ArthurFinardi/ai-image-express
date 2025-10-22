@@ -1,4 +1,4 @@
-import { type ComponentChildren, JSX } from "../../../deps.ts";
+import { type ComponentChildren, JSX } from "../../deps.ts";
 
 export interface PageContainerProps extends JSX.HTMLAttributes<HTMLElement> {
   children: ComponentChildren;

@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "../deps.ts";
+import type { ComponentChildren } from "./deps.ts";
 import { APP_TITLE, DEFAULT_THEME } from "./shared/configs/configs.ts";
 import { BASE_BODY_CLASS } from "./shared/styles/styles.ts";
 import lightTokens from "./static/tokens/light.json" with {

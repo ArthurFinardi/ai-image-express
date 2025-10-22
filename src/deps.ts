@@ -21,14 +21,5 @@ export { existsSync } from "https://deno.land/std@0.224.0/fs/exists.ts";
 // Compatibilidade Node (Deno)
 export { process as nodeProcess };
 
-// Dependencies for web (Fresh + Preact)
-export { start } from "$fresh/server.ts";
-export { default as dev } from "$fresh/dev.ts";
-export type { AppProps } from "$fresh/server.ts";
-export { type Manifest } from "$fresh/server.ts";
-export { copy } from "$std/fs/copy.ts";
-export { ensureDir } from "$std/fs/ensure_dir.ts";
-export { h, options } from "preact";
-export type { ComponentChildren, JSX } from "preact";
-export { useEffect, useMemo, useRef, useState } from "preact/hooks";
-export { renderToString } from "preact-render-to-string";
+// (Web-only deps foram movidas para src/web/deps.ts para evitar conflitos
+// em runtimes de Edge Functions que não usam import maps do web.)
