@@ -305,10 +305,17 @@ GET /chat_message/agents/{agentId}/inbox?status=open&cursor=...
 
 ## 11) Próximos passos imediatos
 
-1. Aprovar o modelo/tabelas (item 2) e o fluxo para usuário anônimo.
-2. Gerar migrations em `src/api/chat_message/data/migrations`.
+1. Aprovar o modelo/tabelas (item 2) e o fluxo para usuário anônimo. [feito]
+2. Gerar/aplicar migrations em `src/api/chat_message/data/migrations`. [feito]
 3. Implementar `conversation.service` com regras de criação/abertura por
-   `userId` ou `anonChatId` e envio de mensagem inicial.
+   `userId` ou `anonChatId` e envio de mensagem inicial. [feito]
 4. Entregar `conversations.api.ts` (POST/GET/PATCH) + `messages.api.ts`
-   (POST/GET) com paginação.
-5. Ajustar o web (`/api/chat/send`) para chamar os novos endpoints.
+   (POST/GET) com paginação. [feito]
+5. Integração no web (chat/), em 3 etapas:
+   - Etapa 1 — Deslogado: proxy SSR em `/api/chat/send` consumindo os novos
+     endpoints de conversas (abre/recupera por `anonChatId` e envia mensagem),
+     mantendo o formato de resposta para as islands. [feito]
+   - Etapa 2 — Logado: usar `userId` da sessão; migrar `anonChatId` → `userId`
+     quando necessário. [pendente]
+   - Etapa 3 — Backoffice/Home: inbox do agente + timeline/resposta. [pendente]
+6. Serviço de anexos (assinatura + upload) após conversação. [pendente]

@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { createChatMessageRepository } from "../../../features/chat/data/chat_message.repository.ts";
+// import kept for reference to previous repository approach (now proxied to API)
 
 const b64 = (s: string) => {
   try {
@@ -15,37 +15,209 @@ const getIp = (req: Request): string | undefined => {
     h.get("cf-connecting-ip") || undefined;
 };
 
+// Cookies helpers
+const parseCookies = (req: Request): Record<string, string> => {
+  const raw = req.headers.get("cookie") ?? "";
+  const out: Record<string, string> = {};
+  for (const part of raw.split(";")) {
+    const [k, v] = part.split("=");
+    if (k && v) out[k.trim()] = decodeURIComponent(v.trim());
+  }
+  return out;
+};
+
+const withSetCookie = (
+  res: Response,
+  cookies: Array<{ name: string; value: string; maxAge?: number }>,
+) => {
+  const headers = new Headers(res.headers);
+  for (const c of cookies) {
+    const parts = [
+      `${c.name}=${encodeURIComponent(c.value)}`,
+      "Path=/",
+      "HttpOnly",
+      "SameSite=Lax",
+      c.maxAge ? `Max-Age=${c.maxAge}` : undefined,
+    ].filter(Boolean) as string[];
+    headers.append("set-cookie", parts.join("; "));
+  }
+  return new Response(res.body, { status: res.status, headers });
+};
+
 export const handler: Handlers = {
   async POST(req) {
     try {
       const { content } = await req.json();
+      console.log("[chat/send] incoming payload", {
+        contentPreview: typeof content === "string"
+          ? content.slice(0, 80)
+          : String(content),
+        contentLength: typeof content === "string" ? content.length : undefined,
+      });
       if (!content || typeof content !== "string") {
         return new Response(JSON.stringify({ error: "Conteúdo inválido" }), {
           status: 400,
           headers: { "content-type": "application/json" },
         });
       }
-      const ip = getIp(req) ?? "unknown";
-      const ua = req.headers.get("user-agent") ?? "";
-      const chatId = b64(`${ip}|${ua}`);
-      const repo = createChatMessageRepository();
-      // Envia mensagem do usuário ao backend (tolerante a falhas)
-      try {
-        await repo.create({ chatId, role: "user", content });
-      } catch (_) {
-        // mantém somente UI se falhar
+
+      // Configs da API (Edge Functions)
+      const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
+      const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
+      const reqAuth = req.headers.get("authorization") ?? undefined;
+      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
+      // Fallback chain: SUPABASE_API_AUTHORIZATION -> req Authorization -> Bearer ${SUPABASE_ANON_KEY}
+      const chosenAuth = envAuth || reqAuth ||
+        (anonKey ? `Bearer ${anonKey}` : undefined);
+      console.log("[chat/send] env", {
+        baseUrl,
+        hasEnvAuthorization: Boolean(envAuth),
+        hasReqAuthorization: Boolean(reqAuth),
+        hasAnonKey: Boolean(anonKey),
+        chosenAuthSource: envAuth
+          ? "env"
+          : reqAuth
+          ? "request"
+          : anonKey
+          ? "anon"
+          : "none",
+      });
+      if (!baseUrl || !chosenAuth) {
+        return new Response(JSON.stringify({ error: "Configuração ausente" }), {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        });
       }
-      // (Stub) Sem integração de resposta do atendente ainda
-      return new Response(
-        JSON.stringify({
-          ok: true,
-          chatId,
-          user: { content },
-          assistant: null,
-        }),
+
+      const cookies = parseCookies(req);
+      let anonChatId = cookies["chat_aid"];
+      if (!anonChatId) {
+        // fallback: gera a partir de ip|ua (estável por sessão)
+        const ip = getIp(req) ?? "unknown";
+        const ua = req.headers.get("user-agent") ?? "";
+        anonChatId = b64(`${ip}|${ua}`);
+      }
+
+      let conversationId = cookies["chat_cid"];
+      const headers = {
+        "authorization": chosenAuth,
+        "content-type": "application/json",
+      } as const;
+      console.log("[chat/send] cookies", {
+        hadAnonChatIdCookie: Boolean(cookies["chat_aid"]),
+        hadConversationIdCookie: Boolean(cookies["chat_cid"]),
+        computedAnonChatId: anonChatId,
+        existingConversationId: conversationId,
+      });
+
+      // Abre/recupera conversa, se necessário
+      const cookiesToSet: Array<
+        { name: string; value: string; maxAge?: number }
+      > = [];
+      if (!conversationId) {
+        console.log("[chat/send] opening conversation", {
+          url: `${baseUrl}/chat_message/conversations`,
+          body: { anonChatId, channel: "web" },
+        });
+        const resConv = await fetch(`${baseUrl}/chat_message/conversations`, {
+          method: "POST",
+          headers,
+          body: JSON.stringify({ anonChatId, channel: "web" }),
+        });
+        const data = await resConv.json().catch(() => ({}));
+        console.log("[chat/send] open conversation response", {
+          status: resConv.status,
+          ok: resConv.ok,
+          body: data,
+        });
+        if (!resConv.ok) {
+          return new Response(
+            JSON.stringify({
+              error: String(
+                data?.message || data?.error || "Falha ao abrir conversa",
+              ),
+            }),
+            {
+              status: 502,
+              headers: { "content-type": "application/json" },
+            },
+          );
+        }
+        conversationId = String(data?.id ?? data?.conversation?.id ?? "");
+        if (conversationId) {
+          cookiesToSet.push({
+            name: "chat_cid",
+            value: conversationId,
+            maxAge: 60 * 60 * 24 * 30,
+          });
+        }
+        if (!cookies["chat_aid"]) {
+          cookiesToSet.push({
+            name: "chat_aid",
+            value: anonChatId,
+            maxAge: 60 * 60 * 24 * 30,
+          });
+        }
+      }
+
+      if (!conversationId) {
+        return new Response(
+          JSON.stringify({ error: "Conversa indisponível" }),
+          {
+            status: 500,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+
+      // Envia mensagem para a conversa
+      console.log("[chat/send] sending message", {
+        url: `${baseUrl}/chat_message/conversations/${conversationId}/messages`,
+        conversationId,
+        anonChatId,
+        contentPreview: content.slice(0, 80),
+      });
+      const resMsg = await fetch(
+        `${baseUrl}/chat_message/conversations/${conversationId}/messages`,
+        {
+          method: "POST",
+          headers,
+          body: JSON.stringify({
+            senderRole: "user",
+            content,
+            contentType: "text",
+          }),
+        },
+      );
+      const dataMsg = await resMsg.json().catch(() => ({}));
+      console.log("[chat/send] send message response", {
+        status: resMsg.status,
+        ok: resMsg.ok,
+        body: dataMsg,
+      });
+      if (!resMsg.ok) {
+        return new Response(
+          JSON.stringify({
+            error: String(
+              dataMsg?.message || dataMsg?.error || "Falha ao enviar",
+            ),
+          }),
+          {
+            status: 502,
+            headers: { "content-type": "application/json" },
+          },
+        );
+      }
+
+      const okRes = new Response(
+        JSON.stringify({ ok: true, user: { content }, assistant: null }),
         { headers: { "content-type": "application/json" } },
       );
+      return cookiesToSet.length > 0
+        ? withSetCookie(okRes, cookiesToSet)
+        : okRes;
     } catch (err) {
+      console.error("[chat/send] unexpected error", err);
       const message = err instanceof Error ? err.message : "Erro inesperado";
       return new Response(JSON.stringify({ error: message }), {
         status: 400,
