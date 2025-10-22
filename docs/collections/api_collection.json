@@ -1820,6 +1820,116 @@
           }
         }
       ]
+    },
+    {
+      "name": "Chat Conversations",
+      "description": "### Chat Conversations\nGerencia conversas, participantes e mensagens.\n\n**Campos principais**: status, assignedAgentId, lastMessageAt.\n**Relações**: Conversa com Chat Messages e Agents.",
+      "item": [
+        {
+          "name": "Abrir/Obter conversa",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/conversations",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat_message", "conversations"]
+            },
+            "description": "Cria uma nova conversa para o usuário anônimo (ou retorna a conversa aberta existente).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"anonChatId\": \"{{anonChatId}}\",\n  \"channel\": \"web\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Obter conversa",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/conversations/{{conversationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat_message", "conversations", "{{conversationId}}"]
+            },
+            "description": "Recupera os dados da conversa (status, agente atribuído, timestamps)."
+          }
+        },
+        {
+          "name": "Atualizar conversa",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/conversations/{{conversationId}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["chat_message", "conversations", "{{conversationId}}"]
+            },
+            "description": "Atualiza status da conversa e/ou atribui agente responsável.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"pending\",\n  \"assignedAgentId\": \"{{agentId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Listar mensagens",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/conversations/{{conversationId}}/messages?limit=50",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "chat_message",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ],
+              "query": [
+                { "key": "limit", "value": "50" },
+                { "key": "after", "value": "" }
+              ]
+            },
+            "description": "Retorna a timeline de mensagens (paginada ascendente). Use 'after' para paginação incremental."
+          }
+        },
+        {
+          "name": "Enviar mensagem",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/chat_message/conversations/{{conversationId}}/messages",
+              "host": ["{{baseUrl}}"],
+              "path": [
+                "chat_message",
+                "conversations",
+                "{{conversationId}}",
+                "messages"
+              ]
+            },
+            "description": "Envia uma mensagem na conversa (usuário, agente ou sistema).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"senderRole\": \"user\",\n  \"content\": \"Olá, preciso de ajuda com meu pedido.\",\n  \"contentType\": \"text\"\n}"
+            }
+          }
+        }
+      ]
     }
   ],
   "variable": [
@@ -1891,6 +2001,16 @@
     {
       "key": "userId",
       "value": "replace-with-user-id",
+      "type": "default"
+    },
+    {
+      "key": "conversationId",
+      "value": "replace-with-conversation-id",
+      "type": "default"
+    },
+    {
+      "key": "anonChatId",
+      "value": "replace-with-anon-chat-id",
       "type": "default"
     }
   ]
