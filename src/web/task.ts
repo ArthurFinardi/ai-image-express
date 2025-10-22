@@ -36,6 +36,47 @@ const runCommand = async (
   }
 };
 
+async function runPreflight() {
+  console.log("[web] Formatando código (deno fmt)...");
+  // Formata o diretório src por completo (inclui .ts/.tsx/.json/.css em src)
+  await runCommand(["fmt", "src"]);
+
+  console.log("[web] Executando lint (deno lint)...");
+  await runCommand(["lint", "src"]);
+
+  console.log("[web] Type-check dos arquivos da web (deno check)...");
+  const files = await collectWebSourceFiles();
+  if (files.length === 0) return;
+  const chunkSize = 40;
+  for (let i = 0; i < files.length; i += chunkSize) {
+    const chunk = files.slice(i, i + chunkSize);
+    await runCommand(["check", ...chunk]);
+  }
+}
+
+async function collectWebSourceFiles(): Promise<string[]> {
+  const result: string[] = [];
+  const base = "src/web" as const;
+  const includeExt = new Set([".ts", ".tsx"]);
+  const excludeDirs = new Set(["static", "build", "_fresh"]);
+
+  async function walk(dir: string) {
+    for await (const entry of Deno.readDir(dir)) {
+      const full = `${dir}/${entry.name}`;
+      if (entry.isDirectory) {
+        if (excludeDirs.has(entry.name)) continue;
+        await walk(full);
+      } else if (entry.isFile) {
+        if (full.endsWith(".d.ts")) continue;
+        const ext = full.slice(full.lastIndexOf("."));
+        if (includeExt.has(ext)) result.push(full);
+      }
+    }
+  }
+  await walk(base);
+  return result;
+}
+
 const spawnCommand = (
   commandArgs: string[],
   env: Record<string, string> = {},
@@ -88,6 +129,8 @@ const freshBuildArgs = [
  * Encerrar o processo encerra ambos os watchers.
  */
 if (args.has("--run")) {
+  // Pré-validação: formatar, lint e type-check antes de subir watchers
+  await runPreflight();
   console.log("[web] Building Tailwind CSS (one-off)...");
   await runCommand([...tailwindBaseArgs, "--minify"]);
 

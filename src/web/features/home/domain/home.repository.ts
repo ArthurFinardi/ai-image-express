@@ -1,4 +1,4 @@
-import type { HomeGreeting } from "../models/home.models.ts";
+import type { HomeGreeting } from "./entities/home.entity.ts";
 
 /**
  * Contrato do repositório da feature Home.
