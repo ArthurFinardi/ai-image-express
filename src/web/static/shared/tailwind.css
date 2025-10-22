@@ -1404,9 +1404,6 @@ html {
   .btn-primary {
     --btn-color: var(--fallback-p);
   }
-  .prose :where(code):not(:where([class~="not-prose"] *, pre *)) {
-    background-color: var(--fallback-b3, oklch(var(--b3)/1));
-  }
 }
 @supports (color: color-mix(in oklab, black, black)) {
   .btn-outline.btn-primary.btn-active {
@@ -2329,45 +2326,6 @@ html {
     --handleoffsetcalculator
   ) 0 0 3px var(--fallback-bc, oklch(var(--bc)/1)) inset;
 }
-:root .prose {
-  --tw-prose-body: var(--fallback-bc, oklch(var(--bc)/0.8));
-  --tw-prose-headings: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-lead: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-links: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-bold: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-counters: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-bullets: var(--fallback-bc, oklch(var(--bc)/0.5));
-  --tw-prose-hr: var(--fallback-bc, oklch(var(--bc)/0.2));
-  --tw-prose-quotes: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-quote-borders: var(--fallback-bc, oklch(var(--bc)/0.2));
-  --tw-prose-captions: var(--fallback-bc, oklch(var(--bc)/0.5));
-  --tw-prose-code: var(--fallback-bc, oklch(var(--bc)/1));
-  --tw-prose-pre-code: var(--fallback-nc, oklch(var(--nc)/1));
-  --tw-prose-pre-bg: var(--fallback-n, oklch(var(--n)/1));
-  --tw-prose-th-borders: var(--fallback-bc, oklch(var(--bc)/0.5));
-  --tw-prose-td-borders: var(--fallback-bc, oklch(var(--bc)/0.2));
-}
-.prose :where(code):not(:where([class~="not-prose"] *, pre *)) {
-  padding: 1px 8px;
-  border-radius: var(--rounded-badge);
-  font-weight: 400;
-  background-color: var(--fallback-bc, oklch(var(--bc)/0.1));
-}
-.prose
-  :where(code):not(:where([class~="not-prose"], [class~="not-prose"] *)):after,
-.prose
-  :where(code):not(
-    :where([class~="not-prose"], [class~="not-prose"] *)
-  ):before {
-  display: none;
-}
-.prose pre code {
-  border-radius: 0;
-  padding: 0;
-}
-.prose :where(tbody tr, thead):not(:where([class~="not-prose"] *)) {
-  border-bottom-color: var(--fallback-bc, oklch(var(--bc)/0.2));
-}
 .btm-nav-xs > :where(.active) {
   border-top-width: 1px;
 }
@@ -2666,9 +2624,6 @@ html {
 .mt-6 {
   margin-top: 1.5rem;
 }
-.inline {
-  display: inline;
-}
 .flex {
   display: flex;
 }
@@ -2719,12 +2674,6 @@ html {
 }
 .max-h-\[520px\] {
   max-height: 520px;
-}
-.max-h-\[70vh\] {
-  max-height: 70vh;
-}
-.max-h-\[49vh\] {
-  max-height: 49vh;
 }
 .min-h-\[240px\] {
   min-height: 240px;
@@ -2797,9 +2746,6 @@ html {
 }
 .max-w-xl {
   max-width: 36rem;
-}
-.max-w-none {
-  max-width: none;
 }
 .flex-1 {
   flex: 1 1 0%;
@@ -2980,10 +2926,6 @@ html {
 }
 .bg-error\/10 {
   background-color: var(--fallback-er, oklch(var(--er)/0.1));
-}
-.bg-primary {
-  --tw-bg-opacity: 1;
-  background-color: var(--fallback-p, oklch(var(--p)/var(--tw-bg-opacity)));
 }
 .bg-secondary\/10 {
   background-color: var(--fallback-s, oklch(var(--s)/0.1));
@@ -3235,10 +3177,6 @@ html {
 .text-primary {
   --tw-text-opacity: 1;
   color: var(--fallback-p, oklch(var(--p)/var(--tw-text-opacity)));
-}
-.text-primary-content {
-  --tw-text-opacity: 1;
-  color: var(--fallback-pc, oklch(var(--pc)/var(--tw-text-opacity)));
 }
 .text-secondary {
   --tw-text-opacity: 1;

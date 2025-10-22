@@ -1,0 +1,79 @@
+import type { AppError, Result } from "../../../core/index.ts";
+import type { Conversation } from "../domain/entities/conversation.entity.ts";
+import type { ConversationMessage } from "../domain/entities/conversation_message.entity.ts";
+import type { ConversationService } from "../domain/services/conversation.service.ts";
+
+export interface IConversationsViewModel {
+  openOrGet(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ): Promise<Result<Conversation, AppError>>;
+  get(id: string): Promise<Result<Conversation, AppError>>;
+  update(
+    payload: {
+      id: string;
+      status?: "open" | "pending" | "closed";
+      assignedAgentId?: string | null;
+    },
+  ): Promise<Result<Conversation, AppError>>;
+  sendMessage(
+    input: {
+      conversationId: string;
+      senderId?: string | null;
+      senderRole: "user" | "agent" | "system";
+      content: string;
+      contentType?: string;
+    },
+  ): Promise<Result<ConversationMessage, AppError>>;
+  listMessages(
+    input: { conversationId: string; limit?: number; after?: string },
+  ): Promise<Result<ConversationMessage[], AppError>>;
+}
+
+export class ConversationsViewModel implements IConversationsViewModel {
+  constructor(private readonly service: ConversationService) {}
+  openOrGet(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ) {
+    return this.service.openOrGet(input);
+  }
+  get(id: string) {
+    return this.service.getById(id);
+  }
+  update(
+    payload: {
+      id: string;
+      status?: "open" | "pending" | "closed";
+      assignedAgentId?: string | null;
+    },
+  ) {
+    return this.service.update(payload);
+  }
+  sendMessage(
+    input: {
+      conversationId: string;
+      senderId?: string | null;
+      senderRole: "user" | "agent" | "system";
+      content: string;
+      contentType?: string;
+    },
+  ) {
+    return this.service.sendMessage(input);
+  }
+  listMessages(
+    input: { conversationId: string; limit?: number; after?: string },
+  ) {
+    return this.service.listMessages(
+      input.conversationId,
+      input.limit ?? 50,
+      input.after,
+    );
+  }
+}
