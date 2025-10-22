@@ -9,7 +9,12 @@ export default function ChatLayout() {
         const main = document.getElementById("chat-main");
         if (main) {
           main.classList.remove("justify-center", "text-center");
-          main.classList.add("justify-end");
+          main.classList.add("justify-between");
+        }
+        const footerInner = document.getElementById("marketing-footer");
+        if (footerInner) {
+          footerInner.classList.remove("py-6");
+          footerInner.classList.add("py-3");
         }
       } catch {
         /* noop */

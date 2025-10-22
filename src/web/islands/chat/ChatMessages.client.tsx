@@ -1,0 +1,204 @@
+import { useEffect, useRef, useState } from "preact/hooks";
+import type { JSX } from "preact";
+
+type Role = "user" | "assistant";
+interface ChatMessage {
+  id: string;
+  role: Role;
+  content: string;
+  createdAt?: string;
+}
+
+const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+
+export default function ChatMessages() {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const listRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToEnd = () => {
+    try {
+      listRef.current?.scrollTo({
+        top: listRef.current.scrollHeight,
+        behavior: "smooth",
+      });
+    } catch {
+      /* noop */
+    }
+  };
+
+  useEffect(() => scrollToEnd(), [messages.length]);
+
+  useEffect(() => {
+    const onSend = async (e: Event) => {
+      const ev = e as CustomEvent<{ content?: string; files?: File[] }>;
+      const raw = (ev.detail?.content ?? "").trim();
+      const files = ev.detail?.files ?? [];
+      const hasAttachment = files.length > 0;
+      const content = raw ||
+        (hasAttachment
+          ? `Enviou ${files.length} arquivo${files.length > 1 ? "s" : ""}: ${
+            files.map((f) => f.name).join(", ")
+          }`
+          : "");
+      if (!content) return;
+
+      const userMsg: ChatMessage = { id: uid(), role: "user", content };
+      setMessages((arr) => {
+        const next = [...arr, userMsg];
+        if (arr.length === 0) {
+          try {
+            globalThis.dispatchEvent(new CustomEvent("chat:started"));
+          } catch {
+            /* noop */
+          }
+        }
+        return next;
+      });
+
+      const pendingId = uid();
+      setMessages((
+        arr,
+      ) => [...arr, {
+        id: pendingId,
+        role: "assistant",
+        content: "digitando...",
+      }]);
+      try {
+        const res = await fetch("/api/chat/send", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ content }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(String(data?.error || "Falha ao enviar"));
+        const replyContent = data?.assistant?.content || undefined;
+        setMessages((arr) =>
+          arr.map((m) =>
+            m.id === pendingId
+              ? { ...m, content: replyContent ?? m.content }
+              : m
+          )
+        );
+      } catch (_) {
+        // mantém 'digitando...' como stub
+      }
+    };
+    globalThis.addEventListener("chat:send", onSend as EventListener);
+    return () =>
+      globalThis.removeEventListener("chat:send", onSend as EventListener);
+  }, []);
+
+  if (messages.length === 0) return null;
+
+  return (
+    <section class="w-full">
+      {/* estilos customizados da barra de rolagem */}
+      <style>
+        {`
+        .chat-scroll { scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.35) transparent; }
+        .chat-scroll::-webkit-scrollbar { width: 10px; }
+        .chat-scroll::-webkit-scrollbar-track { background: transparent; }
+        .chat-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.35); border-radius: 9999px; }
+      `}
+      </style>
+      {/* container de rolagem ocupando toda a largura da tela para a barra ficar na borda direita */}
+      <div
+        ref={listRef}
+        class="chat-scroll overflow-auto bg-transparent"
+        style={{
+          maxHeight: "49vh",
+          marginLeft: "calc(50% - 50vw)",
+          marginRight: "calc(50% - 50vw)",
+        }}
+      >
+        {/* conteúdo centralizado com largura máxima */}
+        <div class="mx-auto w-full max-w-5xl px-4">
+          <div class="flex flex-col gap-3">
+            {messages.map((m) => (
+              <div
+                class={`flex ${
+                  m.role === "user" ? "justify-end" : "justify-start"
+                }`}
+              >
+                <MessageBubble role={m.role} content={m.content} />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function MessageBubble({ role, content }: { role: Role; content: string }) {
+  if (role === "user") {
+    return (
+      <div
+        class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
+        style={{ backgroundColor: "#1D293D", color: "#DCFCE7" }}
+      >
+        {content}
+      </div>
+    );
+  }
+  // agente: sem fundo, tipografia mais encorpada + markdown leve
+  const nodes = renderMarkdownJSX(content);
+  return (
+    <div class="max-w-[85%] text-sm text-base-content font-medium leading-relaxed">
+      {nodes.map((n, i) => <span key={i}>{n}</span>)}
+    </div>
+  );
+}
+
+function renderMarkdownJSX(src: string): Array<string | JSX.Element> {
+  const out: Array<string | JSX.Element> = [];
+  let last = 0;
+  const linkRe = /\[([^\]]+)\]\((https?:[^)]+)\)/g;
+  let m: RegExpExecArray | null;
+  while ((m = linkRe.exec(src)) !== null) {
+    if (m.index > last) out.push(...processInline(src.slice(last, m.index)));
+    const text = m[1];
+    const href = m[2];
+    out.push(
+      <a href={href} target="_blank" rel="noopener noreferrer">{text}</a>,
+    );
+    last = m.index + m[0].length;
+  }
+  if (last < src.length) out.push(...processInline(src.slice(last)));
+  return out;
+}
+
+function processInline(s: string): Array<string | JSX.Element> {
+  const parts: Array<string | JSX.Element> = [];
+  const codeRe = /`([^`]+)`/g;
+  let last = 0;
+  let m: RegExpExecArray | null;
+  while ((m = codeRe.exec(s)) !== null) {
+    if (m.index > last) parts.push(...processEmphasis(s.slice(last, m.index)));
+    parts.push(<code>{m[1]}</code>);
+    last = m.index + m[0].length;
+  }
+  if (last < s.length) parts.push(...processEmphasis(s.slice(last)));
+  return parts;
+}
+
+function processEmphasis(s: string): Array<string | JSX.Element> {
+  // bold **text** e itálico *text*
+  const out: Array<string | JSX.Element> = [];
+  const boldRe = /(\*\*[^*]+\*\*)/g;
+  const italicRe = /(\*[^*]+\*)/g;
+  const chunks = s.split(boldRe);
+  for (const chunk of chunks) {
+    if (/^\*\*[^*]+\*\*$/.test(chunk)) {
+      out.push(<strong>{chunk.slice(2, -2)}</strong>);
+    } else {
+      const parts = chunk.split(italicRe);
+      for (const p of parts) {
+        if (/^\*[^*]+\*$/.test(p)) out.push(<em>{p.slice(1, -1)}</em>);
+        else out.push(p);
+      }
+    }
+  }
+  return out;
+}

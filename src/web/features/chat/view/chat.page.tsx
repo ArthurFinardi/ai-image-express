@@ -4,6 +4,7 @@ import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
 import ChatPanel from "../../../islands/chat/ChatPanel.client.tsx";
+import ChatMessages from "../../../islands/chat/ChatMessages.client.tsx";
 import ChatLayout from "../../../islands/chat/ChatLayout.client.tsx";
 
 export const ChatPage = ({
@@ -78,6 +79,7 @@ export const ChatPage = ({
           {heroQuestion}
         </h1>
         <ChatLayout />
+        <ChatMessages />
         <ChatPanel placeholder={inputPlaceholder} attachLabel={attachLabel} />
       </main>
       <LoginModal

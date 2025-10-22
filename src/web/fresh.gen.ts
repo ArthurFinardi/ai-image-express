@@ -19,6 +19,7 @@ import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
 import * as $chat_ChatLayout_client from "./islands/chat/ChatLayout.client.tsx";
+import * as $chat_ChatMessages_client from "./islands/chat/ChatMessages.client.tsx";
 import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
 import * as $footer_index from "./islands/footer/index.ts";
@@ -54,6 +55,7 @@ const manifest = {
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,
     "./islands/chat/ChatLayout.client.tsx": $chat_ChatLayout_client,
+    "./islands/chat/ChatMessages.client.tsx": $chat_ChatMessages_client,
     "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
     "./islands/footer/index.ts": $footer_index,
