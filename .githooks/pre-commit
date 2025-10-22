@@ -27,6 +27,38 @@ if [[ ${#FORMAT_TARGETS[@]} -gt 0 ]]; then
   git add -- "${FORMAT_TARGETS[@]}"
 fi
 
+# Pré‑voo global antes do commit: formatação, lint e type‑check
+echo "[pre-commit] Verificando formatação do projeto (deno fmt --check src)" >&2
+deno fmt --check src
+
+echo "[pre-commit] Executando lint do projeto (deno lint src)" >&2
+deno lint src
+
+echo "[pre-commit] Type-check do projeto (deno check em lotes)" >&2
+# Coleta todos .ts/.tsx do diretório src, excluindo d.ts e saídas de build
+mapfile -d '' -t TS_FILES < <(
+  find src \
+    -type f \
+    \( -name '*.ts' -o -name '*.tsx' \) \
+    ! -name '*.d.ts' \
+    ! -path '*/_fresh/*' \
+    ! -path '*/build/*' \
+    ! -path '*/static/*' \
+    -print0
+)
+
+if [[ ${#TS_FILES[@]} -gt 0 ]]; then
+  CHUNK_SIZE=60
+  i=0
+  total=${#TS_FILES[@]}
+  while (( i < total )); do
+    # shellcheck disable=SC2206
+    chunk=("${TS_FILES[@]:i:CHUNK_SIZE}")
+    deno check "${chunk[@]}"
+    i=$(( i + CHUNK_SIZE ))
+  done
+fi
+
 DEST_DIR="$ROOT/supabase/migrations"
 mkdir -p "$DEST_DIR"
 
