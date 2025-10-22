@@ -4,6 +4,7 @@
 
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
+import * as $api_chat_send from "./routes/api/chat/send.ts";
 import * as $auth_callback from "./routes/auth/callback.tsx";
 import * as $chat from "./routes/chat.tsx";
 import * as $home from "./routes/home.tsx";
@@ -17,6 +18,7 @@ import * as $terms_of_use from "./routes/terms-of-use.tsx";
 import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
+import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
 import * as $footer_index from "./islands/footer/index.ts";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
@@ -34,6 +36,7 @@ const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
+    "./routes/api/chat/send.ts": $api_chat_send,
     "./routes/auth/callback.tsx": $auth_callback,
     "./routes/chat.tsx": $chat,
     "./routes/home.tsx": $home,
@@ -49,6 +52,7 @@ const manifest = {
     "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,
+    "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
     "./islands/footer/index.ts": $footer_index,
     "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,

@@ -2639,6 +2639,9 @@ html {
 .max-h-\[520px\] {
   max-height: 520px;
 }
+.max-h-\[50vh\] {
+  max-height: 50vh;
+}
 .min-h-\[240px\] {
   min-height: 240px;
 }
@@ -2708,6 +2711,9 @@ html {
 .max-w-xl {
   max-width: 36rem;
 }
+.max-w-\[85\%\] {
+  max-width: 85%;
+}
 .flex-1 {
   flex: 1 1 0%;
 }
@@ -2737,6 +2743,12 @@ html {
 }
 .items-center {
   align-items: center;
+}
+.justify-start {
+  justify-content: flex-start;
+}
+.justify-end {
+  justify-content: flex-end;
 }
 .justify-center {
   justify-content: center;
@@ -2898,6 +2910,10 @@ html {
 }
 .bg-white\/90 {
   background-color: hsla(0, 0%, 100%, 0.9);
+}
+.bg-primary {
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-p, oklch(var(--p)/var(--tw-bg-opacity)));
 }
 .bg-gradient-to-br {
   background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
@@ -3144,6 +3160,10 @@ html {
 .text-warning-content {
   --tw-text-opacity: 1;
   color: var(--fallback-wac, oklch(var(--wac)/var(--tw-text-opacity)));
+}
+.text-primary-content {
+  --tw-text-opacity: 1;
+  color: var(--fallback-pc, oklch(var(--pc)/var(--tw-text-opacity)));
 }
 .antialiased {
   -webkit-font-smoothing: antialiased;

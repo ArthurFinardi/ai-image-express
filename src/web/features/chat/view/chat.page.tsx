@@ -3,7 +3,7 @@ import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx"
 import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
-import { ChatPanel } from "./components/chat.panel.tsx";
+import ChatPanel from "../../../islands/chat/ChatPanel.client.tsx";
 
 export const ChatPage = ({
   brandName,

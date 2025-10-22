@@ -33,6 +33,8 @@ export interface ChatMessageSnapshot {
   active: boolean;
   createdAt: string;
   updatedAt: string;
+  email: string | null;
+  chatId: string | null;
 }
 
 export type ChatMessageRole = "agent" | "customer" | "system";
@@ -56,6 +58,8 @@ export interface CreateChatMessageRequest {
   role: ChatMessageRole;
   content: string;
   audioUrl?: string | null;
+  email: string | null;
+  chatId: string | null;
 }
 
 /**
@@ -117,6 +121,14 @@ export class ChatMessage {
     return this.snapshot.updatedAt;
   }
 
+  get email(): string | null {
+    return this.snapshot.email;
+  }
+
+  get chatId(): string | null {
+    return this.snapshot.chatId;
+  }
+
   /**
    * Retorna snapshot serializavel da entidade.
    * Exemplo de uso:
@@ -162,6 +174,8 @@ export class ChatMessage {
         active: true,
         createdAt: now,
         updatedAt: now,
+        email: payload.email,
+        chatId: payload.chatId,
       }),
     ).unwrap();
   }
@@ -277,6 +291,8 @@ const validateSnapshot = (
     role: snapshot.role,
     content: snapshot.content,
     audioUrl: snapshot.audioUrl ?? undefined,
+    email: snapshot.email ?? null,
+    chatId: snapshot.chatId ?? null,
   });
   if (payloadValidation.isError()) {
     return payloadValidation;

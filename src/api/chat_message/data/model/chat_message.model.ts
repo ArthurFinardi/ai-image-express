@@ -18,6 +18,8 @@ export interface ChatMessageRecord {
   active: boolean;
   created_at: string;
   updated_at: string;
+  email: string | null;
+  chat_id: string | null;
 }
 
 /**
@@ -46,6 +48,8 @@ export class ChatMessageModel {
         active: snapshot.active,
         created_at: snapshot.createdAt,
         updated_at: snapshot.updatedAt,
+        email: snapshot.email,
+        chat_id: snapshot.chatId,
       }),
     ).unwrap();
   }
@@ -71,6 +75,8 @@ export class ChatMessageModel {
         active: record.active,
         createdAt: record.created_at,
         updatedAt: record.updated_at,
+        email: record.email,
+        chatId: record.chat_id,
       }),
     );
     if (restored.isError()) {
@@ -121,6 +127,8 @@ export class ChatMessageModel {
       active: this.record.active,
       createdAt: this.record.created_at,
       updatedAt: this.record.updated_at,
+      email: this.record.email,
+      chatId: this.record.chat_id,
     });
   }
 
