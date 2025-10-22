@@ -2,7 +2,7 @@ import type { Handlers } from "$fresh/server.ts";
 import { clearSessionCookies } from "../features/auth/data/infra/session.server.ts";
 
 export const handler: Handlers = {
-  async GET(req) {
+  GET(req) {
     const headers = new Headers();
     for (const c of clearSessionCookies()) headers.append("set-cookie", c);
     const url = new URL(req.url);
@@ -10,7 +10,7 @@ export const handler: Handlers = {
     headers.set("location", url.toString());
     return new Response(null, { status: 307, headers });
   },
-  async POST(req) {
+  POST(_req) {
     const headers = new Headers();
     for (const c of clearSessionCookies()) headers.append("set-cookie", c);
     headers.set("content-type", "application/json");

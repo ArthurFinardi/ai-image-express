@@ -83,7 +83,7 @@ export default function ProductsTablePanel(
     return () => globalThis.removeEventListener("products:updated", handler);
   }, []);
 
-  const columns = [
+  const columns: ColumnDef<ProductListItem>[] = [
     {
       id: "id",
       header: "ID",
@@ -190,7 +190,7 @@ export default function ProductsTablePanel(
       <DataTable<ProductListItem>
         rows={rows}
         rowKey={(r) => r.id}
-        columns={columns as any}
+        columns={columns}
         selectedId={selected}
         onRowClick={(row) => select(row.id)}
         class="w-full"
@@ -239,17 +239,19 @@ function sortRows(
   order: "asc" | "desc",
 ): ProductListItem[] {
   const copy = [...rows];
-  copy.sort((a: any, b: any) => {
-    const va = key === "price"
-      ? Number(a.priceCents)
-      : key === "createdAt"
-      ? new Date(a.createdAt ?? 0).getTime()
-      : String(a[key] ?? "").toLowerCase();
-    const vb = key === "price"
-      ? Number(b.priceCents)
-      : key === "createdAt"
-      ? new Date(b.createdAt ?? 0).getTime()
-      : String(b[key] ?? "").toLowerCase();
+  copy.sort((a, b) => {
+    let va: number | string = "";
+    let vb: number | string = "";
+    if (key === "price") {
+      va = a.priceCents;
+      vb = b.priceCents;
+    } else if (key === "createdAt") {
+      va = new Date(a.createdAt ?? 0).getTime();
+      vb = new Date(b.createdAt ?? 0).getTime();
+    } else if (key === "title") {
+      va = (a.title ?? "").toLowerCase();
+      vb = (b.title ?? "").toLowerCase();
+    }
     if (va < vb) return order === "asc" ? -1 : 1;
     if (va > vb) return order === "asc" ? 1 : -1;
     return 0;

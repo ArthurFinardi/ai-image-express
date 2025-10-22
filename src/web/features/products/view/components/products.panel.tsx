@@ -9,7 +9,7 @@ export const ProductsPanel = ({ items, selected }: ProductsViewModel) => (
       <ProductDetailsPanel initialProduct={selected ?? null} />
     </div>
     <div class="lg:col-span-2">
-      <ProductsTablePanel items={items as any} selectedId={selected?.id} />
+      <ProductsTablePanel items={items} selectedId={selected?.id} />
     </div>
   </div>
 );

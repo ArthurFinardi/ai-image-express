@@ -1,0 +1,20 @@
+import { useEffect } from "preact/hooks";
+
+export default function ChatLayout() {
+  useEffect(() => {
+    const onStart = () => {
+      try {
+        const hero = document.getElementById("chat-hero");
+        if (hero) hero.style.display = "none";
+        const main = document.getElementById("chat-main");
+        if (main) {
+          main.classList.remove("justify-center", "text-center");
+          main.classList.add("justify-end");
+        }
+      } catch {}
+    };
+    globalThis.addEventListener("chat:started", onStart);
+    return () => globalThis.removeEventListener("chat:started", onStart);
+  }, []);
+  return null;
+}

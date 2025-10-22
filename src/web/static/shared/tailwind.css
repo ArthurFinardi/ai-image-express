@@ -1934,6 +1934,11 @@ html {
   transform: rotate(225deg);
   margin-top: 0;
 }
+.mockup-phone .display {
+  overflow: hidden;
+  border-radius: 40px;
+  margin-top: -25px;
+}
 .mockup-browser .mockup-browser-toolbar .input {
   position: relative;
   margin-left: auto;
@@ -2639,8 +2644,8 @@ html {
 .max-h-\[520px\] {
   max-height: 520px;
 }
-.max-h-\[50vh\] {
-  max-height: 50vh;
+.max-h-\[70vh\] {
+  max-height: 70vh;
 }
 .min-h-\[240px\] {
   min-height: 240px;
@@ -2705,14 +2710,14 @@ html {
 .max-w-7xl {
   max-width: 80rem;
 }
+.max-w-\[85\%\] {
+  max-width: 85%;
+}
 .max-w-md {
   max-width: 28rem;
 }
 .max-w-xl {
   max-width: 36rem;
-}
-.max-w-\[85\%\] {
-  max-width: 85%;
 }
 .flex-1 {
   flex: 1 1 0%;
@@ -2894,6 +2899,10 @@ html {
 .bg-error\/10 {
   background-color: var(--fallback-er, oklch(var(--er)/0.1));
 }
+.bg-primary {
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-p, oklch(var(--p)/var(--tw-bg-opacity)));
+}
 .bg-secondary\/10 {
   background-color: var(--fallback-s, oklch(var(--s)/0.1));
 }
@@ -2910,10 +2919,6 @@ html {
 }
 .bg-white\/90 {
   background-color: hsla(0, 0%, 100%, 0.9);
-}
-.bg-primary {
-  --tw-bg-opacity: 1;
-  background-color: var(--fallback-p, oklch(var(--p)/var(--tw-bg-opacity)));
 }
 .bg-gradient-to-br {
   background-image: linear-gradient(to bottom right, var(--tw-gradient-stops));
@@ -3149,6 +3154,10 @@ html {
   --tw-text-opacity: 1;
   color: var(--fallback-p, oklch(var(--p)/var(--tw-text-opacity)));
 }
+.text-primary-content {
+  --tw-text-opacity: 1;
+  color: var(--fallback-pc, oklch(var(--pc)/var(--tw-text-opacity)));
+}
 .text-secondary {
   --tw-text-opacity: 1;
   color: var(--fallback-s, oklch(var(--s)/var(--tw-text-opacity)));
@@ -3160,10 +3169,6 @@ html {
 .text-warning-content {
   --tw-text-opacity: 1;
   color: var(--fallback-wac, oklch(var(--wac)/var(--tw-text-opacity)));
-}
-.text-primary-content {
-  --tw-text-opacity: 1;
-  color: var(--fallback-pc, oklch(var(--pc)/var(--tw-text-opacity)));
 }
 .antialiased {
   -webkit-font-smoothing: antialiased;

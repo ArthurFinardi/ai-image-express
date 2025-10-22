@@ -51,13 +51,13 @@ export class AuthService {
 
   async checkEmailExists(rawEmail: AuthEmail): Promise<boolean> {
     const email = this.checkEmailFormat(rawEmail);
-    return this.repo.checkEmailExists(email);
+    return await this.repo.checkEmailExists(email);
   }
 
   async signIn(payload: AuthCredentials): Promise<SessionResult> {
     const email = this.checkEmailFormat(payload.email);
     if (!payload.password) throw new Error("Senha obrigatória");
-    return this.repo.signIn({ email, password: payload.password });
+    return await this.repo.signIn({ email, password: payload.password });
   }
 
   async signUp(
@@ -65,7 +65,7 @@ export class AuthService {
   ): Promise<SessionResult | { next: "otp" }> {
     const email = this.checkEmailFormat(payload.email);
     this.checkPasswordStrength(payload.password);
-    return this.repo.signUp({ email, password: payload.password });
+    return await this.repo.signUp({ email, password: payload.password });
   }
 
   async verifyOtp(
@@ -74,7 +74,7 @@ export class AuthService {
   ): Promise<SessionResult> {
     const email = this.checkEmailFormat(rawEmail);
     const code = this.checkOtp(rawCode);
-    return this.repo.verifyOtp(email, code);
+    return await this.repo.verifyOtp(email, code);
   }
 
   async signOut(): Promise<void> {

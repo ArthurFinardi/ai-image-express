@@ -6,11 +6,11 @@ import privacyDoc from "../../../static/terms/police.json" with {
 };
 
 export class TermsRepository implements ITermsRepository {
-  async readTermsOfUse(): Promise<TermsDocument> {
-    return termsDoc as TermsDocument;
+  readTermsOfUse(): Promise<TermsDocument> {
+    return Promise.resolve(termsDoc as TermsDocument);
   }
-  async readPrivacyPolicy(): Promise<TermsDocument> {
-    return privacyDoc as TermsDocument;
+  readPrivacyPolicy(): Promise<TermsDocument> {
+    return Promise.resolve(privacyDoc as TermsDocument);
   }
 }
 

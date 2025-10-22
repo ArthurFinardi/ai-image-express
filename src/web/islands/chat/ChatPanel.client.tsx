@@ -84,13 +84,8 @@ export default function ChatPanel(
     <section class="w-full max-w-5xl">
       <div
         ref={listRef}
-        class="mb-4 max-h-[50vh] overflow-auto rounded-2xl border border-base-200 bg-base-100 p-4"
+        class="mb-4 max-h-[70vh] overflow-auto rounded-2xl border border-base-200 bg-base-100 p-4"
       >
-        {messages.length === 0 && (
-          <p class="text-center text-sm text-base-content/60">
-            Comece a conversa digitando uma mensagem abaixo.
-          </p>
-        )}
         <div class="flex flex-col gap-3">
           {messages.map((m) => (
             <div

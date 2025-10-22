@@ -9,8 +9,10 @@ import type { IHomeRepository } from "../domain/home.repository.ts";
  * o client de dados apropriado.
  */
 export class HomeRepository implements IHomeRepository {
-  async getGreeting(): Promise<HomeGreeting> {
-    return { message: "Entre com suas credenciais para continuar." };
+  getGreeting(): Promise<HomeGreeting> {
+    return Promise.resolve({
+      message: "Entre com suas credenciais para continuar.",
+    });
   }
 }
 

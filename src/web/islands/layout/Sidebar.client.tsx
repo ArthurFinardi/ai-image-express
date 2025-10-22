@@ -25,7 +25,9 @@ export default function Sidebar(
     try {
       const stored = globalThis.localStorage.getItem("dash.sidebar.collapsed");
       if (stored != null) setCollapsed(stored === "1");
-    } catch {}
+    } catch (_err) {
+      // ignore access errors (private mode / SSR)
+    }
   }, []);
 
   useEffect(() => {
@@ -34,7 +36,9 @@ export default function Sidebar(
         "dash.sidebar.collapsed",
         collapsed ? "1" : "0",
       );
-    } catch {}
+    } catch (_err) {
+      // ignore write errors
+    }
   }, [collapsed]);
 
   const widthClass = collapsed ? "w-16" : "w-64";

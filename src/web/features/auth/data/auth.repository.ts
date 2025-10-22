@@ -16,40 +16,43 @@ export class AuthRepository implements IAuthRepository {
     private readonly client: ISupabaseAuthClient = new SupabaseAuthClient(),
   ) {}
 
-  async getBrandName(): Promise<string> {
-    return "Image Express AI";
+  getBrandName(): Promise<string> {
+    return Promise.resolve("Image Express AI");
   }
 
-  async getLoginFormConfig(): Promise<LoginFormConfig> {
-    return {
+  getLoginFormConfig(): Promise<LoginFormConfig> {
+    return Promise.resolve({
       title: "Entrar ou cadastrar",
       subtitle:
         "Voce vai poder aproveitar respostas inteligentes e, alem disso, carregar imagens, arquivos e muito mais.",
       submitLabel: "Continuar",
       emailPlaceholder: "Digite seu e-mail",
-    };
+    });
   }
 
-  async getLinks(): Promise<{ termsHref: string; privacyHref: string }> {
-    return { termsHref: "/terms-of-use", privacyHref: "/privacy-policy" };
+  getLinks(): Promise<{ termsHref: string; privacyHref: string }> {
+    return Promise.resolve({
+      termsHref: "/terms-of-use",
+      privacyHref: "/privacy-policy",
+    });
   }
 
   async checkEmailExists(email: AuthEmail): Promise<boolean> {
-    return this.client.adminGetUserByEmail(email);
+    return await this.client.adminGetUserByEmail(email);
   }
 
   async signIn(credentials: AuthCredentials): Promise<SessionResult> {
-    return this.client.signIn(credentials.email, credentials.password);
+    return await this.client.signIn(credentials.email, credentials.password);
   }
 
   async signUp(
     credentials: AuthCredentials,
   ): Promise<SessionResult | { next: "otp" }> {
-    return this.client.signUp(credentials.email, credentials.password);
+    return await this.client.signUp(credentials.email, credentials.password);
   }
 
   async verifyOtp(email: AuthEmail, code: OtpCode): Promise<SessionResult> {
-    return this.client.verifyOtp(email, code);
+    return await this.client.verifyOtp(email, code);
   }
 
   async signOut(): Promise<void> {

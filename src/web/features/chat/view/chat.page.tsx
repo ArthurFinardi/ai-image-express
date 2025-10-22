@@ -4,6 +4,7 @@ import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
 import ChatPanel from "../../../islands/chat/ChatPanel.client.tsx";
+import ChatLayout from "../../../islands/chat/ChatLayout.client.tsx";
 
 export const ChatPage = ({
   brandName,
@@ -62,8 +63,12 @@ export const ChatPage = ({
         primaryAction={primaryAction}
         secondaryActions={secondaryActions}
       />
-      <main class="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center">
+      <main
+        id="chat-main"
+        class="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
+      >
         <h1
+          id="chat-hero"
           class="text-4xl font-bold text-base-content"
           style={{
             fontFamily: "'Roboto', sans-serif",
@@ -72,6 +77,7 @@ export const ChatPage = ({
         >
           {heroQuestion}
         </h1>
+        <ChatLayout />
         <ChatPanel placeholder={inputPlaceholder} attachLabel={attachLabel} />
       </main>
       <LoginModal

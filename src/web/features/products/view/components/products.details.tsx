@@ -69,6 +69,7 @@ export const ProductsDetails = ({ product }: ProductsDetailsProps) => (
             <div class="flex items-center gap-3">
               <button class="btn btn-primary" type="submit">Salvar</button>
               <button
+                type="button"
                 class="btn"
                 formMethod="post"
                 name="action"

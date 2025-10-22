@@ -171,21 +171,9 @@ export const App = ({ children }: AppProps) => (
         crossOrigin="anonymous"
         referrerpolicy="no-referrer"
       />
-      <style
-        dangerouslySetInnerHTML={{
-          __html: themeCss,
-        }}
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: themeToggleScript,
-        }}
-      />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: authHashScript,
-        }}
-      />
+      <style>{themeCss}</style>
+      <script>{themeToggleScript}</script>
+      <script>{authHashScript}</script>
     </head>
     <body class={BASE_BODY_CLASS}>
       {children}

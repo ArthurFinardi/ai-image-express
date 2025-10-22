@@ -100,7 +100,9 @@ export default function AuthFlowModalClient({
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(String((data as any)?.error || "Falha na requisição"));
+        const msg = (data && (data.error || data.message)) ||
+          "Falha na requisição";
+        throw new Error(String(msg));
       }
       return data as Record<string, unknown>;
     } catch (err) {
@@ -115,14 +117,16 @@ export default function AuthFlowModalClient({
     e.preventDefault();
     const data = await submit({ action: "check-email", email });
     if (!data) return;
-    setStep((data as any).exists ? "password" : "signup");
+    const exists = Boolean((data as Record<string, unknown>).exists);
+    setStep(exists ? "password" : "signup");
   };
 
   const onSubmitPassword = async (e: Event) => {
     e.preventDefault();
     const data = await submit({ action: "sign-in", email, password });
     if (!data) return;
-    if ((data as any).ok) globalThis.location.href = "/home";
+    const ok = Boolean((data as Record<string, unknown>).ok);
+    if (ok) globalThis.location.href = "/home";
   };
 
   const onSubmitSignup = async (e: Event) => {
@@ -133,15 +137,18 @@ export default function AuthFlowModalClient({
     }
     const data = await submit({ action: "sign-up", email, password });
     if (!data) return;
-    if ((data as any).next === "otp") setStep("otp");
-    else if ((data as any).ok) globalThis.location.href = "/home";
+    const next = (data as Record<string, unknown>).next;
+    const ok = Boolean((data as Record<string, unknown>).ok);
+    if (next === "otp") setStep("otp");
+    else if (ok) globalThis.location.href = "/home";
   };
 
   const onSubmitOtp = async (e: Event) => {
     e.preventDefault();
     const data = await submit({ action: "verify-otp", email, token: otp });
     if (!data) return;
-    if ((data as any).ok) globalThis.location.href = "/home";
+    const ok = Boolean((data as Record<string, unknown>).ok);
+    if (ok) globalThis.location.href = "/home";
   };
 
   const handleDialogClick = (

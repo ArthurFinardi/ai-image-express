@@ -43,7 +43,7 @@ export class ProductsService {
       throw new Error("Preço deve ser maior que zero");
     }
     const active = payload.active ?? true;
-    return this.repo.create({
+    return await this.repo.create({
       id: "", // ignorado no create
       title: payload.title.trim(),
       description: payload.description ?? null,
@@ -72,7 +72,7 @@ export class ProductsService {
       }
       payload.priceCents = Math.round(payload.priceCents);
     }
-    return this.repo.update(id, payload as any);
+    return await this.repo.update(id, payload as Partial<Omit<Product, "id">>);
   }
 
   async toggleActive(id: string, active: boolean): Promise<void> {
