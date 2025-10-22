@@ -21,6 +21,7 @@ import * as $auth_index from "./islands/auth/index.ts";
 import * as $chat_ChatLayout_client from "./islands/chat/ChatLayout.client.tsx";
 import * as $chat_ChatMessages_client from "./islands/chat/ChatMessages.client.tsx";
 import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
+import * as $chat_ChatSidebar_client from "./islands/chat/ChatSidebar.client.tsx";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
 import * as $footer_index from "./islands/footer/index.ts";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
@@ -57,6 +58,7 @@ const manifest = {
     "./islands/chat/ChatLayout.client.tsx": $chat_ChatLayout_client,
     "./islands/chat/ChatMessages.client.tsx": $chat_ChatMessages_client,
     "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,
+    "./islands/chat/ChatSidebar.client.tsx": $chat_ChatSidebar_client,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
     "./islands/footer/index.ts": $footer_index,
     "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,

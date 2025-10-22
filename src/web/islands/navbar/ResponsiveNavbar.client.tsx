@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import type { JSX } from "preact";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
 import { useAuth } from "../../shared/auth/useAuth.client.ts";
 
@@ -86,7 +87,6 @@ const renderDesktopAction = (action: NavbarAction) => {
       </a>
     );
   }
-
   return (
     <a href={getHref(action)} class="text-sm font-medium text-base-content">
       {action.label}
@@ -148,35 +148,75 @@ const ResponsiveNavbarClient = ({
   const toggleMenu = () => setIsMenuOpen((open) => !open);
   const closeMenu = () => setIsMenuOpen(false);
 
-  const primaryButton = primaryAction.mode === "modal"
-    ? (
-      <button
-        type="button"
-        data-login-modal-open
-        class="rounded-full px-4 py-2 text-sm font-semibold transition"
-        style={{
-          backgroundColor: "#1D293D",
-          color: "#DCFCE7",
-          boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-        }}
-        onClick={handleAction(primaryAction)}
-      >
-        {primaryAction.label}
-      </button>
-    )
-    : (
-      <a
-        href={getHref(primaryAction, "/login")}
-        class="rounded-full px-4 py-2 text-sm font-semibold transition"
-        style={{
-          backgroundColor: "#1D293D",
-          color: "#DCFCE7",
-          boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-        }}
-      >
-        {primaryAction.label}
-      </a>
-    );
+  const hideAuthCtas = status === "authenticated";
+  let primaryButton: JSX.Element | null = null;
+  if (!hideAuthCtas) {
+    if (primaryAction.mode === "modal") {
+      primaryButton = (
+        <button
+          type="button"
+          data-login-modal-open
+          class="rounded-full px-4 py-2 text-sm font-semibold transition"
+          style={{
+            backgroundColor: "#1D293D",
+            color: "#DCFCE7",
+            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+          }}
+          onClick={handleAction(primaryAction)}
+        >
+          {primaryAction.label}
+        </button>
+      );
+    } else {
+      primaryButton = (
+        <a
+          href={getHref(primaryAction, "/login")}
+          class="rounded-full px-4 py-2 text-sm font-semibold transition"
+          style={{
+            backgroundColor: "#1D293D",
+            color: "#DCFCE7",
+            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+          }}
+        >
+          {primaryAction.label}
+        </a>
+      );
+    }
+  }
+
+  // mobile primary action (precomputed to simplify JSX)
+  const primaryMobile = !hideAuthCtas
+    ? (primaryAction.mode === "modal"
+      ? (
+        <button
+          type="button"
+          data-login-modal-open
+          class="rounded-full px-4 py-2 text-sm font-semibold transition"
+          style={{
+            backgroundColor: "#1D293D",
+            color: "#DCFCE7",
+            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+          }}
+          onClick={handleAction(primaryAction, closeMenu)}
+        >
+          {primaryAction.label}
+        </button>
+      )
+      : (
+        <a
+          href={getHref(primaryAction, "/login")}
+          class="rounded-full px-4 py-2 text-sm font-semibold transition"
+          style={{
+            backgroundColor: "#1D293D",
+            color: "#DCFCE7",
+            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+          }}
+          onClick={() => closeMenu()}
+        >
+          {primaryAction.label}
+        </a>
+      ))
+    : null;
 
   return (
     <header class="w-full">
@@ -206,46 +246,17 @@ const ResponsiveNavbarClient = ({
           </button>
         </div>
 
-        <div class="flex items-center gap-4 md:hidden">
-          {primaryAction.mode === "modal"
-            ? (
-              <button
-                type="button"
-                data-login-modal-open
-                class="rounded-full px-4 py-2 text-sm font-semibold transition"
-                style={{
-                  backgroundColor: "#1D293D",
-                  color: "#DCFCE7",
-                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-                }}
-                onClick={handleAction(primaryAction, closeMenu)}
-              >
-                {primaryAction.label}
-              </button>
-            )
-            : (
-              <a
-                href={getHref(primaryAction, "/login")}
-                class="rounded-full px-4 py-2 text-sm font-semibold transition"
-                style={{
-                  backgroundColor: "#1D293D",
-                  color: "#DCFCE7",
-                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-                }}
-                onClick={() => closeMenu()}
-              >
-                {primaryAction.label}
-              </a>
-            )}
-        </div>
+        <div class="flex items-center gap-4 md:hidden">{primaryMobile}</div>
 
         <div class="hidden items-center gap-4 md:flex">
           {primaryButton}
-          {secondaryActions.map((action) => (
-            <div key={`${action.variant}-${action.href ?? action.label}`}>
-              {renderDesktopAction(action)}
-            </div>
-          ))}
+          {(hideAuthCtas
+            ? secondaryActions.filter((a) => a.variant === "icon")
+            : secondaryActions).map((action) => (
+              <div key={`${action.variant}-${action.href ?? action.label}`}>
+                {renderDesktopAction(action)}
+              </div>
+            ))}
           {status === "authenticated" && (
             <a
               href="/logout"

@@ -4,6 +4,7 @@ import { createAuthRepository } from "../features/auth/data/auth.repository.ts";
 import { AuthService } from "../features/auth/domain/auth.service.ts";
 import { makeSessionCookies } from "../features/auth/data/infra/session.server.ts";
 import { getAnonAuthClient } from "../features/auth/data/infra/supabase.auth.client.ts";
+import { syncUserOnLogin } from "../features/auth/data/user.sync.ts";
 
 /**
  * Rota publica de login acessivel em `/login`.
@@ -33,6 +34,10 @@ export const handler: Handlers = {
         const email = String(body?.email ?? "");
         const password = String(body?.password ?? "");
         const session = await service.signIn({ email, password });
+        // upsert user on every successful login
+        try {
+          await syncUserOnLogin(email);
+        } catch (_) { /* noop */ }
         const headers = new Headers({ "content-type": "application/json" });
         for (const c of makeSessionCookies(session)) {
           headers.append("set-cookie", c);
@@ -50,6 +55,9 @@ export const handler: Handlers = {
           });
         }
         // Caso signUp retorne sessão (confirm email desativado), já seta cookies.
+        try {
+          await syncUserOnLogin(email);
+        } catch (_) { /* noop */ }
         const headers = new Headers({ "content-type": "application/json" });
         for (const c of makeSessionCookies(result)) {
           headers.append("set-cookie", c);
@@ -61,6 +69,9 @@ export const handler: Handlers = {
         const email = String(body?.email ?? "");
         const token = String(body?.token ?? "");
         const session = await service.verifyOtp(email, token);
+        try {
+          await syncUserOnLogin(email);
+        } catch (_) { /* noop */ }
         const headers = new Headers({ "content-type": "application/json" });
         for (const c of makeSessionCookies(session)) {
           headers.append("set-cookie", c);
@@ -89,6 +100,10 @@ export const handler: Handlers = {
           });
         }
         const headers = new Headers({ "content-type": "application/json" });
+        try {
+          const email = data.user.email ?? "";
+          if (email) await syncUserOnLogin(String(email));
+        } catch (_) { /* noop */ }
         for (
           const c of makeSessionCookies({
             access_token: access,

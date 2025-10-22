@@ -20,7 +20,21 @@ export default function ChatLayout() {
         /* noop */
       }
     };
+    const onReset = () => {
+      try {
+        const hero = document.getElementById("chat-hero");
+        if (hero) hero.style.display = "";
+        const main = document.getElementById("chat-main");
+        if (main) {
+          main.classList.remove("justify-between");
+          main.classList.add("justify-center", "text-center");
+        }
+      } catch {
+        /* noop */
+      }
+    };
     globalThis.addEventListener("chat:started", onStart);
+    globalThis.addEventListener("chat:reset", onReset);
     return () => globalThis.removeEventListener("chat:started", onStart);
   }, []);
   return null;

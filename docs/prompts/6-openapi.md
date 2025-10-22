@@ -1,6 +1,9 @@
 # Objetivo
 
-Recriar todo o módulo `src/core/openapi/`, garantindo que os middlewares para Scalar, Swagger e o ponto de orquestração (`openapi.ts`) sejam idênticos ao estado de referência atual, incluindo a atualização do barrel `src/core/openapi/index.ts` e a exportação necessária em `src/deps.ts`.
+Recriar todo o módulo `src/core/openapi/`, garantindo que os middlewares para
+Scalar, Swagger e o ponto de orquestração (`openapi.ts`) sejam idênticos ao
+estado de referência atual, incluindo a atualização do barrel
+`src/core/openapi/index.ts` e a exportação necessária em `src/deps.ts`.
 
 # Instruções
 
@@ -9,7 +12,7 @@ Recriar todo o módulo `src/core/openapi/`, garantindo que os middlewares para S
 
 ```ts
 export { swaggerUI } from "npm:@hono/swagger-ui@0.2.1";
-export { Scalar, apiReference } from "npm:@scalar/hono-api-reference@0.9.22";
+export { apiReference, Scalar } from "npm:@scalar/hono-api-reference@0.9.22";
 ```
 
 2. **Implementar `src/core/openapi/scalar.ts`**
@@ -144,4 +147,7 @@ export * from "./openapi.ts";
 
 # Resultado esperado
 
-Após seguir este prompt, o módulo `src/core/openapi/` deve estar idêntico ao estado de referência: middlewares consistentes para Scalar e Swagger, um ponto único de criação (`createOpenApiDocs`) e o barrel atualizado, utilizando apenas dependências exportadas através de `src/deps.ts`.
+Após seguir este prompt, o módulo `src/core/openapi/` deve estar idêntico ao
+estado de referência: middlewares consistentes para Scalar e Swagger, um ponto
+único de criação (`createOpenApiDocs`) e o barrel atualizado, utilizando apenas
+dependências exportadas através de `src/deps.ts`.

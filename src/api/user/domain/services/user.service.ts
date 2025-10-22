@@ -21,6 +21,7 @@ import type { IUserRepository } from "../repositories/index.ts";
  */
 export interface UserService {
   getById(id: string): Promise<Result<User, AppError>>;
+  getByEmail(email: string): Promise<Result<User, AppError>>;
   getByName(term: string): Promise<Result<User[], AppError>>;
   listAll(): Promise<Result<User[], AppError>>;
   create(payload: CreateUserRequest): Promise<Result<User, AppError>>;
@@ -48,6 +49,17 @@ export class UserServiceImpl implements UserService {
       return result.Error<User[], AppError>(validation.ErrorValue()).unwrap();
     }
     return await this.repository.findByName(term);
+  }
+
+  async getByEmail(email: string): Promise<Result<User, AppError>> {
+    const e = email.trim().toLowerCase();
+    const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!regex.test(e)) {
+      return result.Error<User, AppError>(
+        createAppError("USER_INVALID_EMAIL", "Email invalido"),
+      ).unwrap();
+    }
+    return await this.repository.findByEmail(e);
   }
 
   async listAll(): Promise<Result<User[], AppError>> {

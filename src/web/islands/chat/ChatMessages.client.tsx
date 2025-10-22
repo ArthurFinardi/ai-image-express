@@ -28,6 +28,13 @@ export default function ChatMessages() {
 
   useEffect(() => scrollToEnd(), [messages.length]);
 
+  // Permite resetar a UI do chat (nova conversa)
+  useEffect(() => {
+    const onReset = () => setMessages([]);
+    globalThis.addEventListener("chat:reset", onReset);
+    return () => globalThis.removeEventListener("chat:reset", onReset);
+  }, []);
+
   useEffect(() => {
     const onSend = async (e: Event) => {
       const ev = e as CustomEvent<{ content?: string; files?: File[] }>;

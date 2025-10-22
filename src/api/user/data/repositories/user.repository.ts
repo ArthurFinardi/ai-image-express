@@ -28,6 +28,20 @@ export class UserRepository implements IUserRepository {
     return entityOutcome.unwrap();
   }
 
+  async findByEmail(email: string): Promise<Result<User, AppError>> {
+    const modelOutcome = result.from(await this.datasource.findByEmail(email));
+    if (modelOutcome.isError()) {
+      return result.Error<User, AppError>(modelOutcome.ErrorValue()).unwrap();
+    }
+
+    const entityOutcome = result.from(modelOutcome.SuccessValue().toEntity());
+    if (entityOutcome.isError()) {
+      return result.Error<User, AppError>(entityOutcome.ErrorValue()).unwrap();
+    }
+
+    return entityOutcome.unwrap();
+  }
+
   async findByName(term: string): Promise<Result<User[], AppError>> {
     const listOutcome = result.from(await this.datasource.findByName(term));
     if (listOutcome.isError()) {

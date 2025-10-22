@@ -1,4 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
+import { getUserFromRequest } from "../../../features/auth/data/infra/session.server.ts";
 // import kept for reference to previous repository approach (now proxied to API)
 
 const b64 = (s: string) => {
@@ -47,6 +48,10 @@ const withSetCookie = (
 export const handler: Handlers = {
   async POST(req) {
     try {
+      // Identifica usuário autenticado (se houver)
+      const authUser = await getUserFromRequest(req);
+      const userId = authUser?.id ?? null;
+
       const { content } = await req.json();
       console.log("[chat/send] incoming payload", {
         contentPreview: typeof content === "string"
@@ -89,6 +94,13 @@ export const handler: Handlers = {
         });
       }
 
+      const headers = {
+        "authorization": chosenAuth,
+        "content-type": "application/json",
+      } as const;
+
+      // chat não consulta mais a API de users; usa apenas auth
+
       const cookies = parseCookies(req);
       let anonChatId = cookies["chat_aid"];
       if (!anonChatId) {
@@ -99,15 +111,12 @@ export const handler: Handlers = {
       }
 
       let conversationId = cookies["chat_cid"];
-      const headers = {
-        "authorization": chosenAuth,
-        "content-type": "application/json",
-      } as const;
       console.log("[chat/send] cookies", {
         hadAnonChatIdCookie: Boolean(cookies["chat_aid"]),
         hadConversationIdCookie: Boolean(cookies["chat_cid"]),
         computedAnonChatId: anonChatId,
         existingConversationId: conversationId,
+        userId,
       });
 
       // Abre/recupera conversa, se necessário
@@ -175,6 +184,7 @@ export const handler: Handlers = {
         url: `${baseUrl}/chat_message/conversations/${conversationId}/messages`,
         conversationId,
         anonChatId,
+        userId,
         contentPreview: content.slice(0, 80),
       });
       const resMsg = await fetch(
@@ -184,6 +194,7 @@ export const handler: Handlers = {
           headers,
           body: JSON.stringify({
             senderRole: "user",
+            senderId: null,
             content,
             contentType: "text",
           }),

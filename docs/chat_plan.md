@@ -314,8 +314,72 @@ GET /chat_message/agents/{agentId}/inbox?status=open&cursor=...
 5. Integração no web (chat/), em 3 etapas:
    - Etapa 1 — Deslogado: proxy SSR em `/api/chat/send` consumindo os novos
      endpoints de conversas (abre/recupera por `anonChatId` e envia mensagem),
-     mantendo o formato de resposta para as islands. [feito]
-   - Etapa 2 — Logado: usar `userId` da sessão; migrar `anonChatId` → `userId`
-     quando necessário. [pendente]
+     mantendo o formato de resposta para as islands. Incluídos logs detalhados e
+     fallback de Authorization (env → request → Bearer ${SUPABASE_ANON_KEY}).
+     [feito]
+   - Etapa 2 — Logado: usuário permanece no `/chat` após login/cadastro; sidebar
+     com “Nova conversa”, placeholder de “chats” e botão de perfil; reset de
+     conversa via evento `chat:reset` e cookie; envio autenticado segue pelo
+     proxy. [parcialmente feito]
    - Etapa 3 — Backoffice/Home: inbox do agente + timeline/resposta. [pendente]
 6. Serviço de anexos (assinatura + upload) após conversação. [pendente]
+
+---
+
+## 12) Progresso até aqui (resumo)
+
+- API (chat_message)
+  - Novas tabelas aplicadas: `chat_conversations`,
+    `chat_conversation_participants` (PK corrigida e índices únicos
+    condicionais), `chat_conversation_messages`, `chat_message_receipts`,
+    `chat_message_attachments`. [feito]
+  - Camadas prontas: `Conversation`/`ConversationMessage` (domain), models,
+    datasource/repository (data), `ConversationService` (service), rotas Hono
+    para abrir/pegar/atualizar conversa e listar/enviar mensagens (presenter).
+    [feito]
+
+- Web (chat/)
+  - Etapa 1 (deslogado): endpoint SSR `/api/chat/send` agora é proxy para a API
+    de conversas; cria/recupera conversa por `anonChatId`, envia mensagens e
+    mantém shape esperado pelo front. Logs de request/response + fallback de
+    auth. [feito]
+  - Etapa 2 (logado):
+    - Fluxo de login/cadastro mantém usuário em `/chat` (redirecionamentos do
+      modal de auth atualizados). [feito]
+    - Sidebar do chat (island `ChatSidebar.client.tsx`) aparece quando
+      autenticado com botão “Nova conversa” (limpa cookie `chat_cid` e dispara
+      `chat:reset`), título “chats” e placeholder de listagem; botão de perfil
+      no rodapé. [feito]
+    - Islands de chat reagem a `chat:reset` (limpam timeline e restauram hero).
+      [feito]
+
+---
+
+## 13) Pendente / Próximos passos
+
+- Etapa 2 (completar)
+  - Navbar no `/chat`: ocultar CTAs “Entrar”/“Cadastrar-se gratuitamente” para
+    autenticados, mantendo apenas o ícone de informações (link `/site`).
+    (Solução sugerida: island leve que esconde `[data-login-modal-open]` quando
+    autenticado, ou ajuste direto em `ResponsiveNavbar.client.tsx`). [pendente]
+  - Identificação explícita das mensagens autenticadas no front (exibir autor
+    “Você”/“Atendente”), ligando a timeline ao GET
+    `/chat_message/conversations/:id/messages`. [pendente]
+  - Lista de chats do usuário no sidebar: implementar GET de conversas do
+    usuário e conectar o island. [pendente]
+  - Migrar conversa anon → user ao logar (participante) quando necessário.
+    [pendente]
+
+- Etapa 3 — Backoffice/Home
+  - Endpoint de inbox do agente (ordenado por `last_message_at` desc) e UI na
+    Home; responder como `agent`. [pendente]
+
+- Segurança (RLS)
+  - Regras por participação (`userId`/`anonChatId`), agentes veem conversas
+    atribuídas; policies no Storage para anexos. [pendente]
+
+- Anexos
+  - Endpoint de assinatura (Storage) + envio/preview no chat. [pendente]
+
+- Observabilidade (fase 2)
+  - `ai_runs` para telemetria/custos de respostas de IA. [pendente]

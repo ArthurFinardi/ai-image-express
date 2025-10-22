@@ -126,7 +126,7 @@ export default function AuthFlowModalClient({
     const data = await submit({ action: "sign-in", email, password });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
-    if (ok) globalThis.location.href = "/home";
+    if (ok) globalThis.location.replace("/chat");
   };
 
   const onSubmitSignup = async (e: Event) => {
@@ -140,7 +140,7 @@ export default function AuthFlowModalClient({
     const next = (data as Record<string, unknown>).next;
     const ok = Boolean((data as Record<string, unknown>).ok);
     if (next === "otp") setStep("otp");
-    else if (ok) globalThis.location.href = "/home";
+    else if (ok) globalThis.location.replace("/chat");
   };
 
   const onSubmitOtp = async (e: Event) => {
@@ -148,7 +148,7 @@ export default function AuthFlowModalClient({
     const data = await submit({ action: "verify-otp", email, token: otp });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
-    if (ok) globalThis.location.href = "/home";
+    if (ok) globalThis.location.replace("/chat");
   };
 
   const handleDialogClick = (

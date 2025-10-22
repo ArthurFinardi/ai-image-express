@@ -22,6 +22,7 @@ export type {
 export interface IUserViewModel {
   list(): Promise<Result<User[], AppError>>;
   get(id: string): Promise<Result<User, AppError>>;
+  getByEmail(email: string): Promise<Result<User, AppError>>;
   findByName(term: string): Promise<Result<User[], AppError>>;
   create(payload: CreateUserRequest): Promise<Result<User, AppError>>;
   update(payload: UpdateUserRequest): Promise<Result<User, AppError>>;
@@ -37,6 +38,10 @@ export class UserViewModel implements IUserViewModel {
 
   async get(id: string): Promise<Result<User, AppError>> {
     return await this.service.getById(id);
+  }
+
+  async getByEmail(email: string): Promise<Result<User, AppError>> {
+    return await this.service.getByEmail(email);
   }
 
   async findByName(term: string): Promise<Result<User[], AppError>> {

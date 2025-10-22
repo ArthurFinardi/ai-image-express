@@ -54,6 +54,32 @@ export const createUserApi = (viewModel: IUserViewModel): Hono => {
     );
   });
 
+  app.get("/by-email", async (c: Context) => {
+    const email = c.req.query("email") ?? "";
+    if (!email) {
+      return respondError(
+        c,
+        createAppError("USER_INVALID_EMAIL", "Email obrigatorio", {
+          status: 400,
+        }),
+      );
+    }
+    const outcome = await viewModel.getByEmail(email);
+    const handled = result.from(outcome);
+    if (handled.isError()) {
+      const err = handled.ErrorValue();
+      // mapeia not found para 404
+      if (err.code === "USER_NOT_FOUND") {
+        return c.json({ code: err.code, message: err.message, details: null }, {
+          status: 404,
+        });
+      }
+      return respondError(c, err);
+    }
+    const user = handled.SuccessValue();
+    return c.json(toUserJson(user.toSnapshot()));
+  });
+
   app.get("/:id", async (c: Context) => {
     const outcome = await viewModel.get(c.req.param("id"));
     return handleResult<User>(

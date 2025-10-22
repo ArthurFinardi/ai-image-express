@@ -15,6 +15,7 @@ import type {
  */
 export interface IUserRepository {
   findById(id: string): Promise<Result<User, AppError>>;
+  findByEmail(email: string): Promise<Result<User, AppError>>;
   findByName(term: string): Promise<Result<User[], AppError>>;
   list(): Promise<Result<User[], AppError>>;
   create(payload: CreateUserRequest): Promise<Result<User, AppError>>;

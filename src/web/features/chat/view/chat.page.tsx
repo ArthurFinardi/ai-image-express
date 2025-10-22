@@ -5,6 +5,7 @@ import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
 import ChatPanel from "../../../islands/chat/ChatPanel.client.tsx";
 import ChatMessages from "../../../islands/chat/ChatMessages.client.tsx";
+import ChatSidebar from "../../../islands/chat/ChatSidebar.client.tsx";
 import ChatLayout from "../../../islands/chat/ChatLayout.client.tsx";
 
 export const ChatPage = ({
@@ -68,6 +69,7 @@ export const ChatPage = ({
         id="chat-main"
         class="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
       >
+        <ChatSidebar />
         <h1
           id="chat-hero"
           class="text-4xl font-bold text-base-content"

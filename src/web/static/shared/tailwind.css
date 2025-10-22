@@ -2563,6 +2563,9 @@ html {
 .static {
   position: static;
 }
+.fixed {
+  position: fixed;
+}
 .absolute {
   position: absolute;
 }
@@ -2965,6 +2968,9 @@ html {
 .p-1 {
   padding: 0.25rem;
 }
+.p-3 {
+  padding: 0.75rem;
+}
 .p-4 {
   padding: 1rem;
 }
@@ -3056,6 +3062,9 @@ html {
 }
 .pt-10 {
   padding-top: 2.5rem;
+}
+.pt-2 {
+  padding-top: 0.5rem;
 }
 .pt-6 {
   padding-top: 1.5rem;
@@ -3442,6 +3451,9 @@ html {
 @media (min-width: 768px) {
   .md\:col-span-2 {
     grid-column: span 2/span 2;
+  }
+  .md\:block {
+    display: block;
   }
   .md\:flex {
     display: flex;

@@ -9,6 +9,7 @@ import { UserModel, type UserRecord } from "../model/index.ts";
 
 export interface IUserDatasource {
   findById(id: string): Promise<Result<UserModel, AppError>>;
+  findByEmail(email: string): Promise<Result<UserModel, AppError>>;
   findByName(term: string): Promise<Result<UserModel[], AppError>>;
   list(): Promise<Result<UserModel[], AppError>>;
   insert(model: UserModel): Promise<Result<UserModel, AppError>>;
@@ -42,6 +43,37 @@ export class UserDatasource implements IUserDatasource {
     if (!data) {
       return result.Error<UserModel, AppError>(
         createAppError("USER_NOT_FOUND", "Usuario nao encontrado"),
+      ).unwrap();
+    }
+
+    return UserModel.fromRecord(normalizeRecord(data as UserRecord));
+  }
+
+  async findByEmail(email: string): Promise<Result<UserModel, AppError>> {
+    const normalized = email.trim().toLowerCase();
+    const { data, error } = await this.client
+      .from(TABLE)
+      .select("*")
+      .ilike("email", normalized)
+      .maybeSingle();
+
+    if (error) {
+      if ((error as { code?: string }).code === "PGRST116") {
+        return result.Error<UserModel, AppError>(
+          createAppError("USER_NOT_FOUND", "Usuario nao encontrado", {
+            status: 404,
+          }),
+        ).unwrap();
+      }
+      return result.Error<UserModel, AppError>(mapPostgrestError(error))
+        .unwrap();
+    }
+
+    if (!data) {
+      return result.Error<UserModel, AppError>(
+        createAppError("USER_NOT_FOUND", "Usuario nao encontrado", {
+          status: 404,
+        }),
       ).unwrap();
     }
 
