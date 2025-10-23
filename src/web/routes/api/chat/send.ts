@@ -52,7 +52,13 @@ export const handler: Handlers = {
       const authUser = await getUserFromRequest(req);
       const userId = authUser?.id ?? null;
 
-      const { content } = await req.json();
+      const bodyJson = await req.json().catch(
+        () => ({} as Record<string, unknown>),
+      );
+      const content = String(bodyJson?.content ?? "");
+      const payloadConversationId = bodyJson?.conversationId
+        ? String(bodyJson.conversationId)
+        : undefined;
       console.log("[chat/send] incoming payload", {
         contentPreview: typeof content === "string"
           ? content.slice(0, 80)
@@ -110,7 +116,8 @@ export const handler: Handlers = {
         anonChatId = b64(`${ip}|${ua}`);
       }
 
-      let conversationId = cookies["chat_cid"];
+      // conversa atual: preferir id vindo do payload (client memory), depois cookie
+      let conversationId = payloadConversationId || cookies["chat_cid"];
       console.log("[chat/send] cookies", {
         hadAnonChatIdCookie: Boolean(cookies["chat_aid"]),
         hadConversationIdCookie: Boolean(cookies["chat_cid"]),
@@ -119,6 +126,27 @@ export const handler: Handlers = {
         userId,
       });
 
+      // Resolve o usuário interno (tabela users) pelo e-mail da sessão
+      let internalUserId: string | null = null;
+      try {
+        const email = authUser?.email ?? undefined;
+        if (email) {
+          const q = new URLSearchParams({ email });
+          const r = await fetch(`${baseUrl}/user/by-email?${q}`, {
+            headers: {
+              authorization: chosenAuth,
+              "content-type": "application/json",
+            },
+          });
+          if (r.ok) {
+            const u = await r.json();
+            internalUserId = String(u.id ?? "");
+          }
+        }
+      } catch (_e) {
+        internalUserId = null;
+      }
+
       // Abre/recupera conversa, se necessário
       const cookiesToSet: Array<
         { name: string; value: string; maxAge?: number }
@@ -126,12 +154,18 @@ export const handler: Handlers = {
       if (!conversationId) {
         console.log("[chat/send] opening conversation", {
           url: `${baseUrl}/chat_message/conversations`,
-          body: { anonChatId, channel: "web" },
+          body: internalUserId
+            ? { userId: internalUserId, channel: "web" }
+            : { anonChatId, channel: "web" },
         });
         const resConv = await fetch(`${baseUrl}/chat_message/conversations`, {
           method: "POST",
           headers,
-          body: JSON.stringify({ anonChatId, channel: "web" }),
+          body: JSON.stringify(
+            internalUserId
+              ? { userId: internalUserId, channel: "web" }
+              : { anonChatId, channel: "web" },
+          ),
         });
         const data = await resConv.json().catch(() => ({}));
         console.log("[chat/send] open conversation response", {
@@ -153,7 +187,8 @@ export const handler: Handlers = {
           );
         }
         conversationId = String(data?.id ?? data?.conversation?.id ?? "");
-        if (conversationId) {
+        if (conversationId && internalUserId) {
+          // Apenas para conversas vinculadas ao usuário persistimos o cookie de conversa
           cookiesToSet.push({
             name: "chat_cid",
             value: conversationId,
@@ -194,7 +229,7 @@ export const handler: Handlers = {
           headers,
           body: JSON.stringify({
             senderRole: "user",
-            senderId: null,
+            senderId: internalUserId ?? null,
             content,
             contentType: "text",
           }),
@@ -221,7 +256,12 @@ export const handler: Handlers = {
       }
 
       const okRes = new Response(
-        JSON.stringify({ ok: true, user: { content }, assistant: null }),
+        JSON.stringify({
+          ok: true,
+          conversationId,
+          user: { content },
+          assistant: null,
+        }),
         { headers: { "content-type": "application/json" } },
       );
       return cookiesToSet.length > 0

@@ -18,8 +18,22 @@ export default function ChatPanel(
 
   useEffect(() => {
     const onStarted = () => setActive(true);
+    const onReset = () => {
+      setActive(false);
+      try {
+        setText("");
+        setFiles([]);
+        if (fileInputRef.current) fileInputRef.current.value = "";
+      } catch {
+        /* noop */
+      }
+    };
     globalThis.addEventListener("chat:started", onStarted);
-    return () => globalThis.removeEventListener("chat:started", onStarted);
+    globalThis.addEventListener("chat:reset", onReset);
+    return () => {
+      globalThis.removeEventListener("chat:started", onStarted);
+      globalThis.removeEventListener("chat:reset", onReset);
+    };
   }, []);
 
   const send = () => {

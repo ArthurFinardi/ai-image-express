@@ -21,6 +21,13 @@ export interface ConversationService {
   update(
     payload: UpdateConversationRequest,
   ): Promise<Result<Conversation, AppError>>;
+  listForActor(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ): Promise<Result<Conversation[], AppError>>;
   sendMessage(
     req: CreateConversationMessageRequest,
   ): Promise<Result<ConversationMessage, AppError>>;
@@ -86,5 +93,15 @@ export class ConversationServiceImpl implements ConversationService {
 
   listMessages(conversationId: string, limit: number, after?: string) {
     return this.repo.listMessages(conversationId, limit, after);
+  }
+
+  listForActor(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ) {
+    return this.repo.listForActor(params);
   }
 }

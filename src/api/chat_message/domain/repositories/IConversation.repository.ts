@@ -13,6 +13,13 @@ export interface IConversationRepository {
   ): Promise<Result<Conversation, AppError>>;
   update(conv: Conversation): Promise<Result<Conversation, AppError>>;
 
+  listForActor(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ): Promise<Result<Conversation[], AppError>>;
   listMessages(
     conversationId: string,
     limit: number,

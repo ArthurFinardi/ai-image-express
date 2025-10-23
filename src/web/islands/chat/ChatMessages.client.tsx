@@ -14,6 +14,8 @@ const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
 export default function ChatMessages() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [_loading, setLoading] = useState(false);
+  const convIdRef = useRef<string | null>(null);
 
   const scrollToEnd = () => {
     try {
@@ -75,10 +77,17 @@ export default function ChatMessages() {
           method: "POST",
           headers: { "content-type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ content }),
+          body: JSON.stringify({
+            content,
+            conversationId: convIdRef.current ?? undefined,
+          }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(String(data?.error || "Falha ao enviar"));
+        // armazena conversationId retornado (para chats anônimos não persistimos cookie)
+        if (data?.conversationId && typeof data.conversationId === "string") {
+          convIdRef.current = data.conversationId;
+        }
         const replyContent = data?.assistant?.content || undefined;
         setMessages((arr) =>
           arr.map((m) =>
@@ -94,6 +103,62 @@ export default function ChatMessages() {
     globalThis.addEventListener("chat:send", onSend as EventListener);
     return () =>
       globalThis.removeEventListener("chat:send", onSend as EventListener);
+  }, []);
+
+  // Carrega histórico da conversa atual (cookie chat_cid)
+  useEffect(() => {
+    const fetchHistory = async (id?: string) => {
+      setLoading(true);
+      try {
+        const qp = new URLSearchParams();
+        if (id) qp.set("id", id);
+        qp.set("limit", "50");
+        const res = await fetch(`/api/chat/history?${qp.toString()}`, {
+          credentials: "include",
+        });
+        if (!res.ok) throw new Error("histórico indisponível");
+        const data = await res.json();
+        if (Array.isArray(data)) {
+          // mapeia roles do backend para UI
+          const mapped: ChatMessage[] = data.map((m) => ({
+            id: String(m.id ?? crypto.randomUUID()),
+            role: (m.senderRole === "user" ? "user" : "assistant"),
+            content: String(m.content ?? ""),
+            createdAt: String(m.createdAt ?? ""),
+          }));
+          setMessages(mapped);
+          if (mapped.length > 0) {
+            try {
+              globalThis.dispatchEvent(new CustomEvent("chat:started"));
+            } catch (_e) { /* noop */ }
+          }
+        }
+      } catch (_) {
+        // noop
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // handler para carregar conversa específica
+    const onLoad = (e: Event) => {
+      const ev = e as CustomEvent<{ conversationId?: string }>;
+      convIdRef.current = ev.detail?.conversationId ?? null;
+      void fetchHistory(ev.detail?.conversationId);
+    };
+
+    // ao montar, tenta carregar a atual
+    void fetchHistory();
+
+    globalThis.addEventListener("chat:load", onLoad as EventListener);
+    const onReset = () => {
+      convIdRef.current = null;
+    };
+    globalThis.addEventListener("chat:reset", onReset);
+    return () => {
+      globalThis.removeEventListener("chat:load", onLoad as EventListener);
+      globalThis.removeEventListener("chat:reset", onReset);
+    };
   }, []);
 
   if (messages.length === 0) return null;

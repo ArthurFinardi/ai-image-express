@@ -4,6 +4,8 @@
 
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
+import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
+import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
 import * as $auth_callback from "./routes/auth/callback.tsx";
 import * as $chat from "./routes/chat.tsx";
@@ -39,6 +41,8 @@ const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
+    "./routes/api/chat/conversations.ts": $api_chat_conversations,
+    "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
     "./routes/auth/callback.tsx": $auth_callback,
     "./routes/chat.tsx": $chat,

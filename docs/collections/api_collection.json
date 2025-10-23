@@ -63,6 +63,28 @@
           }
         },
         {
+          "name": "Obter por e-mail",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "{{authorization}}" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/user/by-email?email={{userEmail}}",
+              "host": ["{{baseUrl}}"],
+              "path": ["user", "by-email"],
+              "query": [
+                {
+                  "key": "email",
+                  "value": "{{userEmail}}",
+                  "description": "E-mail do usuário"
+                }
+              ]
+            },
+            "description": "Recupera um usuário pelo e-mail. Retorna 404 quando não encontrado."
+          }
+        },
+        {
           "name": "Obter por ID",
           "request": {
             "method": "GET",
@@ -2001,6 +2023,11 @@
     {
       "key": "userId",
       "value": "replace-with-user-id",
+      "type": "default"
+    },
+    {
+      "key": "userEmail",
+      "value": "joao.henrique@example.com",
       "type": "default"
     },
     {

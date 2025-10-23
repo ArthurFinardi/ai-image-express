@@ -61,6 +61,25 @@ export class ConversationRepository implements IConversationRepository {
     return persisted.SuccessValue().toEntity();
   }
 
+  async listForActor(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ) {
+    const models = result.from(
+      await this.ds.listByUserOrAnon({
+        userId: params.userId ?? null,
+        anonChatId: params.anonChatId ?? null,
+        limit: params.limit ?? 20,
+      }),
+    );
+    if (models.isError()) return result.Error(models.ErrorValue()).unwrap();
+    const entities = models.SuccessValue().map((m) => result.from(m.toEntity()))
+      .filter((r) => r.isSuccess()).map((r) => r.SuccessValue());
+    return result.Success(entities).unwrap();
+  }
   async listMessages(conversationId: string, limit: number, after?: string) {
     const models = result.from(
       await this.ds.listMessages(conversationId, limit, after),

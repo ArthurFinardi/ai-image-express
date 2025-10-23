@@ -95,6 +95,34 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
     );
   });
 
+  app.get("/", async (c: Context) => {
+    const userId = c.req.query("userId") ?? undefined;
+    const anonChatId = c.req.query("anonChatId") ?? undefined;
+    const limit = Number(c.req.query("limit") ?? 20);
+    if (!userId && !anonChatId) {
+      return respondError(
+        c,
+        createAppError(
+          "CHAT_CONV_ACTOR_REQUIRED",
+          "userId ou anonChatId obrigatorio",
+        ),
+      );
+    }
+    const out = await vm.listForActor({
+      userId: userId ?? null,
+      anonChatId: anonChatId ?? null,
+      limit,
+    });
+    return handleResult(
+      c,
+      out,
+      (list) =>
+        list.map((
+          conv,
+        ) => (conv.toSnapshot() as unknown as Record<string, unknown>)),
+    );
+  });
+
   app.post("/:id/messages", async (c: Context) => {
     const body = result.from(
       await safeJson<

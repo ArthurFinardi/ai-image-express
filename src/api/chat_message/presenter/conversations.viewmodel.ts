@@ -31,6 +31,13 @@ export interface IConversationsViewModel {
   listMessages(
     input: { conversationId: string; limit?: number; after?: string },
   ): Promise<Result<ConversationMessage[], AppError>>;
+  listForActor(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ): Promise<Result<Conversation[], AppError>>;
 }
 
 export class ConversationsViewModel implements IConversationsViewModel {
@@ -75,5 +82,19 @@ export class ConversationsViewModel implements IConversationsViewModel {
       input.limit ?? 50,
       input.after,
     );
+  }
+
+  listForActor(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      limit?: number;
+    },
+  ) {
+    return this.service.listForActor({
+      userId: input.userId ?? null,
+      anonChatId: input.anonChatId ?? null,
+      limit: input.limit ?? 20,
+    });
   }
 }
