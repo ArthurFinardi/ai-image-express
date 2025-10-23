@@ -73,6 +73,7 @@ export default function ChatMessages() {
         content: "digitando...",
       }]);
       try {
+        const isFresh = (convIdRef.current === null) && (messages.length === 0);
         const res = await fetch("/api/chat/send", {
           method: "POST",
           headers: { "content-type": "application/json" },
@@ -80,6 +81,7 @@ export default function ChatMessages() {
           body: JSON.stringify({
             content,
             conversationId: convIdRef.current ?? undefined,
+            newConversation: isFresh,
           }),
         });
         const data = await res.json().catch(() => ({}));

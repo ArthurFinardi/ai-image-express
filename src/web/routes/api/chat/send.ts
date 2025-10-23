@@ -59,6 +59,7 @@ export const handler: Handlers = {
       const payloadConversationId = bodyJson?.conversationId
         ? String(bodyJson.conversationId)
         : undefined;
+      const forceNew = Boolean(bodyJson?.newConversation);
       console.log("[chat/send] incoming payload", {
         contentPreview: typeof content === "string"
           ? content.slice(0, 80)
@@ -116,8 +117,10 @@ export const handler: Handlers = {
         anonChatId = b64(`${ip}|${ua}`);
       }
 
-      // conversa atual: preferir id vindo do payload (client memory), depois cookie
-      let conversationId = payloadConversationId || cookies["chat_cid"];
+      // conversa atual: se forcado novo, ignora cookie/payload; senao, payload -> cookie
+      let conversationId = forceNew
+        ? undefined
+        : (payloadConversationId || cookies["chat_cid"]);
       console.log("[chat/send] cookies", {
         hadAnonChatIdCookie: Boolean(cookies["chat_aid"]),
         hadConversationIdCookie: Boolean(cookies["chat_cid"]),
