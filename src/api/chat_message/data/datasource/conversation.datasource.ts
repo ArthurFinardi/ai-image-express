@@ -102,14 +102,16 @@ export class ConversationDatasource implements IConversationDatasource {
     let q = this.client.from(T_CONV).select("*");
     if (userId) q = q.eq("created_by_user_id", userId);
     else if (anonChatId) q = q.eq("anon_chat_id", anonChatId);
-    q = q.order("last_message_at", { ascending: false, nullsFirst: false })
-      .order(
-        "created_at",
-        { ascending: false },
-      );
+    q = q.order("last_message_at", { ascending: false }).order(
+      "created_at",
+      { ascending: false },
+    );
     if (limit) q = q.limit(limit);
     const { data, error } = await q;
-    if (error) return result.Error(mapPgError(error)).unwrap();
+    if (error) {
+      console.log("[conv.ds] listByUserOrAnon error", error);
+      return result.Error(mapPgError(error)).unwrap();
+    }
     const rows = (data as ConversationRecord[]) ?? [];
     const models = rows.map((r) => result.from(ConversationModel.fromRecord(r)))
       .filter((r) => r.isSuccess()).map((r) => r.SuccessValue());

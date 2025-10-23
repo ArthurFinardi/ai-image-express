@@ -31,11 +31,26 @@ export const handler: Handlers = {
     const url = new URL(req.url);
     const limit = Number(url.searchParams.get("limit") ?? 20);
     const qp = new URLSearchParams();
+    // logs de debug de entrada
+    console.log("[chat/conversations] incoming", {
+      path: url.pathname + url.search,
+      limit,
+      hasSession: Boolean(user),
+      sessionEmail: user?.email ?? null,
+      hasAnonChatCookie: Boolean(_anonChatId),
+      env: {
+        hasBaseUrl: Boolean(baseUrl),
+        hasEnvAuthorization: Boolean(envAuth),
+        hasReqAuthorization: Boolean(reqAuth),
+        hasAnonKey: Boolean(anonKey),
+      },
+    });
     // Resolve usuário interno (users) por e-mail
     let internalUserId: string | null = null;
     try {
       const email = user?.email ?? undefined;
       if (email) {
+        console.log("[chat/conversations] resolving user by email", { email });
         const r = await fetch(
           `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`,
           {
@@ -45,16 +60,19 @@ export const handler: Handlers = {
             },
           },
         );
-        if (r.ok) {
-          const u = await r.json();
-          internalUserId = String(u.id ?? "");
-        }
+        const body = await r.json().catch(() => ({}));
+        internalUserId = r.ok && body?.id ? String(body.id) : null;
+        console.log("[chat/conversations] user lookup", {
+          status: r.status,
+          ok: r.ok,
+          resolvedUserId: internalUserId,
+        });
       }
     } catch (_e) {
       internalUserId = null;
     }
     qp.set("limit", String(limit));
-    const headers = {
+    const _headers = {
       authorization: chosenAuth,
       "content-type": "application/json",
     } as const;
@@ -65,11 +83,40 @@ export const handler: Handlers = {
         headers: { "content-type": "application/json" },
       });
     }
-    qp.set("userId", internalUserId);
-    const r = await fetch(`${baseUrl}/chat_message/conversations?${qp}`, {
-      headers,
+    // Prefer PostgREST direto para evitar erro 400 da função remota
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? undefined;
+    const anon = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
+    const restAuth = serviceKey || anon;
+    if (!supabaseUrl || !restAuth) {
+      console.log("[chat/conversations] missing SUPABASE_URL or keys for REST");
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const rest = new URL(`${supabaseUrl}/rest/v1/chat_conversations`);
+    rest.searchParams.set("select", "*");
+    rest.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
+    rest.searchParams.append("order", "last_message_at.desc.nullsfirst");
+    rest.searchParams.append("order", "created_at.desc");
+    rest.searchParams.set("limit", String(limit));
+    const r = await fetch(rest, {
+      headers: {
+        apikey: restAuth,
+        authorization: `Bearer ${restAuth}`,
+        accept: "application/json",
+      },
     });
     const d = await r.json().catch(() => []);
+    console.log("[chat/conversations] REST response", {
+      status: r.status,
+      ok: r.ok,
+      length: Array.isArray(d) ? d.length : null,
+      preview: Array.isArray(d) && d.length > 0
+        ? { id: d[0]?.id ?? null }
+        : null,
+    });
     return new Response(JSON.stringify(Array.isArray(d) ? d : []), {
       status: 200,
       headers: { "content-type": "application/json" },

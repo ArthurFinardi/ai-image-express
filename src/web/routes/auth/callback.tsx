@@ -1,5 +1,6 @@
 import type { Handlers } from "$fresh/server.ts";
 import { getAnonAuthClient } from "../../features/auth/data/infra/supabase.auth.client.ts";
+import { syncUserOnLogin } from "../../features/auth/data/user.sync.ts";
 import { makeSessionCookies } from "../../features/auth/data/infra/session.server.ts";
 
 export const handler: Handlers = {
@@ -80,6 +81,10 @@ export const handler: Handlers = {
           { status: 400, headers },
         );
       }
+      try {
+        const email = data.user?.email ?? null;
+        if (email) await syncUserOnLogin(email);
+      } catch (_) { /* noop */ }
       const headers = new Headers();
       for (
         const c of makeSessionCookies({

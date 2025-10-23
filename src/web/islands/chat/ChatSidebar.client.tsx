@@ -5,7 +5,13 @@ export default function ChatSidebar() {
   const { status } = useAuth();
   const [opening, setOpening] = useState(false);
   const [items, setItems] = useState<
-    Array<{ id: string; updatedAt: string; lastMessageAt: string | null }>
+    Array<{
+      id: string;
+      updatedAt: string;
+      lastMessageAt: string | null;
+      title?: string;
+      subtitle?: string;
+    }>
   >([]);
   const [loading, setLoading] = useState(false);
 
@@ -32,20 +38,62 @@ export default function ChatSidebar() {
   const loadConversations = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/chat/conversations?limit=20`, {
+      const url = `/api/chat/conversations?limit=20`;
+      // log request (client-side)
+      try {
+        console.log("[Sidebar] fetching conversations", { url });
+      } catch (_e) { /* noop */ }
+      const res = await fetch(url, {
         credentials: "include",
       });
       const data = await res.json().catch(() => []);
+      try {
+        console.log("[Sidebar] conversations response", {
+          status: res.status,
+          ok: res.ok,
+          length: Array.isArray(data) ? data.length : null,
+          preview: Array.isArray(data) && data.length > 0
+            ? { id: String(data[0]?.id ?? "") }
+            : null,
+        });
+      } catch (_e) { /* noop */ }
       if (Array.isArray(data)) {
-        setItems(
-          data.map((d) => ({
-            id: String(d.id ?? d.conversationId ?? ""),
-            updatedAt: String(
-              d.updatedAt ?? d.createdAt ?? new Date().toISOString(),
-            ),
-            lastMessageAt: d.lastMessageAt ?? null,
-          })).filter((x) => x.id),
-        );
+        const convs = data.map((d) => ({
+          id: String(d.id ?? d.conversationId ?? ""),
+          updatedAt: String(
+            d.updatedAt ?? d.createdAt ?? new Date().toISOString(),
+          ),
+          lastMessageAt: d.lastMessageAt ?? null,
+        })).filter((x) => x.id);
+
+        const titlePairs = await Promise.all(convs.map(async (c) => {
+          try {
+            const r = await fetch(
+              `/api/chat/history?id=${encodeURIComponent(c.id)}&limit=1`,
+              { credentials: "include" },
+            );
+            const arr = await r.json().catch(() => []);
+            if (Array.isArray(arr) && arr.length > 0) {
+              const first = arr[0] as Record<string, unknown>;
+              return {
+                id: c.id,
+                title: String(first.content ?? "Conversa"),
+              } as const;
+            }
+          } catch (_e) { /* noop */ }
+          return { id: c.id, title: "Conversa" } as const;
+        }));
+        const titleMap = new Map(titlePairs.map((t) => [t.id, t.title]));
+        const formatDateTime = (s: string | null) => {
+          if (!s) return "";
+          const d = new Date(s);
+          return Number.isNaN(d.getTime()) ? s : d.toLocaleString();
+        };
+        setItems(convs.map((c) => ({
+          ...c,
+          title: titleMap.get(c.id) ?? "Conversa",
+          subtitle: formatDateTime(c.lastMessageAt ?? c.updatedAt),
+        })));
       }
     } catch (_) {
       // noop
@@ -56,6 +104,22 @@ export default function ChatSidebar() {
 
   useEffect(() => {
     void loadConversations();
+  }, []);
+  useEffect(() => {
+    if (status === "authenticated") void loadConversations();
+  }, [status]);
+  useEffect(() => {
+    const refresh = () => {
+      void loadConversations();
+    };
+    globalThis.addEventListener("chat:started", refresh);
+    globalThis.addEventListener("chat:reset", refresh);
+    globalThis.addEventListener("chat:load", refresh as EventListener);
+    return () => {
+      globalThis.removeEventListener("chat:started", refresh);
+      globalThis.removeEventListener("chat:reset", refresh);
+      globalThis.removeEventListener("chat:load", refresh as EventListener);
+    };
   }, []);
 
   const openConversation = (id: string) => {
@@ -104,16 +168,10 @@ export default function ChatSidebar() {
                     class="w-full rounded-lg px-3 py-2 text-left hover:bg-base-content/10"
                     onClick={() => openConversation(it.id)}
                   >
-                    <div class="flex items-center justify-between">
-                      <span class="font-medium">Conversa</span>
-                      <span class="text-xs opacity-60">
-                        {(it.lastMessageAt ?? it.updatedAt).replace("T", " ")
-                          .slice(0, 16)}
-                      </span>
+                    <div class="mb-0.5 line-clamp-1 font-medium">
+                      {it.title ?? "Conversa"}
                     </div>
-                    <div class="text-xs opacity-70">
-                      id: {it.id.slice(0, 8)}…
-                    </div>
+                    <div class="text-xs opacity-60">{it.subtitle ?? ""}</div>
                   </button>
                 </li>
               ))}

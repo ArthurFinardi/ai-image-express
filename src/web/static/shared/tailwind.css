@@ -2627,6 +2627,15 @@ html {
 .mt-6 {
   margin-top: 1.5rem;
 }
+.mb-0\.5 {
+  margin-bottom: 0.125rem;
+}
+.line-clamp-1 {
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+}
 .flex {
   display: flex;
 }
