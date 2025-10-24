@@ -111,15 +111,32 @@ export const handler: Handlers = {
         accept: "application/json",
       },
     });
-    const d = await r.json().catch(() => []);
+    let d = await r.json().catch(() => []);
     console.log("[chat/conversations] REST response", {
       status: r.status,
       ok: r.ok,
-      length: Array.isArray(d) ? d.length : null,
-      preview: Array.isArray(d) && d.length > 0
-        ? { id: d[0]?.id ?? null }
-        : null,
     });
+    if (!r.ok) {
+      // Fallback para ambientes sem as colunas novas (active/archived/pinned)
+      const rest2 = new URL(`${supabaseUrl}/rest/v1/chat_conversations`);
+      rest2.searchParams.set("select", "*");
+      rest2.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
+      rest2.searchParams.append("order", "last_message_at.desc.nullsfirst");
+      rest2.searchParams.append("order", "created_at.desc");
+      rest2.searchParams.set("limit", String(limit));
+      const r2 = await fetch(rest2, {
+        headers: {
+          apikey: restAuth,
+          authorization: `Bearer ${restAuth}`,
+          accept: "application/json",
+        },
+      });
+      d = await r2.json().catch(() => []);
+      console.log("[chat/conversations] Fallback REST response", {
+        status: r2.status,
+        ok: r2.ok,
+      });
+    }
     return new Response(JSON.stringify(Array.isArray(d) ? d : []), {
       status: 200,
       headers: { "content-type": "application/json" },
