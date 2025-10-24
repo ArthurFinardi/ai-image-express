@@ -1,9 +1,6 @@
 {
   "nodeModulesDir": "auto",
-  "compilerOptions": {
-    "jsx": "react-jsx",
-    "jsxImportSource": "preact"
-  },
+  "compilerOptions": { "jsx": "react-jsx", "jsxImportSource": "preact" },
   "imports": {
     "$fresh/": "https://deno.land/x/fresh@1.7.3/",
     "$std/": "https://deno.land/std@0.224.0/",
@@ -22,8 +19,8 @@
     "perf_hooks": "node:perf_hooks",
     "inspector": "node:inspector",
     "source-map-support": "npm:source-map-support@0.5.21",
-    "@preact/signals": "https://esm.sh/@preact/signals@1.2.2",
-    "@preact/signals-core": "https://esm.sh/@preact/signals-core@1.5.1"
+    "@preact/signals": "https://esm.sh/*@preact/signals@1.2.2",
+    "@preact/signals-core": "https://esm.sh/*@preact/signals-core@1.5.1"
   },
   "tasks": {
     "products": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/products/task.ts",
@@ -46,19 +43,7 @@
     "build": "deno run -A dev.ts build",
     "preview": "deno run -A main.ts"
   },
-  "lint": {
-    "rules": {
-      "tags": [
-        "fresh",
-        "recommended"
-      ]
-    }
-  },
-  "exclude": [
-    "**/_fresh/*"
-  ],
-  "deploy": {
-    "org": "dippingcode",
-    "app": "image-express-ai"
-  }
+  "lint": { "rules": { "tags": ["fresh", "recommended"] } },
+  "exclude": ["**/_fresh/*"],
+  "deploy": { "org": "dippingcode", "app": "image-express-ai" }
 }

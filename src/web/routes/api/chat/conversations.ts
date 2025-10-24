@@ -122,6 +122,102 @@ export const handler: Handlers = {
       headers: { "content-type": "application/json" },
     });
   },
+  async DELETE(req) {
+    const url = new URL(req.url);
+    const id = url.searchParams.get("id") ?? "";
+    if (!id) {
+      return new Response(JSON.stringify({ error: "id obrigatório" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
+    const user = await getUserFromRequest(req);
+    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
+    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
+    const reqAuth = req.headers.get("authorization") ?? undefined;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
+    const chosenAuth = envAuth || reqAuth ||
+      (anonKey ? `Bearer ${anonKey}` : undefined);
+    if (!baseUrl || !chosenAuth) {
+      return new Response(JSON.stringify({ error: "Configuração ausente" }), {
+        status: 500,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    // Resolve usuário interno (users) por e-mail
+    let internalUserId: string | null = null;
+    try {
+      const email = user?.email ?? undefined;
+      if (email) {
+        const r = await fetch(
+          `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`,
+          {
+            headers: {
+              authorization: chosenAuth,
+              "content-type": "application/json",
+            },
+          },
+        );
+        const body = await r.json().catch(() => ({}));
+        internalUserId = r.ok && body?.id ? String(body.id) : null;
+      }
+    } catch (_e) {
+      internalUserId = null;
+    }
+    if (!internalUserId) {
+      return new Response(JSON.stringify({ error: "Não autenticado" }), {
+        status: 401,
+        headers: { "content-type": "application/json" },
+      });
+    }
+
+    // Exclui pelo REST do Supabase, garantindo escopo do usuário
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? undefined;
+    if (!supabaseUrl || !serviceKey) {
+      return new Response(
+        JSON.stringify({ error: "Configuração REST ausente" }),
+        {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    }
+    const rest = new URL(`${supabaseUrl}/rest/v1/chat_conversations`);
+    rest.searchParams.set("id", `eq.${id}`);
+    rest.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
+    const r = await fetch(rest, {
+      method: "DELETE",
+      headers: {
+        apikey: serviceKey,
+        authorization: `Bearer ${serviceKey}`,
+        accept: "application/json",
+        Prefer: "return=representation",
+      } as unknown as HeadersInit,
+    });
+    const body = await r.json().catch(() => []);
+    if (!r.ok) {
+      return new Response(JSON.stringify({ error: "Falha ao excluir" }), {
+        status: 502,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const deleted = Array.isArray(body) ? body : [];
+    if (deleted.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "Conversa não encontrada" }),
+        {
+          status: 404,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    }
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  },
 };
 
 export default function ApiChatConversations() {

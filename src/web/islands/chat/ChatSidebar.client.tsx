@@ -136,6 +136,33 @@ export default function ChatSidebar() {
     } catch (_e) { /* noop */ }
   };
 
+  const deleteConversation = async (id: string) => {
+    try {
+      const confirmDelete = globalThis.confirm?.("Excluir esta conversa?") ??
+        false;
+      if (!confirmDelete) return;
+      const res = await fetch(
+        `/api/chat/conversations?id=${encodeURIComponent(id)}`,
+        {
+          method: "DELETE",
+          credentials: "include",
+        },
+      );
+      if (!res.ok) return;
+      // se conversa atual, limpa cookie e UI
+      try {
+        document.cookie = "chat_cid=; Path=/; SameSite=Lax; Max-Age=0";
+      } catch (_e) { /* noop */ }
+      try {
+        globalThis.dispatchEvent(new CustomEvent("chat:reset"));
+      } catch (_e) { /* noop */ }
+      // atualiza lista localmente
+      setItems((arr) => arr.filter((x) => x.id !== id));
+    } catch (_e) {
+      // noop
+    }
+  };
+
   if (status !== "authenticated") return null;
   return (
     <aside
@@ -163,16 +190,28 @@ export default function ChatSidebar() {
             <ul class="space-y-2">
               {items.map((it) => (
                 <li>
-                  <button
-                    type="button"
-                    class="w-full rounded-lg px-3 py-2 text-left hover:bg-base-content/10"
-                    onClick={() => openConversation(it.id)}
-                  >
-                    <div class="mb-0.5 line-clamp-1 font-medium">
-                      {it.title ?? "Conversa"}
-                    </div>
-                    <div class="text-xs opacity-60">{it.subtitle ?? ""}</div>
-                  </button>
+                  <div class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-content/10"
+                      onClick={() => openConversation(it.id)}
+                      title="Abrir conversa"
+                    >
+                      <div class="mb-0.5 line-clamp-1 font-medium">
+                        {it.title ?? "Conversa"}
+                      </div>
+                      <div class="text-xs opacity-60">{it.subtitle ?? ""}</div>
+                    </button>
+                    <button
+                      type="button"
+                      class="h-9 w-9 shrink-0 rounded-lg text-base-content/70 transition hover:bg-base-content/10 hover:text-base-content"
+                      onClick={() => void deleteConversation(it.id)}
+                      title="Excluir"
+                      aria-label="Excluir conversa"
+                    >
+                      <span class="fa-solid fa-trash" aria-hidden="true" />
+                    </button>
+                  </div>
                 </li>
               ))}
             </ul>

@@ -27,23 +27,7 @@ const parseCookies = (req: Request): Record<string, string> => {
   return out;
 };
 
-const withSetCookie = (
-  res: Response,
-  cookies: Array<{ name: string; value: string; maxAge?: number }>,
-) => {
-  const headers = new Headers(res.headers);
-  for (const c of cookies) {
-    const parts = [
-      `${c.name}=${encodeURIComponent(c.value)}`,
-      "Path=/",
-      "HttpOnly",
-      "SameSite=Lax",
-      c.maxAge ? `Max-Age=${c.maxAge}` : undefined,
-    ].filter(Boolean) as string[];
-    headers.append("set-cookie", parts.join("; "));
-  }
-  return new Response(res.body, { status: res.status, headers });
-};
+// cookies são definidos diretamente no response ao final do envio
 
 export const handler: Handlers = {
   async POST(req) {
@@ -267,9 +251,21 @@ export const handler: Handlers = {
         }),
         { headers: { "content-type": "application/json" } },
       );
-      return cookiesToSet.length > 0
-        ? withSetCookie(okRes, cookiesToSet)
-        : okRes;
+      if (cookiesToSet.length > 0) {
+        // Define cookies acessíveis ao cliente (sem HttpOnly) para permitir limpeza ao sair
+        const headers = new Headers(okRes.headers);
+        for (const c of cookiesToSet) {
+          const parts = [
+            `${c.name}=${encodeURIComponent(c.value)}`,
+            "Path=/",
+            "SameSite=Lax",
+            c.maxAge ? `Max-Age=${c.maxAge}` : undefined,
+          ].filter(Boolean) as string[];
+          headers.append("set-cookie", parts.join("; "));
+        }
+        return new Response(okRes.body, { status: okRes.status, headers });
+      }
+      return okRes;
     } catch (err) {
       console.error("[chat/send] unexpected error", err);
       const message = err instanceof Error ? err.message : "Erro inesperado";

@@ -2,6 +2,20 @@ import { useEffect } from "preact/hooks";
 
 export default function ChatLayout() {
   useEffect(() => {
+    const clearChatCookies = () => {
+      try {
+        // limpa cookies acessíveis do chat; se HttpOnly antigos existirem, o logout no servidor os remove
+        document.cookie = "chat_cid=; Path=/; SameSite=Lax; Max-Age=0";
+        document.cookie = "chat_aid=; Path=/; SameSite=Lax; Max-Age=0";
+      } catch {
+        /* noop */
+      }
+      try {
+        globalThis.dispatchEvent(new CustomEvent("chat:reset"));
+      } catch {
+        /* noop */
+      }
+    };
     const onStart = () => {
       try {
         const hero = document.getElementById("chat-hero");
@@ -40,7 +54,24 @@ export default function ChatLayout() {
     };
     globalThis.addEventListener("chat:started", onStart);
     globalThis.addEventListener("chat:reset", onReset);
-    return () => globalThis.removeEventListener("chat:started", onStart);
+    // Limpa ao sair da tela (navegação/refresh)
+    globalThis.addEventListener("pagehide", clearChatCookies);
+    globalThis.addEventListener("beforeunload", clearChatCookies);
+    const onVis = () => {
+      try {
+        if (document.visibilityState === "hidden") clearChatCookies();
+      } catch {
+        /* noop */
+      }
+    };
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      globalThis.removeEventListener("chat:started", onStart);
+      globalThis.removeEventListener("chat:reset", onReset);
+      globalThis.removeEventListener("pagehide", clearChatCookies);
+      globalThis.removeEventListener("beforeunload", clearChatCookies);
+      document.removeEventListener("visibilitychange", onVis);
+    };
   }, []);
   return null;
 }
