@@ -182,7 +182,7 @@ export default function ChatMessages() {
   if (messages.length === 0) return null;
 
   return (
-    <section class="w-full">
+    <section class="w-full flex-1">
       {/* estilos customizados da barra de rolagem */}
       <style>
         {`
@@ -197,13 +197,13 @@ export default function ChatMessages() {
         ref={listRef}
         class="chat-scroll overflow-auto bg-transparent"
         style={{
-          maxHeight: "49vh",
-          marginLeft: "calc(50% - 50vw)",
-          marginRight: "calc(50% - 50vw)",
+          height: "var(--chat-viewport, 50vh)",
+          marginLeft: "calc(50% - 50vw + var(--chat-side-gap, 0px))",
+          marginRight: "calc(50% - 50vw + var(--chat-side-gap, 0px))",
         }}
       >
         {/* conteúdo centralizado com largura máxima */}
-        <div class="mx-auto w-full max-w-5xl px-4">
+        <div class="mx-auto w-full max-w-5xl">
           <div class="flex flex-col gap-3">
             {messages.map((m) => (
               <div

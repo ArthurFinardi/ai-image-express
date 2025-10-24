@@ -23,6 +23,10 @@ export default function ChatSidebar() {
     }>
   >([]);
   const [loading, setLoading] = useState(false);
+  const [archivedOpen, setArchivedOpen] = useState(false);
+  const [archivedItems, setArchivedItems] = useState<
+    Array<{ id: string; title: string }>
+  >([]);
 
   // Não retornar antes dos hooks para evitar regra de hooks condicional
 
@@ -141,6 +145,25 @@ export default function ChatSidebar() {
     return { items: mapped, pinnedCount };
   };
 
+  const listArchivedFromMeta = (): Array<{ id: string; title: string }> => {
+    const out: Array<{ id: string; title: string }> = [];
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (!key || !key.startsWith(META_PREFIX)) continue;
+        const id = key.slice(META_PREFIX.length);
+        const m = readMeta(id);
+        if (m.archived) {
+          out.push({
+            id,
+            title: (m.title && m.title.trim()) ? m.title : "Conversa",
+          });
+        }
+      }
+    } catch { /* noop */ }
+    return out;
+  };
+
   const loadConversations = async () => {
     setLoading(true);
     try {
@@ -212,6 +235,7 @@ export default function ChatSidebar() {
 
   useEffect(() => {
     void loadConversations();
+    setArchivedItems(listArchivedFromMeta());
   }, []);
   useEffect(() => {
     if (status === "authenticated") void loadConversations();
@@ -291,6 +315,7 @@ export default function ChatSidebar() {
     setItems((arr) => arr.filter((x) => x.id !== id));
     setBanner("Esta conversa foi arquivada, você pode ver em Arquivados");
     setTimeout(() => setBanner(null), 4000);
+    setArchivedItems(listArchivedFromMeta());
   };
 
   const pinConversation = (id: string) => {
@@ -321,23 +346,38 @@ export default function ChatSidebar() {
   const widthClass = collapsed ? "w-16" : "w-64";
   return (
     <aside
-      class={`hidden md:block relative h-screen ${widthClass} border-r border-base-200 bg-base-100 transition-[width] duration-200`}
+      class={`relative h-screen flex-shrink-0 ${widthClass} border-r border-base-200 bg-base-100 transition-[width] duration-200`}
       aria-label="Menu lateral de chats"
     >
       <div class="flex h-full flex-col overflow-hidden">
         {/* Header da sidebar: somente ícone da logo, fixado à esquerda */}
-        <div class="flex h-16 items-center justify-between px-3">
+        <div
+          class={`flex h-16 items-center ${
+            collapsed ? "justify-center" : "justify-between"
+          } px-3`}
+        >
           <span class="flex items-center">
-            <img src="/images/icon.png" alt="Logo" width={20} height={20} />
+            <img
+              src="/images/icon.png"
+              alt="Logo"
+              width={24}
+              height={24}
+              class={collapsed ? "cursor-pointer" : ""}
+              onClick={() => {
+                if (collapsed) setCollapsed(false);
+              }}
+            />
           </span>
-          <button
-            type="button"
-            class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
-            aria-label={collapsed ? "Expandir menu" : "Encolher menu"}
-            onClick={() => setCollapsed((v) => !v)}
-          >
-            <span class="fa-solid fa-chevron-left" aria-hidden="true" />
-          </button>
+          {!collapsed && (
+            <button
+              type="button"
+              class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
+              aria-label="Recolher menu"
+              onClick={() => setCollapsed((v) => !v)}
+            >
+              <span class="fa-solid fa-bars" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* Ações */}
@@ -360,7 +400,7 @@ export default function ChatSidebar() {
         </div>
 
         {/* Lista de conversas (itens alinhados por grid com coluna fixa p/ ícone) */}
-        {!collapsed && (
+        {!collapsed && status === "authenticated" && (
           <div class="flex-1 overflow-auto px-3 pb-24 text-sm text-base-content/60">
             {loading && <div>Carregando conversas...</div>}
             {!loading && items.length === 0 && (
@@ -370,13 +410,7 @@ export default function ChatSidebar() {
               <ul class="space-y-2">
                 {items.map((it) => (
                   <li class="group">
-                    <div class="grid grid-cols-[48px_1fr_36px] items-center gap-2">
-                      <div class="flex items-center justify-center text-base-content/70">
-                        <span
-                          class="fa-regular fa-message"
-                          aria-hidden="true"
-                        />
-                      </div>
+                    <div class="flex items-center gap-2">
                       <button
                         type="button"
                         class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-200/60"
@@ -387,7 +421,11 @@ export default function ChatSidebar() {
                           ? (
                             <input
                               ref={editInputRef}
-                              class="w-full rounded-md border border-base-300 bg-base-100 px-2 py-1 text-sm text-base-content"
+                              class="w-full rounded-md border border-base-300 bg-base-100 px-2 py-1 text-[16px] font-medium"
+                              style={{
+                                color: "#3B3B3B",
+                                fontFamily: "'Roboto', sans-serif",
+                              }}
                               value={readMeta(it.id).title ?? it.title ??
                                 "Conversa"}
                               onInput={(e) => {
@@ -409,13 +447,16 @@ export default function ChatSidebar() {
                             />
                           )
                           : (
-                            <div class="mb-0.5 line-clamp-1 font-medium">
+                            <div
+                              class="line-clamp-1 text-[16px] font-medium"
+                              style={{
+                                color: "#3B3B3B",
+                                fontFamily: "'Roboto', sans-serif",
+                              }}
+                            >
                               {it.title ?? "Conversa"}
                             </div>
                           )}
-                        <div class="text-xs opacity-60">
-                          {it.subtitle ?? ""}
-                        </div>
                       </button>
                       <div class="relative flex items-center justify-center">
                         <button
@@ -504,6 +545,42 @@ export default function ChatSidebar() {
                 ))}
               </ul>
             )}
+            {archivedItems.length > 0 && (
+              <div class="mt-3 px-3">
+                <button
+                  type="button"
+                  class="flex w-full items-center justify-between text-sm font-semibold text-base-content/80 hover:text-base-content"
+                  onClick={() => setArchivedOpen((v) => !v)}
+                >
+                  <span class="flex items-center gap-2">Arquivados</span>
+                  <span
+                    class={`fa-solid fa-chevron-${
+                      archivedOpen ? "down" : "right"
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+                {archivedOpen && (
+                  <ul class="mt-2 space-y-2">
+                    {archivedItems.map((ar) => (
+                      <li>
+                        <button
+                          type="button"
+                          class="w-full rounded-lg px-3 py-2 text-left hover:bg-base-200/60 text-[16px] font-medium"
+                          style={{
+                            color: "#3B3B3B",
+                            fontFamily: "'Roboto', sans-serif",
+                          }}
+                          onClick={() => openConversation(ar.id)}
+                        >
+                          {ar.title}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
           </div>
         )}
 
@@ -511,7 +588,11 @@ export default function ChatSidebar() {
         <div class="absolute inset-x-0 bottom-0">
           <div class="border-t border-base-200" />
         </div>
-        <div class="absolute bottom-3 left-3">
+        <div
+          class={`absolute bottom-3 ${
+            collapsed ? "left-1/2 -translate-x-1/2" : "left-3"
+          }`}
+        >
           <div class="relative">
             <button
               ref={(el) => setProfileAnchorEl(el)}

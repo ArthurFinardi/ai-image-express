@@ -20,6 +20,7 @@ import * as $terms_of_use from "./routes/terms-of-use.tsx";
 import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
+import * as $chat_ChatHeader_client from "./islands/chat/ChatHeader.client.tsx";
 import * as $chat_ChatLayout_client from "./islands/chat/ChatLayout.client.tsx";
 import * as $chat_ChatMessages_client from "./islands/chat/ChatMessages.client.tsx";
 import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
@@ -59,6 +60,7 @@ const manifest = {
     "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,
+    "./islands/chat/ChatHeader.client.tsx": $chat_ChatHeader_client,
     "./islands/chat/ChatLayout.client.tsx": $chat_ChatLayout_client,
     "./islands/chat/ChatMessages.client.tsx": $chat_ChatMessages_client,
     "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,

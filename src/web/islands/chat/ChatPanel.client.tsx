@@ -86,8 +86,21 @@ export default function ChatPanel(
     }
   };
 
+  const panelStyle: JSX.CSSProperties | undefined = active
+    ? {
+      position: "fixed",
+      left: "50%",
+      transform: "translateX(-50%)",
+      bottom: "var(--chat-panel-bottom, 116px)",
+      zIndex: 40,
+      width: "calc(100% - var(--chat-side-gap, 0px) * 2)",
+    }
+    : undefined;
   return (
-    <section class="w-full max-w-5xl">
+    <section
+      class={`w-full max-w-5xl mx-auto ${active ? "" : "mt-10"}`}
+      style={panelStyle}
+    >
       {/* Corpo do chat é renderizado por ChatMessages (separado) */}
       <div
         class="rounded-3xl p-1 shadow-2xl"
