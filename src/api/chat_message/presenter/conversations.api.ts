@@ -69,6 +69,10 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
         {
           status?: "open" | "pending" | "closed";
           assignedAgentId?: string | null;
+          title?: string | null;
+          pinned?: boolean;
+          archived?: boolean;
+          active?: boolean;
         }
       >(
         c,
@@ -79,6 +83,10 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
       id: c.req.param("id"),
       status: body.SuccessValue().status,
       assignedAgentId: body.SuccessValue().assignedAgentId,
+      title: body.SuccessValue().title ?? null,
+      pinned: body.SuccessValue().pinned,
+      archived: body.SuccessValue().archived,
+      active: body.SuccessValue().active,
     });
     return handleResult(
       c,

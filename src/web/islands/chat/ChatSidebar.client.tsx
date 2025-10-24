@@ -1,9 +1,18 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { useAuth } from "../../shared/auth/useAuth.client.ts";
 
 export default function ChatSidebar() {
-  const { status } = useAuth();
+  const { status, user } = useAuth();
   const [opening, setOpening] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [_profileAnchorEl, setProfileAnchorEl] = useState<HTMLElement | null>(
+    null,
+  );
+  const [banner, setBanner] = useState<string | null>(null);
+  const [menuOpenFor, setMenuOpenFor] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<
     Array<{
       id: string;
@@ -33,6 +42,103 @@ export default function ChatSidebar() {
     setOpening(true);
     // pequena pausa visual
     setTimeout(() => setOpening(false), 300);
+  };
+
+  useEffect(() => {
+    try {
+      const stored = globalThis.localStorage.getItem("dash.sidebar.collapsed");
+      if (stored != null) setCollapsed(stored === "1");
+    } catch (_) { /* noop */ }
+  }, []);
+
+  // Fecha dropdown/menus ao clicar fora
+  useEffect(() => {
+    const onDocClick = () => {
+      setProfileOpen(false);
+      setMenuOpenFor(null);
+    };
+    globalThis.addEventListener("click", onDocClick);
+    return () => globalThis.removeEventListener("click", onDocClick);
+  }, []);
+
+  // Fecha dropdown de perfil ao clicar fora
+  useEffect(() => {
+    const onDocClick = () => setProfileOpen(false);
+    globalThis.addEventListener("click", onDocClick);
+    return () => globalThis.removeEventListener("click", onDocClick);
+  }, []);
+
+  useEffect(() => {
+    try {
+      globalThis.localStorage.setItem(
+        "dash.sidebar.collapsed",
+        collapsed ? "1" : "0",
+      );
+    } catch (_) { /* noop */ }
+  }, [collapsed]);
+
+  type Meta = {
+    title?: string;
+    pinned?: boolean;
+    archived?: boolean;
+    deleted?: boolean;
+    startedAt?: string | null;
+  };
+  const META_PREFIX = "chat.meta:";
+  const readMeta = (id: string): Meta => {
+    try {
+      const raw = localStorage.getItem(META_PREFIX + id);
+      return raw ? JSON.parse(raw) as Meta : {};
+    } catch {
+      return {};
+    }
+  };
+  const writeMeta = (id: string, meta: Meta) => {
+    try {
+      const cur = readMeta(id);
+      localStorage.setItem(
+        META_PREFIX + id,
+        JSON.stringify({ ...cur, ...meta }),
+      );
+    } catch { /* noop */ }
+  };
+  const normalize = (
+    base: Array<
+      {
+        id: string;
+        updatedAt: string;
+        lastMessageAt: string | null;
+        title?: string;
+        subtitle?: string;
+      }
+    >,
+  ) => {
+    const mapped = base.map((c) => {
+      const m = readMeta(c.id);
+      const title = (m.title && m.title.trim())
+        ? m.title
+        : (c.title ?? "Conversa");
+      const archived = Boolean(m.archived);
+      const deleted = Boolean(m.deleted);
+      const pinned = Boolean(m.pinned);
+      const startedAt = m.startedAt ?? c.updatedAt ?? c.lastMessageAt ?? null;
+      return { ...c, title, archived, deleted, pinned, startedAt } as
+        & typeof c
+        & {
+          archived: boolean;
+          deleted: boolean;
+          pinned: boolean;
+          startedAt: string | null;
+        };
+    }).filter((x) => !x.archived && !x.deleted);
+    const pinnedCount = mapped.reduce((n, x) => n + (x.pinned ? 1 : 0), 0);
+    mapped.sort((a, b) => {
+      if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      const at = new Date(a.lastMessageAt ?? a.updatedAt).getTime();
+      const bt = new Date(b.lastMessageAt ?? b.updatedAt).getTime();
+      return bt - at;
+    });
+    return { items: mapped, pinnedCount };
   };
 
   const loadConversations = async () => {
@@ -89,11 +195,13 @@ export default function ChatSidebar() {
           const d = new Date(s);
           return Number.isNaN(d.getTime()) ? s : d.toLocaleString();
         };
-        setItems(convs.map((c) => ({
+        const base = convs.map((c) => ({
           ...c,
           title: titleMap.get(c.id) ?? "Conversa",
           subtitle: formatDateTime(c.lastMessageAt ?? c.updatedAt),
-        })));
+        }));
+        const { items: next } = normalize(base);
+        setItems(next as typeof items);
       }
     } catch (_) {
       // noop
@@ -109,16 +217,45 @@ export default function ChatSidebar() {
     if (status === "authenticated") void loadConversations();
   }, [status]);
   useEffect(() => {
-    const refresh = () => {
-      void loadConversations();
+    const onNew = (e: Event) => {
+      const ev = e as CustomEvent<{
+        id?: string;
+        conversationId?: string;
+        title?: string;
+        timestamp?: string;
+      }>;
+      const id = ev.detail?.id ?? ev.detail?.conversationId;
+      if (!id) return;
+      const ts = ev.detail?.timestamp ?? new Date().toISOString();
+      const title = ev.detail?.title ?? "Conversa";
+      setItems((prev) => {
+        // remove duplicata, depois adiciona no topo
+        const next = prev.filter((x) => x.id !== id);
+        const subtitle = (() => {
+          try {
+            const d = new Date(ts);
+            return Number.isNaN(d.getTime()) ? ts : d.toLocaleString();
+          } catch {
+            return ts;
+          }
+        })();
+        writeMeta(id, { startedAt: ts });
+        const base = [
+          { id, updatedAt: ts, lastMessageAt: ts, title, subtitle },
+          ...next,
+        ];
+        return normalize(base).items as typeof items;
+      });
     };
-    globalThis.addEventListener("chat:started", refresh);
-    globalThis.addEventListener("chat:reset", refresh);
-    globalThis.addEventListener("chat:load", refresh as EventListener);
+    globalThis.addEventListener(
+      "chat:new-conversation",
+      onNew as EventListener,
+    );
     return () => {
-      globalThis.removeEventListener("chat:started", refresh);
-      globalThis.removeEventListener("chat:reset", refresh);
-      globalThis.removeEventListener("chat:load", refresh as EventListener);
+      globalThis.removeEventListener(
+        "chat:new-conversation",
+        onNew as EventListener,
+      );
     };
   }, []);
 
@@ -136,98 +273,311 @@ export default function ChatSidebar() {
     } catch (_e) { /* noop */ }
   };
 
-  const deleteConversation = async (id: string) => {
+  const deleteConversation = (id: string) => {
+    const ok = globalThis.confirm?.("Excluir esta conversa?") ?? false;
+    if (!ok) return;
+    writeMeta(id, { deleted: true });
     try {
-      const confirmDelete = globalThis.confirm?.("Excluir esta conversa?") ??
-        false;
-      if (!confirmDelete) return;
-      const res = await fetch(
-        `/api/chat/conversations?id=${encodeURIComponent(id)}`,
-        {
-          method: "DELETE",
-          credentials: "include",
-        },
-      );
-      if (!res.ok) return;
-      // se conversa atual, limpa cookie e UI
+      document.cookie = "chat_cid=; Path=/; SameSite=Lax; Max-Age=0";
+    } catch { /* */ }
+    try {
+      globalThis.dispatchEvent(new CustomEvent("chat:reset"));
+    } catch { /* */ }
+    setItems((arr) => arr.filter((x) => x.id !== id));
+  };
+
+  const archiveConversation = (id: string) => {
+    writeMeta(id, { archived: true });
+    setItems((arr) => arr.filter((x) => x.id !== id));
+    setBanner("Esta conversa foi arquivada, você pode ver em Arquivados");
+    setTimeout(() => setBanner(null), 4000);
+  };
+
+  const pinConversation = (id: string) => {
+    const { items: cur } = normalize(items);
+    const pinnedCount = cur.reduce(
+      (n, x) => n + (readMeta(x.id).pinned ? 1 : 0),
+      0,
+    );
+    const isPinned = Boolean(readMeta(id).pinned);
+    if (!isPinned && pinnedCount >= 5) return;
+    writeMeta(id, { pinned: !isPinned });
+    const { items: next } = normalize(items);
+    setItems(next as typeof items);
+  };
+
+  const renameConversation = (id: string) => {
+    setEditingId(id);
+    setMenuOpenFor(null);
+    setTimeout(() => {
       try {
-        document.cookie = "chat_cid=; Path=/; SameSite=Lax; Max-Age=0";
-      } catch (_e) { /* noop */ }
-      try {
-        globalThis.dispatchEvent(new CustomEvent("chat:reset"));
-      } catch (_e) { /* noop */ }
-      // atualiza lista localmente
-      setItems((arr) => arr.filter((x) => x.id !== id));
-    } catch (_e) {
-      // noop
-    }
+        editInputRef.current?.focus();
+        editInputRef.current?.select();
+      } catch { /* */ }
+    }, 0);
   };
 
   if (status !== "authenticated") return null;
+  const widthClass = collapsed ? "w-16" : "w-64";
   return (
     <aside
-      class="hidden md:block"
-      style={{ position: "fixed", left: 0, top: 72, bottom: 0, width: 260 }}
+      class={`hidden md:block relative h-screen ${widthClass} border-r border-base-200 bg-base-100 transition-[width] duration-200`}
+      aria-label="Menu lateral de chats"
     >
-      <div class="flex h-full flex-col gap-3 border-r border-base-200 bg-base-100/80 px-3 py-4">
-        <button
-          type="button"
-          class="btn btn-primary"
-          onClick={newConversation}
-          disabled={opening}
-        >
-          Nova conversa
-        </button>
-        <div class="px-2 pt-2 text-xs font-semibold uppercase tracking-wide text-base-content/60">
-          chats
-        </div>
-        <div class="flex-1 overflow-auto rounded-xl border border-dashed border-base-200 p-3 text-sm text-base-content/60">
-          {loading && <div>Carregando conversas...</div>}
-          {!loading && items.length === 0 && (
-            <div>Nenhuma conversa encontrada.</div>
-          )}
-          {!loading && items.length > 0 && (
-            <ul class="space-y-2">
-              {items.map((it) => (
-                <li>
-                  <div class="flex items-center gap-2">
-                    <button
-                      type="button"
-                      class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-content/10"
-                      onClick={() => openConversation(it.id)}
-                      title="Abrir conversa"
-                    >
-                      <div class="mb-0.5 line-clamp-1 font-medium">
-                        {it.title ?? "Conversa"}
-                      </div>
-                      <div class="text-xs opacity-60">{it.subtitle ?? ""}</div>
-                    </button>
-                    <button
-                      type="button"
-                      class="h-9 w-9 shrink-0 rounded-lg text-base-content/70 transition hover:bg-base-content/10 hover:text-base-content"
-                      onClick={() => void deleteConversation(it.id)}
-                      title="Excluir"
-                      aria-label="Excluir conversa"
-                    >
-                      <span class="fa-solid fa-trash" aria-hidden="true" />
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-        <div class="pt-2">
-          <a
-            href="/home?section=settings"
-            class="flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold text-base-content transition hover:bg-base-content/10"
-            title="Perfil"
+      <div class="flex h-full flex-col overflow-hidden">
+        {/* Header da sidebar: somente ícone da logo, fixado à esquerda */}
+        <div class="flex h-16 items-center justify-between px-3">
+          <span class="flex items-center">
+            <img src="/images/icon.png" alt="Logo" width={20} height={20} />
+          </span>
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
+            aria-label={collapsed ? "Expandir menu" : "Encolher menu"}
+            onClick={() => setCollapsed((v) => !v)}
           >
-            <span class="fa-solid fa-user" aria-hidden="true" />
-            <span>Perfil</span>
-          </a>
+            <span class="fa-solid fa-chevron-left" aria-hidden="true" />
+          </button>
+        </div>
+
+        {/* Ações */}
+        <div class="px-3 pb-2">
+          <button
+            type="button"
+            class={`flex items-center gap-2 text-sm font-semibold text-base-content/80 hover:text-base-content ${
+              collapsed ? "justify-center" : ""
+            }`}
+            onClick={newConversation}
+            disabled={opening}
+            title="Nova Conversa"
+          >
+            <span
+              class="fa-regular fa-pen-to-square text-lg"
+              aria-hidden="true"
+            />
+            {!collapsed && <span>Nova Conversa</span>}
+          </button>
+        </div>
+
+        {/* Lista de conversas (itens alinhados por grid com coluna fixa p/ ícone) */}
+        {!collapsed && (
+          <div class="flex-1 overflow-auto px-3 pb-24 text-sm text-base-content/60">
+            {loading && <div>Carregando conversas...</div>}
+            {!loading && items.length === 0 && (
+              <div>Nenhuma conversa encontrada.</div>
+            )}
+            {!loading && items.length > 0 && (
+              <ul class="space-y-2">
+                {items.map((it) => (
+                  <li class="group">
+                    <div class="grid grid-cols-[48px_1fr_36px] items-center gap-2">
+                      <div class="flex items-center justify-center text-base-content/70">
+                        <span
+                          class="fa-regular fa-message"
+                          aria-hidden="true"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-200/60"
+                        onClick={() => openConversation(it.id)}
+                        title="Abrir conversa"
+                      >
+                        {editingId === it.id
+                          ? (
+                            <input
+                              ref={editInputRef}
+                              class="w-full rounded-md border border-base-300 bg-base-100 px-2 py-1 text-sm text-base-content"
+                              value={readMeta(it.id).title ?? it.title ??
+                                "Conversa"}
+                              onInput={(e) => {
+                                const v =
+                                  (e.currentTarget as HTMLInputElement).value;
+                                writeMeta(it.id, { title: v });
+                                setItems((arr) =>
+                                  arr.map((x) =>
+                                    x.id === it.id ? { ...x, title: v } : x
+                                  )
+                                );
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter" || e.key === "Escape") {
+                                  setEditingId(null);
+                                }
+                              }}
+                              onBlur={() => setEditingId(null)}
+                            />
+                          )
+                          : (
+                            <div class="mb-0.5 line-clamp-1 font-medium">
+                              {it.title ?? "Conversa"}
+                            </div>
+                          )}
+                        <div class="text-xs opacity-60">
+                          {it.subtitle ?? ""}
+                        </div>
+                      </button>
+                      <div class="relative flex items-center justify-center">
+                        <button
+                          type="button"
+                          class="h-9 w-9 shrink-0 rounded-lg text-base-content/70 opacity-0 transition hover:bg-base-200 hover:text-base-content group-hover:opacity-100"
+                          title="Mais opções"
+                          aria-label="Mais opções"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setMenuOpenFor(
+                              menuOpenFor === it.id ? null : it.id,
+                            );
+                          }}
+                        >
+                          <span
+                            class="fa-solid fa-ellipsis"
+                            aria-hidden="true"
+                          />
+                        </button>
+                        {menuOpenFor === it.id && (
+                          <div
+                            class="absolute right-0 top-10 z-40 w-56 rounded-xl border border-base-200 bg-base-100 p-2 text-sm shadow-xl"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            <div class="px-2 pb-2 text-xs text-base-content/70">
+                              Iniciado em: {it.subtitle ?? ""}
+                            </div>
+                            <button
+                              type="button"
+                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                              onClick={() => renameConversation(it.id)}
+                            >
+                              <span
+                                class="fa-solid fa-i-cursor"
+                                aria-hidden="true"
+                              />
+                              <span>Renomear</span>
+                            </button>
+                            {(!readMeta(it.id).pinned) ||
+                                (normalize(items).pinnedCount < 5)
+                              ? (
+                                <button
+                                  type="button"
+                                  class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                                  onClick={() => pinConversation(it.id)}
+                                >
+                                  <span
+                                    class="fa-solid fa-thumbtack"
+                                    aria-hidden="true"
+                                  />
+                                  <span>
+                                    {readMeta(it.id).pinned
+                                      ? "Desafixar"
+                                      : "Fixar"}
+                                  </span>
+                                </button>
+                              )
+                              : null}
+                            <button
+                              type="button"
+                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                              onClick={() => archiveConversation(it.id)}
+                            >
+                              <span
+                                class="fa-solid fa-box-archive"
+                                aria-hidden="true"
+                              />
+                              <span>Arquivar</span>
+                            </button>
+                            <button
+                              type="button"
+                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-error hover:bg-error/10"
+                              onClick={() => deleteConversation(it.id)}
+                            >
+                              <span
+                                class="fa-solid fa-trash"
+                                aria-hidden="true"
+                              />
+                              <span>Excluir</span>
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+
+        {/* Rodapé do perfil com separador no topo, fixo à esquerda */}
+        <div class="absolute inset-x-0 bottom-0">
+          <div class="border-t border-base-200" />
+        </div>
+        <div class="absolute bottom-3 left-3">
+          <div class="relative">
+            <button
+              ref={(el) => setProfileAnchorEl(el)}
+              type="button"
+              class="flex h-11 w-11 items-center justify-center rounded-full"
+              style={{
+                backgroundColor: "#1D293D",
+                color: "#DCFCE7",
+                boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+              }}
+              aria-label="Conta"
+              onClick={(e) => {
+                e.stopPropagation();
+                setProfileOpen((v) => !v);
+              }}
+            >
+              <span class="text-sm font-semibold">
+                {(user?.email || "?").slice(0, 2).toUpperCase()}
+              </span>
+            </button>
+            {profileOpen && (
+              <div
+                class="absolute z-50 mt-2 min-w-[220px] rounded-xl border border-base-200 bg-base-100 p-2 shadow-xl"
+                style={{ left: 0, bottom: 48 }}
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div class="px-3 pb-2 text-sm font-bold text-base-content">
+                  {user?.email ?? "Conta"}
+                </div>
+                <a
+                  href="#help"
+                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                >
+                  <span
+                    class="fa-solid fa-circle-question"
+                    aria-hidden="true"
+                  />
+                  <span>Ajuda</span>
+                </a>
+                <a
+                  href="/home?section=settings"
+                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                >
+                  <span class="fa-solid fa-gear" aria-hidden="true" />
+                  <span>Configurações</span>
+                </a>
+                <a
+                  href="/logout"
+                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                >
+                  <span
+                    class="fa-solid fa-right-from-bracket"
+                    aria-hidden="true"
+                  />
+                  <span>Sair</span>
+                </a>
+              </div>
+            )}
+          </div>
         </div>
       </div>
+      {banner && (
+        <div class="pointer-events-none absolute left-1/2 top-2 z-50 -translate-x-1/2 rounded-xl bg-base-200 px-3 py-2 text-xs text-base-content shadow">
+          {banner}
+        </div>
+      )}
     </aside>
   );
 }

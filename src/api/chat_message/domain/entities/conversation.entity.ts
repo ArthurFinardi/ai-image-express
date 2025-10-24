@@ -18,18 +18,27 @@ export interface ConversationSnapshot {
   lastMessageAt: string | null;
   createdAt: string;
   updatedAt: string;
+  title?: string | null;
+  pinned?: boolean;
+  archived?: boolean;
+  active?: boolean;
 }
 
 export interface CreateConversationRequest {
   channel?: string;
   userId?: string | null;
   anonChatId?: string | null;
+  title?: string | null;
 }
 
 export interface UpdateConversationRequest {
   id: string;
   status?: ConversationStatus;
   assignedAgentId?: string | null;
+  title?: string | null;
+  pinned?: boolean;
+  archived?: boolean;
+  active?: boolean;
 }
 
 export class Conversation {
@@ -57,6 +66,10 @@ export class Conversation {
       lastMessageAt: null,
       createdAt: ts,
       updatedAt: ts,
+      title: (req.title ?? null),
+      pinned: false,
+      archived: false,
+      active: true,
     };
     return result.Success(new Conversation(s)).unwrap();
   }
@@ -81,6 +94,18 @@ export class Conversation {
       assignedAgentId: (changes.assignedAgentId === undefined)
         ? this.snap.assignedAgentId
         : (changes.assignedAgentId ?? null),
+      title: (changes.title === undefined)
+        ? this.snap.title ?? null
+        : (changes.title ?? null),
+      pinned: (changes.pinned === undefined)
+        ? (this.snap.pinned ?? false)
+        : Boolean(changes.pinned),
+      archived: (changes.archived === undefined)
+        ? (this.snap.archived ?? false)
+        : Boolean(changes.archived),
+      active: (changes.active === undefined)
+        ? (this.snap.active ?? true)
+        : Boolean(changes.active),
       updatedAt: now().toISOString(),
     };
     return result.Success(new Conversation(next)).unwrap();
@@ -127,6 +152,10 @@ const validateSnapshot = (
       createAppError("CHAT_CONV_INVALID_DATES", "Datas invalidas"),
     );
   }
+  // sanity defaults
+  if (s.pinned === undefined) s.pinned = false;
+  if (s.archived === undefined) s.archived = false;
+  if (s.active === undefined) s.active = true;
   return result.Success(undefined);
 };
 

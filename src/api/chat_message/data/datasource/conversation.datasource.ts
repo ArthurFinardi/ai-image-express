@@ -72,7 +72,10 @@ export class ConversationDatasource implements IConversationDatasource {
       anonChatId?: string | null;
     },
   ): Promise<Result<ConversationModel | null, AppError>> {
-    let q = this.client.from(T_CONV).select("*").eq("status", "open").order(
+    let q = this.client.from(T_CONV).select("*").eq("status", "open").eq(
+      "active",
+      true,
+    ).eq("archived", false).order(
       "updated_at",
       { ascending: false },
     ).limit(1);
@@ -99,13 +102,15 @@ export class ConversationDatasource implements IConversationDatasource {
       limit?: number;
     },
   ): Promise<Result<ConversationModel[], AppError>> {
-    let q = this.client.from(T_CONV).select("*");
+    let q = this.client.from(T_CONV).select("*").eq("active", true).eq(
+      "archived",
+      false,
+    ).order("pinned", { ascending: false }).order(
+      "last_message_at",
+      { ascending: false, nullsFirst: true },
+    ).order("created_at", { ascending: false });
     if (userId) q = q.eq("created_by_user_id", userId);
     else if (anonChatId) q = q.eq("anon_chat_id", anonChatId);
-    q = q.order("last_message_at", { ascending: false }).order(
-      "created_at",
-      { ascending: false },
-    );
     if (limit) q = q.limit(limit);
     const { data, error } = await q;
     if (error) {
@@ -139,6 +144,10 @@ export class ConversationDatasource implements IConversationDatasource {
         assigned_agent_id: rec.assigned_agent_id,
         last_message_at: rec.last_message_at,
         updated_at: rec.updated_at,
+        title: rec.title ?? null,
+        pinned: rec.pinned ?? false,
+        archived: rec.archived ?? false,
+        active: rec.active ?? true,
       })
       .eq("id", rec.id)
       .select("*")

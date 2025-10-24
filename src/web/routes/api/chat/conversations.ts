@@ -98,6 +98,9 @@ export const handler: Handlers = {
     const rest = new URL(`${supabaseUrl}/rest/v1/chat_conversations`);
     rest.searchParams.set("select", "*");
     rest.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
+    rest.searchParams.set("active", "eq.true");
+    rest.searchParams.set("archived", "eq.false");
+    rest.searchParams.append("order", "pinned.desc");
     rest.searchParams.append("order", "last_message_at.desc.nullsfirst");
     rest.searchParams.append("order", "created_at.desc");
     rest.searchParams.set("limit", String(limit));
@@ -184,17 +187,21 @@ export const handler: Handlers = {
         },
       );
     }
-    const rest = new URL(`${supabaseUrl}/rest/v1/chat_conversations`);
-    rest.searchParams.set("id", `eq.${id}`);
-    rest.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
+    const rest = new URL(
+      `${supabaseUrl}/rest/v1/chat_conversations?id=eq.${
+        encodeURIComponent(id)
+      }&created_by_user_id=eq.${encodeURIComponent(internalUserId)}`,
+    );
     const r = await fetch(rest, {
-      method: "DELETE",
+      method: "PATCH",
       headers: {
         apikey: serviceKey,
         authorization: `Bearer ${serviceKey}`,
         accept: "application/json",
+        "content-type": "application/json",
         Prefer: "return=representation",
       } as unknown as HeadersInit,
+      body: JSON.stringify({ active: false }),
     });
     const body = await r.json().catch(() => []);
     if (!r.ok) {
@@ -214,6 +221,66 @@ export const handler: Handlers = {
       );
     }
     return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  },
+  async PATCH(req) {
+    const url = new URL(req.url);
+    const id = url.searchParams.get("id") ?? "";
+    if (!id) {
+      return new Response(JSON.stringify({ error: "id obrigatório" }), {
+        status: 400,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    const user = await getUserFromRequest(req);
+    const supabaseUrl = Deno.env.get("SUPABASE_URL");
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? undefined;
+    if (!supabaseUrl || !serviceKey) {
+      return new Response(
+        JSON.stringify({ error: "Configuração REST ausente" }),
+        {
+          status: 500,
+          headers: { "content-type": "application/json" },
+        },
+      );
+    }
+    const body = await req.json().catch(() => ({} as Record<string, unknown>));
+    const payload: Record<string, unknown> = {};
+    if ("title" in body) payload.title = body.title ?? null;
+    if ("pinned" in body) payload.pinned = Boolean(body.pinned);
+    if ("archived" in body) payload.archived = Boolean(body.archived);
+    if ("active" in body) payload.active = Boolean(body.active);
+    const internalUserId = user?.id ?? null; // getUserFromRequest returns auth user id; if different mapping required, reuse earlier lookup by email
+    const rest = new URL(
+      `${supabaseUrl}/rest/v1/chat_conversations?id=eq.${
+        encodeURIComponent(id)
+      }${
+        internalUserId
+          ? `&created_by_user_id=eq.${encodeURIComponent(internalUserId)}`
+          : ""
+      }`,
+    );
+    const r = await fetch(rest, {
+      method: "PATCH",
+      headers: {
+        apikey: serviceKey,
+        authorization: `Bearer ${serviceKey}`,
+        accept: "application/json",
+        "content-type": "application/json",
+        Prefer: "return=representation",
+      } as unknown as HeadersInit,
+      body: JSON.stringify(payload),
+    });
+    const d = await r.json().catch(() => []);
+    if (!r.ok) {
+      return new Response(JSON.stringify({ error: "Falha ao atualizar" }), {
+        status: 502,
+        headers: { "content-type": "application/json" },
+      });
+    }
+    return new Response(JSON.stringify(Array.isArray(d) ? d[0] : d), {
       status: 200,
       headers: { "content-type": "application/json" },
     });

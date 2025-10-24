@@ -24,6 +24,10 @@ export interface IConversationsViewModel {
       id: string;
       status?: "open" | "pending" | "closed";
       assignedAgentId?: string | null;
+      title?: string | null;
+      pinned?: boolean;
+      archived?: boolean;
+      active?: boolean;
     },
   ): Promise<Result<Conversation, AppError>>;
   sendMessage(
@@ -75,6 +79,10 @@ export class ConversationsViewModel implements IConversationsViewModel {
       id: string;
       status?: "open" | "pending" | "closed";
       assignedAgentId?: string | null;
+      title?: string | null;
+      pinned?: boolean;
+      archived?: boolean;
+      active?: boolean;
     },
   ) {
     return this.service.update(payload);

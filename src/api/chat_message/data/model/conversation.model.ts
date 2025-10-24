@@ -14,6 +14,10 @@ export interface ConversationRecord {
   last_message_at: string | null;
   created_at: string;
   updated_at: string;
+  title?: string | null;
+  pinned?: boolean;
+  archived?: boolean;
+  active?: boolean;
 }
 
 export class ConversationModel {
@@ -32,6 +36,10 @@ export class ConversationModel {
         last_message_at: s.lastMessageAt,
         created_at: s.createdAt,
         updated_at: s.updatedAt,
+        title: s.title ?? null,
+        pinned: s.pinned ?? false,
+        archived: s.archived ?? false,
+        active: s.active ?? true,
       }),
     ).unwrap();
   }
@@ -49,6 +57,10 @@ export class ConversationModel {
       lastMessageAt: r.last_message_at,
       createdAt: r.created_at,
       updatedAt: r.updated_at,
+      title: r.title ?? null,
+      pinned: Boolean(r.pinned ?? false),
+      archived: Boolean(r.archived ?? false),
+      active: Boolean(r.active ?? true),
     };
     const ent = result.from(Conversation.restore(snap));
     if (ent.isError()) {

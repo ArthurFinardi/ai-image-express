@@ -1,6 +1,3 @@
-import { ResponsiveNavbar } from "../../../islands/navbar/ResponsiveNavbar.tsx";
-import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
-import type { NavbarAction } from "../../../islands/navbar/types.ts";
 import { LoginModal } from "../../auth/view/components/login.modal.tsx";
 import type { ChatViewModel } from "./chat.model.ts";
 import ChatPanel from "../../../islands/chat/ChatPanel.client.tsx";
@@ -9,7 +6,7 @@ import ChatSidebar from "../../../islands/chat/ChatSidebar.client.tsx";
 import ChatLayout from "../../../islands/chat/ChatLayout.client.tsx";
 
 export const ChatPage = ({
-  brandName,
+  brandName: _brandName,
   heroQuestion,
   termsHref,
   privacyHref,
@@ -27,69 +24,53 @@ export const ChatPage = ({
     termsHref,
     privacyHref,
   } as const;
-  const primaryAction: NavbarAction = {
-    label: "Entrar",
-    href: "/login",
-    variant: "link",
-    mode: "modal",
-  };
-  const secondaryActions: NavbarAction[] = [
-    {
-      label: "Cadastrar-se gratuitamente",
-      href: "/signup",
-      variant: "outline",
-      mode: "modal",
-    },
-    {
-      label: "Conhecer o site",
-      href: "/site",
-      variant: "icon",
-      iconClass: "fa-solid fa-circle-question",
-      ariaLabel: "Conhecer o site",
-    },
-  ];
 
   return (
-    <div
-      class="flex min-h-screen flex-col"
-      style={{
-        backgroundImage:
-          "linear-gradient(135deg, #FFFFFF 0%, #BEDBFF 35%, #7BF1A8 65%, #FFDA1F 100%)",
-      }}
-    >
-      <ResponsiveNavbar
-        brandName={brandName}
-        brandHref="/site"
-        brandLogoSrc="/images/icon.png"
-        brandLogoAlt="IExpress AI"
-        primaryAction={primaryAction}
-        secondaryActions={secondaryActions}
-      />
-      <main
-        id="chat-main"
-        class="flex flex-1 flex-col items-center justify-center gap-8 px-6 text-center"
-      >
+    <div class="min-h-screen w-full bg-base-100 text-base-content">
+      <div class="flex">
+        {/* Sidebar de chats com mesmo layout do /home */}
         <ChatSidebar />
-        <h1
-          id="chat-hero"
-          class="text-4xl font-bold text-base-content"
-          style={{
-            fontFamily: "'Roboto', sans-serif",
-            color: "#1D293D",
-          }}
-        >
-          {heroQuestion}
-        </h1>
-        <ChatLayout />
-        <ChatMessages />
-        <ChatPanel placeholder={inputPlaceholder} attachLabel={attachLabel} />
-      </main>
+
+        {/* Conteúdo principal (ocupa o restante, respeitando largura do menu) */}
+        <div class="flex h-screen min-w-0 flex-1 flex-col">
+          {/* Navbar igual ao /home, sem logo imagem e sem link, apenas texto */}
+          <header class="flex h-16 items-center justify-between border-b border-base-200 bg-base-100 px-4">
+            <div class="flex items-center gap-3">
+              <span class="text-lg font-semibold">IExpress AI</span>
+            </div>
+            <div class="flex items-center gap-2">
+              {/* espaço reservado para ações futuras (ex.: ajuda) */}
+            </div>
+          </header>
+
+          {/* Área do chat */}
+          <main id="chat-main" class="flex-1 overflow-auto bg-base-100 p-6">
+            <div class="mx-auto max-w-7xl">
+              {/* Hero é ocultado quando o chat começa (controlado pelo ChatLayout) */}
+              <h1
+                id="chat-hero"
+                class="mb-6 text-3xl font-bold text-base-content"
+                style={{ color: "#1D293D" }}
+              >
+                {heroQuestion}
+              </h1>
+              <ChatLayout />
+              <ChatMessages />
+              <div class="mt-4">
+                <ChatPanel
+                  placeholder={inputPlaceholder}
+                  attachLabel={attachLabel}
+                />
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
       <LoginModal
         form={loginModal.form}
         termsHref={loginModal.termsHref}
         privacyHref={loginModal.privacyHref}
       />
-      <MarketingFooter termsHref={termsHref} privacyHref={privacyHref} />
     </div>
   );
 };

@@ -88,7 +88,23 @@ export default function ChatMessages() {
         if (!res.ok) throw new Error(String(data?.error || "Falha ao enviar"));
         // armazena conversationId retornado (para chats anônimos não persistimos cookie)
         if (data?.conversationId && typeof data.conversationId === "string") {
+          const wasFresh = isFresh || (convIdRef.current === null);
           convIdRef.current = data.conversationId;
+          // notifica sidebar de nova conversa criada (atualiza sem full refresh)
+          if (wasFresh) {
+            try {
+              globalThis.dispatchEvent(
+                new CustomEvent("chat:new-conversation", {
+                  detail: {
+                    conversationId: data.conversationId,
+                    id: data.conversationId,
+                    title: content,
+                    timestamp: new Date().toISOString(),
+                  },
+                }),
+              );
+            } catch { /* noop */ }
+          }
         }
         const replyContent = data?.assistant?.content || undefined;
         setMessages((arr) =>
