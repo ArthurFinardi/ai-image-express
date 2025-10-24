@@ -11,6 +11,13 @@ export interface IConversationRepository {
       channel?: string;
     },
   ): Promise<Result<Conversation, AppError>>;
+  createNew(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ): Promise<Result<Conversation, AppError>>;
   update(conv: Conversation): Promise<Result<Conversation, AppError>>;
 
   listForActor(

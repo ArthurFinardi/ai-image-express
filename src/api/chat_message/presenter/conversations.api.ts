@@ -23,20 +23,32 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
   app.post("/", async (c: Context) => {
     const body = result.from(
       await safeJson<
-        { userId?: string; anonChatId?: string; channel?: string }
+        {
+          userId?: string;
+          anonChatId?: string;
+          channel?: string;
+          forceNew?: boolean;
+        }
       >(
         c,
       ),
     );
     if (body.isError()) return respondError(c, body.ErrorValue());
-    const out = await vm.openOrGet({
-      userId: body.SuccessValue().userId ?? null,
-      anonChatId: body.SuccessValue().anonChatId ?? null,
-      channel: body.SuccessValue().channel ?? "web",
-    });
+    const b = body.SuccessValue();
+    const open = b.forceNew
+      ? await vm.startNew({
+        userId: b.userId ?? null,
+        anonChatId: b.anonChatId ?? null,
+        channel: b.channel ?? "web",
+      })
+      : await vm.openOrGet({
+        userId: b.userId ?? null,
+        anonChatId: b.anonChatId ?? null,
+        channel: b.channel ?? "web",
+      });
     return handleResult(
       c,
-      out,
+      open,
       (conv) => (conv.toSnapshot() as unknown as Record<string, unknown>),
       201,
     );

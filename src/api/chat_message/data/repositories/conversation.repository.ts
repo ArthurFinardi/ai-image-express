@@ -51,6 +51,28 @@ export class ConversationRepository implements IConversationRepository {
     return persisted.SuccessValue().toEntity();
   }
 
+  async createNew(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ): Promise<Result<Conversation, AppError>> {
+    const ent = result.from(Conversation.create({
+      userId: params.userId ?? null,
+      anonChatId: params.anonChatId ?? null,
+      channel: params.channel ?? "web",
+    }));
+    if (ent.isError()) return result.Error(ent.ErrorValue()).unwrap();
+    const model = result.from(ConversationModel.fromEntity(ent.SuccessValue()));
+    if (model.isError()) return result.Error(model.ErrorValue()).unwrap();
+    const persisted = result.from(await this.ds.insert(model.SuccessValue()));
+    if (persisted.isError()) {
+      return result.Error(persisted.ErrorValue()).unwrap();
+    }
+    return persisted.SuccessValue().toEntity();
+  }
+
   async update(conv: Conversation): Promise<Result<Conversation, AppError>> {
     const model = result.from(ConversationModel.fromEntity(conv));
     if (model.isError()) return result.Error(model.ErrorValue()).unwrap();

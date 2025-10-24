@@ -17,6 +17,13 @@ export interface ConversationService {
       channel?: string;
     },
   ): Promise<Result<Conversation, AppError>>;
+  startNew(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ): Promise<Result<Conversation, AppError>>;
   getById(id: string): Promise<Result<Conversation, AppError>>;
   update(
     payload: UpdateConversationRequest,
@@ -49,6 +56,16 @@ export class ConversationServiceImpl implements ConversationService {
     },
   ) {
     return this.repo.getOrCreateOpen(params);
+  }
+
+  startNew(
+    params: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ) {
+    return this.repo.createNew(params);
   }
 
   getById(id: string) {

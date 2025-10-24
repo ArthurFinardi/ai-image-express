@@ -11,6 +11,13 @@ export interface IConversationsViewModel {
       channel?: string;
     },
   ): Promise<Result<Conversation, AppError>>;
+  startNew(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ): Promise<Result<Conversation, AppError>>;
   get(id: string): Promise<Result<Conversation, AppError>>;
   update(
     payload: {
@@ -50,6 +57,15 @@ export class ConversationsViewModel implements IConversationsViewModel {
     },
   ) {
     return this.service.openOrGet(input);
+  }
+  startNew(
+    input: {
+      userId?: string | null;
+      anonChatId?: string | null;
+      channel?: string;
+    },
+  ) {
+    return this.service.startNew(input);
   }
   get(id: string) {
     return this.service.getById(id);

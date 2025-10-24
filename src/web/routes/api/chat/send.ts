@@ -150,8 +150,8 @@ export const handler: Handlers = {
           headers,
           body: JSON.stringify(
             internalUserId
-              ? { userId: internalUserId, channel: "web" }
-              : { anonChatId, channel: "web" },
+              ? { userId: internalUserId, channel: "web", forceNew }
+              : { anonChatId, channel: "web", forceNew },
           ),
         });
         const data = await resConv.json().catch(() => ({}));
