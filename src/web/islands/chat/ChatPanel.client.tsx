@@ -128,7 +128,16 @@ export default function ChatPanel(
               class="h-full w-full resize-none border-none bg-transparent text-base text-base-content placeholder:text-base-content/50 focus:outline-none focus:ring-0"
               placeholder={placeholder}
               value={text}
-              onInput={(e) => setText((e.target as HTMLTextAreaElement).value)}
+              onInput={(e) => {
+                const v = (e.target as HTMLTextAreaElement).value;
+                setText(v);
+                // Sinaliza digitação para listeners (ChatMessages irá enviar ao backend com throttle)
+                try {
+                  globalThis.dispatchEvent(new CustomEvent("chat:typing"));
+                } catch {
+                  /* noop */
+                }
+              }}
               onKeyDown={onKeyDown}
               style={{ minHeight: active ? "2.5rem" : "5rem" }}
             />

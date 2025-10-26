@@ -16,6 +16,12 @@ export default function ChatMessages() {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [_loading, setLoading] = useState(false);
   const convIdRef = useRef<string | null>(null);
+  const typingRef = useRef<{ active: boolean; timer: number | null }>({
+    active: false,
+    timer: null,
+  });
+  const [agentTyping, setAgentTyping] = useState(false);
+  const sseRef = useRef<EventSource | null>(null);
 
   const scrollToEnd = () => {
     try {
@@ -35,6 +41,92 @@ export default function ChatMessages() {
     const onReset = () => setMessages([]);
     globalThis.addEventListener("chat:reset", onReset);
     return () => globalThis.removeEventListener("chat:reset", onReset);
+  }, []);
+
+  // Abre SSE filtrado pela conversa para receber mensagens do agente e indicador de digitação
+  const ensureSse = (id?: string | null) => {
+    try {
+      if (!id) return;
+      if (sseRef.current) {
+        try {
+          sseRef.current.close();
+        } catch { /* noop */ }
+      }
+      const es = new EventSource(
+        `/api/chat/stream?id=${encodeURIComponent(id)}`,
+      );
+      es.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.data) as {
+            type: string;
+            data: Record<string, unknown>;
+          };
+          if (parsed.type === "message.created") {
+            const d = parsed.data;
+            const role = String(d["senderRole"] ?? d["sender_role"] ?? "user");
+            if (role === "agent" || role === "system") {
+              setMessages((arr) => [
+                ...arr,
+                {
+                  id: String(d["id"] ?? crypto.randomUUID()),
+                  role: "assistant",
+                  content: String(d["content"] ?? ""),
+                  createdAt: String(
+                    d["createdAt"] ?? d["created_at"] ??
+                      new Date().toISOString(),
+                  ),
+                },
+              ]);
+            }
+          }
+          if (parsed.type === "typing") {
+            const d = parsed.data as { typing?: boolean };
+            setAgentTyping(Boolean(d.typing));
+            if (d.typing) setTimeout(() => setAgentTyping(false), 2100);
+          }
+        } catch { /* noop */ }
+      };
+      es.onerror = () => {
+        try {
+          es.close();
+        } catch { /* noop */ }
+      };
+      sseRef.current = es;
+    } catch { /* noop */ }
+  };
+
+  useEffect(() => {
+    // Envio de "digitando" do usuário ao backend (admin verá em tempo real)
+    const onTyping = () => {
+      const id = convIdRef.current;
+      if (!id) return; // só após ter conversa
+      if (!typingRef.current.active) {
+        typingRef.current.active = true;
+        try {
+          fetch("/api/chat/typing", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ conversationId: id, typing: true }),
+          });
+        } catch { /* noop */ }
+      }
+      if (typingRef.current.timer) clearTimeout(typingRef.current.timer);
+      typingRef.current.timer = setTimeout(() => {
+        typingRef.current.active = false;
+        try {
+          fetch("/api/chat/typing", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            credentials: "include",
+            body: JSON.stringify({ conversationId: id, typing: false }),
+          });
+        } catch { /* noop */ }
+      }, 1500) as unknown as number;
+    };
+    globalThis.addEventListener("chat:typing", onTyping as EventListener);
+    return () =>
+      globalThis.removeEventListener("chat:typing", onTyping as EventListener);
   }, []);
 
   useEffect(() => {
@@ -90,6 +182,8 @@ export default function ChatMessages() {
         if (data?.conversationId && typeof data.conversationId === "string") {
           const wasFresh = isFresh || (convIdRef.current === null);
           convIdRef.current = data.conversationId;
+          // inicia SSE assim que a conversa for criada
+          ensureSse(convIdRef.current);
           // notifica sidebar de nova conversa criada (atualiza sem full refresh)
           if (wasFresh) {
             try {
@@ -145,6 +239,8 @@ export default function ChatMessages() {
             createdAt: String(m.createdAt ?? ""),
           }));
           setMessages(mapped);
+          // inicia SSE para acompanhar tipo e novas mensagens do agente
+          ensureSse(id);
           if (mapped.length > 0) {
             try {
               globalThis.dispatchEvent(new CustomEvent("chat:started"));
@@ -163,6 +259,7 @@ export default function ChatMessages() {
       const ev = e as CustomEvent<{ conversationId?: string }>;
       convIdRef.current = ev.detail?.conversationId ?? null;
       void fetchHistory(ev.detail?.conversationId);
+      ensureSse(ev.detail?.conversationId ?? null);
     };
 
     // ao montar, tenta carregar a atual
@@ -171,6 +268,10 @@ export default function ChatMessages() {
     globalThis.addEventListener("chat:load", onLoad as EventListener);
     const onReset = () => {
       convIdRef.current = null;
+      try {
+        sseRef.current?.close();
+      } catch { /* noop */ }
+      setAgentTyping(false);
     };
     globalThis.addEventListener("chat:reset", onReset);
     return () => {
@@ -214,6 +315,11 @@ export default function ChatMessages() {
                 <MessageBubble role={m.role} content={m.content} />
               </div>
             ))}
+            {agentTyping && (
+              <div class="flex justify-start">
+                <MessageBubble role="assistant" content="Digitando..." />
+              </div>
+            )}
           </div>
         </div>
       </div>

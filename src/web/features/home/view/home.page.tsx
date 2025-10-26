@@ -3,6 +3,7 @@ import Sidebar, {
   type SidebarItem,
 } from "../../../islands/layout/Sidebar.client.tsx";
 import { HomeDashboardPanel } from "./components/home.panel.dashboard.tsx";
+import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
 import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
 import { HomeChatPanel } from "./components/home.panel.chat.tsx";
 import { HomeSettingsPanel } from "./components/home.panel.settings.tsx";
@@ -73,11 +74,16 @@ export const HomePage = (
           </header>
 
           {/* Área do dashboard */}
-          <main class="flex-1 overflow-auto bg-base-100 p-6">
+          <main class="flex-1 overflow-auto bg-base-100 p-6 pb-10">
             <div class="mx-auto max-w-7xl">
               {section === "products" && (
                 <h1 class="mb-4 text-2xl font-bold text-base-content">
                   Produtos
+                </h1>
+              )}
+              {section === "chat" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Atendimentos
                 </h1>
               )}
               {section === "dashboard" && (
@@ -101,6 +107,11 @@ export const HomePage = (
               {section === "settings" && <HomeSettingsPanel />}
             </div>
           </main>
+          {/* Rodapé padrão (mesmo do /chat) */}
+          <MarketingFooter
+            termsHref="/terms-of-use"
+            privacyHref="/privacy-policy"
+          />
         </div>
       </div>
     </div>

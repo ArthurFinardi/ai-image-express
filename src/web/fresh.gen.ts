@@ -9,10 +9,13 @@ import * as $api_admin_chat_presence from "./routes/api/admin/chat/presence.ts";
 import * as $api_admin_chat_reads from "./routes/api/admin/chat/reads.ts";
 import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
+import * as $api_admin_user from "./routes/api/admin/user.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
 import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
+import * as $api_chat_stream from "./routes/api/chat/stream.ts";
+import * as $api_chat_typing from "./routes/api/chat/typing.ts";
 import * as $auth_callback from "./routes/auth/callback.tsx";
 import * as $chat from "./routes/chat.tsx";
 import * as $home from "./routes/home.tsx";
@@ -54,10 +57,13 @@ const manifest = {
     "./routes/api/admin/chat/reads.ts": $api_admin_chat_reads,
     "./routes/api/admin/chat/send.ts": $api_admin_chat_send,
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
+    "./routes/api/admin/user.ts": $api_admin_user,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
     "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
+    "./routes/api/chat/stream.ts": $api_chat_stream,
+    "./routes/api/chat/typing.ts": $api_chat_typing,
     "./routes/auth/callback.tsx": $auth_callback,
     "./routes/chat.tsx": $chat,
     "./routes/home.tsx": $home,

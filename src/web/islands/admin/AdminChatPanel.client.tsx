@@ -5,6 +5,7 @@ type Status = "open" | "pending" | "closed";
 type ConversationItem = {
   id: string;
   title?: string | null;
+  subtitle?: string;
   pinned?: boolean;
   archived?: boolean;
   status?: Status;
@@ -79,7 +80,7 @@ export default function AdminChatPanel() {
       );
       const data = await res.json().catch(() => []);
       if (Array.isArray(data)) {
-        const mapped: ConversationItem[] = data.map((
+        const base: ConversationItem[] = data.map((
           d: Record<string, unknown>,
         ) => ({
           id: String(d.id ?? d.conversationId ?? ""),
@@ -102,7 +103,77 @@ export default function AdminChatPanel() {
             ? (d["tags"] as unknown[]).map((x) => String(x))
             : [],
         })).filter((x) => x.id);
-        setItems(mapped);
+        // Busca a primeira mensagem (histórico limit=1) para compor título quando vazio/ausente
+        try {
+          const pairs = await Promise.all(
+            base.map(async (c) => {
+              try {
+                const r = await fetch(
+                  `/api/chat/history?id=${encodeURIComponent(c.id)}&limit=1`,
+                  { credentials: "include" },
+                );
+                const arr = await r.json().catch(() => []);
+                if (Array.isArray(arr) && arr.length > 0) {
+                  return {
+                    id: c.id,
+                    title: String(arr[0]?.content ?? ""),
+                  } as const;
+                }
+              } catch { /* noop */ }
+              return { id: c.id, title: "" } as const;
+            }),
+          );
+          const tmap = new Map(pairs.map((p) => [p.id, p.title]));
+          // resolve displayName (nome/email) do usuário criador
+          const ids = Array.from(
+            new Set(
+              base.map((c) => c.createdByUserId).filter((v): v is string =>
+                !!v
+              ),
+            ),
+          );
+          const userPairs = await Promise.all(ids.map(async (uid) => {
+            try {
+              const r = await fetch(
+                `/api/admin/user?id=${encodeURIComponent(uid)}`,
+                { credentials: "include" },
+              );
+              const u = await r.json().catch(() => ({}));
+              if (r.ok) {
+                return {
+                  id: uid,
+                  name: String(u.name ?? ""),
+                  email: String(u.email ?? ""),
+                } as const;
+              }
+            } catch { /* noop */ }
+            return { id: uid, name: "", email: "" } as const;
+          }));
+          const umap = new Map(
+            userPairs.map((
+              p,
+            ) => [p.id, (p.name && p.name.trim()) ? p.name : (p.email || "")]),
+          );
+
+          const maxPreview = 80;
+          const enriched = base.map((c) => {
+            const first = (tmap.get(c.id) ?? "").trim();
+            const preview = first.length > maxPreview
+              ? `${first.slice(0, maxPreview)}...`
+              : first;
+            const dt = c.lastMessageAt
+              ? new Date(c.lastMessageAt).toLocaleString()
+              : "";
+            const subtitle = preview ? `${preview}  ${dt}` : dt;
+            const display = umap.get(c.createdByUserId ?? "") ?? c.title ?? "";
+            return { ...c, title: display, subtitle } as typeof c & {
+              subtitle: string;
+            };
+          });
+          setItems(enriched as typeof items);
+        } catch {
+          setItems(base);
+        }
       }
     } catch {
       // noop
@@ -678,24 +749,15 @@ export default function AdminChatPanel() {
   ]);
 
   return (
-    <div class="flex h-full w-full">
-      {/* Conversations list */}
-      <aside class="w-80 border-r border-base-200">
+    <div class="grid h-full w-full grid-cols-12 gap-4">
+      {/* Coluna 1: Estatísticas */}
+      <aside class="col-span-3 flex h-full flex-col border-r border-base-200">
         <div class="flex items-center justify-between p-3">
           <div class="text-sm font-semibold text-base-content/70">
-            Conversas
+            Estatísticas
           </div>
-          <button
-            type="button"
-            class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
-            title="Recarregar"
-            onClick={() => void loadConversations()}
-          >
-            <span class="fa-solid fa-rotate-right" aria-hidden="true" />
-          </button>
         </div>
-        {/* Metrics summary */}
-        <div class="grid grid-cols-2 gap-2 px-3 pb-2 text-xs">
+        <div class="grid grid-cols-2 gap-2 px-3 pb-3 text-xs">
           <div class="rounded-lg border border-base-200 p-2">
             <div class="text-base-content/60">Total</div>
             <div class="text-base-content font-semibold">{counts.total}</div>
@@ -712,14 +774,18 @@ export default function AdminChatPanel() {
             <div class="text-base-content/60">Pendentes</div>
             <div class="text-base-content font-semibold">{counts.pending}</div>
           </div>
-          <div class="rounded-lg border border-base-200 p-2 col-span-2">
+          <div class="col-span-2 rounded-lg border border-base-200 p-2">
             <div class="text-base-content/60">Média min. desde última msg</div>
             <div class="text-base-content font-semibold">
               {counts.avgMinsSinceLast}
             </div>
           </div>
         </div>
+        {/* Filtros */}
         <div class="px-3 pb-2">
+          <div class="mb-2 text-sm font-semibold text-base-content/70">
+            Filtros
+          </div>
           <input
             type="email"
             class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
@@ -763,7 +829,7 @@ export default function AdminChatPanel() {
             onChange={(e) =>
               setFilters((f) => ({
                 ...f,
-                status: e.currentTarget.value as "all" | Status,
+                status: (e.currentTarget.value as "all" | Status),
               }))}
           >
             <option value="all">Todos</option>
@@ -780,7 +846,7 @@ export default function AdminChatPanel() {
             onChange={(e) =>
               setFilters((f) => ({
                 ...f,
-                assigned: e.currentTarget.value as "all" | "me" | "none",
+                assigned: (e.currentTarget.value as "all" | "me" | "none"),
               }))}
           >
             <option value="all">Todos</option>
@@ -801,6 +867,42 @@ export default function AdminChatPanel() {
             }}
           />
         </div>
+        <div class="px-3 pb-3">
+          <div class="flex items-center gap-2">
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
+              onClick={() => exportListCsv()}
+              disabled={exporting}
+            >
+              Exportar lista (CSV)
+            </button>
+            <button
+              type="button"
+              class="ml-auto rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
+              onClick={() => setLimit((n) => n + 30)}
+            >
+              Carregar mais
+            </button>
+          </div>
+        </div>
+      </aside>
+      {/* Coluna 2: Conversas e filtros */}
+      <aside class="col-span-4 flex h-full flex-col border-r border-base-200">
+        <div class="flex items-center justify-between p-3">
+          <div class="text-sm font-semibold text-base-content/70">
+            Conversas
+          </div>
+          <button
+            type="button"
+            class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+            title="Recarregar"
+            onClick={() => void loadConversations()}
+          >
+            <span class="fa-solid fa-rotate-right" aria-hidden="true" />
+          </button>
+        </div>
+
         {/* Bulk actions bar */}
         {bulkSelectedIds.length > 0 && (
           <div class="mx-3 mb-2 rounded-lg border border-base-200 bg-base-100 p-2 text-xs">
@@ -846,28 +948,12 @@ export default function AdminChatPanel() {
             </div>
           </div>
         )}
-        <div class="h-[calc(100%-100px)] overflow-auto px-3 pb-3">
+        <div class="flex-1 overflow-auto px-3 pb-3">
           {loading && <div class="px-2 py-2 text-sm">Carregando...</div>}
           {!loading && items.length === 0 && (
             <div class="px-2 py-2 text-sm">Nenhuma conversa</div>
           )}
-          <div class="mb-2 flex items-center gap-2">
-            <button
-              type="button"
-              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
-              onClick={() => exportListCsv()}
-              disabled={exporting}
-            >
-              Exportar lista (CSV)
-            </button>
-            <button
-              type="button"
-              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200 ml-auto"
-              onClick={() => setLimit((n) => n + 30)}
-            >
-              Carregar mais
-            </button>
-          </div>
+
           <ul class="space-y-2">
             {items.map((it) => (
               <li>
@@ -909,7 +995,7 @@ export default function AdminChatPanel() {
                           fontFamily: "'Roboto', sans-serif",
                         }}
                       >
-                        {it.title ?? "Conversa"}
+                        {it.title ?? ""}
                       </div>
                     </div>
                     <div class="ml-2 flex items-center gap-2 text-xs text-base-content/60">
@@ -929,9 +1015,11 @@ export default function AdminChatPanel() {
                     </div>
                   </div>
                   <div class="mt-1 text-xs text-base-content/60">
-                    {it.lastMessageAt
-                      ? new Date(it.lastMessageAt).toLocaleString()
-                      : ""}
+                    {it.subtitle
+                      ? it.subtitle
+                      : (it.lastMessageAt
+                        ? new Date(it.lastMessageAt).toLocaleString()
+                        : "")}
                   </div>
                 </button>
                 {selectedId === it.id && (
@@ -987,8 +1075,8 @@ export default function AdminChatPanel() {
         </div>
       </aside>
 
-      {/* Thread + Reply */}
-      <section class="flex min-w-0 flex-1 flex-col">
+      {/* Coluna 3: Thread + Reply */}
+      <section class="col-span-5 flex min-w-0 flex-col">
         {!selected && (
           <div class="m-auto text-base-content/60">Selecione uma conversa</div>
         )}
@@ -1109,6 +1197,13 @@ export default function AdminChatPanel() {
                         )}
                     </div>
                   ))}
+                  {Object.keys(typingUsers).length > 0 && (
+                    <div class="flex justify-start">
+                      <div class="max-w-[85%] rounded-2xl bg-base-200 px-3 py-2 text-sm text-base-content">
+                        Digitando...
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
