@@ -7,7 +7,9 @@ import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx"
 import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
 import { HomeChatPanel } from "./components/home.panel.chat.tsx";
 import { HomeSettingsPanel } from "./components/home.panel.settings.tsx";
-import { ProductsPanel } from "../../products/view/components/products.panel.tsx";
+import ProductDetailsPanel from "../../../islands/products/ProductDetailsPanel.client.tsx";
+import ProductsTablePanel from "../../../islands/products/ProductsTablePanel.client.tsx";
+import { HomeColumn, HomeColumns } from "./components/home.columns.tsx";
 
 export const HomePage = (
   { projectName, section = "dashboard", productsVm }: HomeViewModel,
@@ -30,7 +32,7 @@ export const HomePage = (
     },
     {
       iconClass: "fa-solid fa-comments",
-      label: "Mensagens",
+      label: "Atendimentos",
       href: "/home?section=chat",
     },
     {
@@ -75,40 +77,111 @@ export const HomePage = (
 
           {/* Área do dashboard */}
           <main class="flex-1 bg-base-100 p-6 pb-10 flex flex-col min-h-0">
-            <div class="mx-auto max-w-7xl flex flex-col min-h-0 h-full">
-              {section === "products" && (
-                <h1 class="mb-4 text-2xl font-bold text-base-content">
-                  Produtos
-                </h1>
-              )}
+            {
+              /**
+               * Largura do container central parametrizada por seção.
+               * Padrão: max-w-7xl (dashboard/chat/orders/settings)
+               * Products: largura total (12/12) para evitar margens laterais excessivas.
+               */
+            }
+            <div
+              class={`mx-auto ${
+                (section === "products" ||
+                    section === "dashboard" ||
+                    section === "orders" ||
+                    section === "settings" ||
+                    section === "chat")
+                  ? "w-full"
+                  : "max-w-7xl"
+              } flex flex-col min-h-0 h-full`}
+            >
               {section === "chat" && (
                 <h1 class="mb-4 text-2xl font-bold text-base-content">
                   Atendimentos
                 </h1>
               )}
               {section === "dashboard" && (
-                <div class="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-                  <HomeDashboardPanel />
-                  <section class="rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm md:col-span-2 xl:col-span-2">
-                    <h2 class="mb-2 text-sm font-semibold text-base-content/70">
-                      Atividade recente
-                    </h2>
-                    <div class="rounded-xl border border-dashed border-base-200 p-6 text-base-content/60">
-                      Em breve você verá sua atividade recente aqui.
-                    </div>
-                  </section>
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Dashboard
+                </h1>
+              )}
+              {section === "products" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Produtos
+                </h1>
+              )}
+              {/* Título de Produtos será renderizado dentro da Coluna 1 */}
+              {section === "orders" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Pedidos
+                </h1>
+              )}
+              {section === "settings" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Configurações
+                </h1>
+              )}
+              {section === "dashboard" && (
+                <div class="flex-1 min-h-0">
+                  <HomeColumns>
+                    <HomeColumn span={4}>
+                      <HomeDashboardPanel />
+                    </HomeColumn>
+                    <HomeColumn span={8}>
+                      <section class="h-full rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm">
+                        <h2 class="mb-2 text-sm font-semibold text-base-content/70">
+                          Atividade recente
+                        </h2>
+                        <div class="rounded-xl border border-dashed border-base-200 p-6 text-base-content/60">
+                          Em breve você verá sua atividade recente aqui.
+                        </div>
+                      </section>
+                    </HomeColumn>
+                  </HomeColumns>
                 </div>
               )}
               {section === "products" && productsVm && (
-                <ProductsPanel {...productsVm} />
+                <div class="flex-1 min-h-0">
+                  <div class="grid h-full w-full min-h-0 grid-cols-12 gap-4">
+                    <div class="col-span-12 md:col-span-4 min-w-0 min-h-0 flex flex-col">
+                      <ProductDetailsPanel
+                        initialProduct={productsVm.selected ?? null}
+                      />
+                    </div>
+                    <div class="col-span-12 md:col-span-8 min-w-0 min-h-0 flex flex-col">
+                      <ProductsTablePanel
+                        items={productsVm.items ?? []}
+                        selectedId={productsVm.selected?.id}
+                      />
+                    </div>
+                  </div>
+                </div>
               )}
-              {section === "orders" && <HomeOrdersPanel />}
+              {section === "orders" && (
+                <HomeColumns>
+                  <HomeColumn span={4}>
+                    <HomeOrdersPanel />
+                  </HomeColumn>
+                  <HomeColumn span={8}>
+                    <div class="h-full" />
+                  </HomeColumn>
+                </HomeColumns>
+              )}
               {section === "chat" && (
                 <div class="flex-1 min-h-0">
                   <HomeChatPanel />
                 </div>
               )}
-              {section === "settings" && <HomeSettingsPanel />}
+              {section === "settings" && (
+                <HomeColumns>
+                  <HomeColumn span={4}>
+                    <HomeSettingsPanel />
+                  </HomeColumn>
+                  <HomeColumn span={8}>
+                    <div class="h-full" />
+                  </HomeColumn>
+                </HomeColumns>
+              )}
             </div>
           </main>
           {/* Rodapé padrão (mesmo do /chat) */}
