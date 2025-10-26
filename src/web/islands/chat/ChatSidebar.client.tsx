@@ -20,6 +20,7 @@ export default function ChatSidebar() {
       lastMessageAt: string | null;
       title?: string;
       subtitle?: string;
+      pinned?: boolean;
     }>
   >([]);
   const [loading, setLoading] = useState(false);
@@ -118,6 +119,7 @@ export default function ChatSidebar() {
         lastMessageAt: string | null;
         title?: string;
         subtitle?: string;
+        pinned?: boolean;
       }
     >,
   ) => {
@@ -128,7 +130,9 @@ export default function ChatSidebar() {
         : (c.title ?? "Conversa");
       const archived = Boolean(m.archived);
       const deleted = Boolean(m.deleted);
-      const pinned = Boolean(m.pinned);
+      const pinned = (c.pinned !== undefined)
+        ? Boolean(c.pinned)
+        : Boolean(m.pinned);
       const startedAt = m.startedAt ?? c.updatedAt ?? c.lastMessageAt ?? null;
       return { ...c, title, archived, deleted, pinned, startedAt } as
         & typeof c
@@ -197,6 +201,7 @@ export default function ChatSidebar() {
             d.updatedAt ?? d.createdAt ?? new Date().toISOString(),
           ),
           lastMessageAt: d.lastMessageAt ?? null,
+          pinned: Boolean(d.pinned ?? false),
         })).filter((x) => x.id);
 
         const titlePairs = await Promise.all(convs.map(async (c) => {
@@ -322,17 +327,49 @@ export default function ChatSidebar() {
     setArchivedItems(listArchivedFromMeta());
   };
 
-  const pinConversation = (id: string) => {
-    const { items: cur } = normalize(items);
-    const pinnedCount = cur.reduce(
-      (n, x) => n + (readMeta(x.id).pinned ? 1 : 0),
-      0,
-    );
-    const isPinned = Boolean(readMeta(id).pinned);
+  const pinConversation = async (id: string) => {
+    const cur = normalize(items).items as typeof items;
+    const pinnedCount = cur.reduce((n, x) => n + (x.pinned ? 1 : 0), 0);
+    const it = cur.find((x) => x.id === id);
+    const isPinned = Boolean(it?.pinned ?? readMeta(id).pinned);
     if (!isPinned && pinnedCount >= 5) return;
-    writeMeta(id, { pinned: !isPinned });
-    const { items: next } = normalize(items);
-    setItems(next as typeof items);
+    // otimista
+    setItems((arr) =>
+      normalize(
+        arr.map((x) => x.id === id ? { ...x, pinned: !isPinned } : x),
+      ).items as typeof items
+    );
+    try {
+      const res = await fetch(
+        `/api/chat/conversations?id=${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ pinned: !isPinned }),
+        },
+      );
+      if (!res.ok) throw new Error("Falha ao atualizar pin");
+      const data = await res.json().catch(
+        () => ({} as Record<string, unknown>),
+      );
+      const pinnedField = (data as Record<string, unknown>)["pinned"];
+      const serverPinned = typeof pinnedField === "boolean"
+        ? pinnedField
+        : !isPinned;
+      setItems((arr) =>
+        normalize(
+          arr.map((x) => x.id === id ? { ...x, pinned: serverPinned } : x),
+        ).items as typeof items
+      );
+    } catch {
+      // reverte em caso de erro
+      setItems((arr) =>
+        normalize(
+          arr.map((x) => x.id === id ? { ...x, pinned: isPinned } : x),
+        ).items as typeof items
+      );
+    }
   };
 
   const renameConversation = (id: string) => {
@@ -473,11 +510,9 @@ export default function ChatSidebar() {
                         >
                           <span
                             class="inline-flex w-4 justify-center text-base-content/60"
-                            title={readMeta(it.id).pinned
-                              ? "Fixado"
-                              : undefined}
+                            title={it.pinned ? "Fixado" : undefined}
                           >
-                            {readMeta(it.id).pinned && (
+                            {it.pinned && (
                               <span
                                 class="fa-solid fa-thumbtack"
                                 aria-hidden="true"
@@ -562,7 +597,7 @@ export default function ChatSidebar() {
                                 />
                                 <span>Renomear</span>
                               </button>
-                              {(!readMeta(it.id).pinned) ||
+                              {(!it.pinned) ||
                                   (normalize(items).pinnedCount < 5)
                                 ? (
                                   <button
@@ -575,9 +610,7 @@ export default function ChatSidebar() {
                                       aria-hidden="true"
                                     />
                                     <span>
-                                      {readMeta(it.id).pinned
-                                        ? "Desafixar"
-                                        : "Fixar"}
+                                      {it.pinned ? "Desafixar" : "Fixar"}
                                     </span>
                                   </button>
                                 )
@@ -802,7 +835,7 @@ export default function ChatSidebar() {
                         >
                           <span class="flex items-center gap-2">
                             <span class="inline-flex w-4 justify-center text-base-content/60">
-                              {readMeta(it.id).pinned && (
+                              {it.pinned && (
                                 <span
                                   class="fa-solid fa-thumbtack"
                                   aria-hidden="true"

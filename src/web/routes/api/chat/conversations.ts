@@ -269,7 +269,33 @@ export const handler: Handlers = {
     if ("pinned" in body) payload.pinned = Boolean(body.pinned);
     if ("archived" in body) payload.archived = Boolean(body.archived);
     if ("active" in body) payload.active = Boolean(body.active);
-    const internalUserId = user?.id ?? null; // getUserFromRequest returns auth user id; if different mapping required, reuse earlier lookup by email
+    // Resolve o ID interno do usuário (tabela users) a partir do e-mail da sessão,
+    // igual ao GET para manter consistência do filtro created_by_user_id.
+    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
+    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
+    const reqAuth = req.headers.get("authorization") ?? undefined;
+    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
+    const chosenAuth = envAuth || reqAuth ||
+      (anonKey ? `Bearer ${anonKey}` : undefined);
+    let internalUserId: string | null = null;
+    try {
+      const email = user?.email ?? undefined;
+      if (email && baseUrl && chosenAuth) {
+        const r = await fetch(
+          `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`,
+          {
+            headers: {
+              authorization: chosenAuth,
+              "content-type": "application/json",
+            },
+          },
+        );
+        const d = await r.json().catch(() => ({}));
+        internalUserId = r.ok && d?.id ? String(d.id) : null;
+      }
+    } catch {
+      internalUserId = null;
+    }
     const rest = new URL(
       `${supabaseUrl}/rest/v1/chat_conversations?id=eq.${
         encodeURIComponent(id)
