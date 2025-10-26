@@ -146,7 +146,17 @@ export const handler: Handlers = {
     if (
       "status" in body &&
       ["open", "pending", "closed"].includes(String(body.status))
-    ) payload.status = body.status;
+    ) {
+      payload.status = body.status;
+    }
+    if ("tags" in body) {
+      try {
+        const tags = Array.isArray(body.tags)
+          ? (body.tags as unknown[]).map((v) => String(v)).slice(0, 50)
+          : [];
+        payload.tags = tags;
+      } catch { /* noop */ }
+    }
     if ("assignedAgentId" in body) {
       payload.assigned_agent_id = body.assignedAgentId ?? null;
     }

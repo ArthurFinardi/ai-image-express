@@ -12,6 +12,7 @@ type ConversationItem = {
   createdAt?: string | null;
   createdByUserId?: string | null;
   assignedAgentId?: string | null;
+  tags?: string[];
 };
 
 type Message = {
@@ -40,9 +41,18 @@ export default function AdminChatPanel() {
   const [text, setText] = useState("");
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const pollRef = useRef<number | null>(null);
+  const sseRef = useRef<EventSource | null>(null);
   const [limit, setLimit] = useState(30);
   const [bulk, setBulk] = useState<Record<string, boolean>>({});
   const [exporting, setExporting] = useState(false);
+  // Presence and typing state used by header indicators
+  const [presentUsers, setPresentUsers] = useState<
+    Array<{
+      userId?: string | null;
+      email?: string | null;
+    }>
+  >([]);
+  const [typingUsers, setTypingUsers] = useState<Record<string, number>>({});
 
   const loadConversations = async () => {
     setLoading(true);
@@ -88,6 +98,9 @@ export default function AdminChatPanel() {
           assignedAgentId: (d.assignedAgentId ?? d.assigned_agent_id ?? null) as
             | string
             | null,
+          tags: Array.isArray(d["tags"])
+            ? (d["tags"] as unknown[]).map((x) => String(x))
+            : [],
         })).filter((x) => x.id);
         setItems(mapped);
       }
@@ -138,6 +151,149 @@ export default function AdminChatPanel() {
     if (selectedId) void loadMessages(selectedId);
   }, [selectedId]);
 
+  // Realtime via SSE (com fallback para polling)
+  useEffect(() => {
+    try {
+      if (sseRef.current) {
+        try {
+          sseRef.current.close();
+        } catch {
+          /* noop */
+        }
+      }
+      const es = new EventSource("/api/admin/chat/stream");
+      es.onmessage = (ev) => {
+        try {
+          const parsed = JSON.parse(ev.data) as {
+            type: string;
+            data: Record<string, unknown>;
+          };
+          if (parsed.type?.startsWith("conversation.")) {
+            const d = parsed.data;
+            if (!d?.id) return;
+            setItems((arr) => {
+              const id = String(d.id);
+              const exists = arr.some((x) => x.id === id);
+              if (parsed.type === "conversation.deleted") {
+                return arr.filter((x) => x.id !== id);
+              }
+              const patch: Partial<ConversationItem> = {
+                title: (d.title as string | null) ?? undefined,
+                status: (d.status as Status | undefined),
+                pinned: (d.pinned as boolean | undefined),
+                archived: (d.archived as boolean | undefined),
+                assignedAgentId:
+                  (d.assignedAgentId as string | null | undefined),
+                lastMessageAt: (d.lastMessageAt as string | null | undefined),
+              };
+              const next = exists
+                ? arr.map((x) => (x.id === id ? { ...x, ...patch } : x))
+                : [{ id, ...patch } as ConversationItem, ...arr];
+              next.sort((a, b) => {
+                if ((a.pinned ? 1 : 0) !== (b.pinned ? 1 : 0)) {
+                  return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+                }
+                const at = new Date(a.lastMessageAt ?? a.createdAt ?? 0)
+                  .getTime();
+                const bt = new Date(b.lastMessageAt ?? b.createdAt ?? 0)
+                  .getTime();
+                return bt - at;
+              });
+              return next;
+            });
+          }
+          if (parsed.type === "message.created") {
+            const d = parsed.data;
+            const cid = String(d.conversationId ?? "");
+            if (!cid) return;
+            setItems((arr) =>
+              arr.map((x) =>
+                x.id === cid
+                  ? {
+                    ...x,
+                    lastMessageAt: String(
+                      d.createdAt ?? new Date().toISOString(),
+                    ),
+                  }
+                  : x
+              )
+            );
+            if (selectedId && cid === selectedId) {
+              setMessages((arr) => [
+                ...arr,
+                {
+                  id: String(d.id ?? crypto.randomUUID()),
+                  senderRole: String(
+                    d.senderRole ?? "user",
+                  ) as Message["senderRole"],
+                  content: String(d.content ?? ""),
+                  createdAt: String(d.createdAt ?? new Date().toISOString()),
+                },
+              ]);
+            }
+          }
+          if (parsed.type === "typing") {
+            const d = parsed.data as {
+              conversationId: string;
+              email?: string | null;
+              typing: boolean;
+            };
+            if (!selectedId || d.conversationId !== selectedId) return;
+            const key = d.email ?? "anon";
+            setTypingUsers((prev) => {
+              const next = { ...prev };
+              if (d.typing) next[key] = Date.now();
+              else delete next[key];
+              return next;
+            });
+            setTimeout(() => {
+              setTypingUsers((prev) => {
+                const now = Date.now();
+                const n = { ...prev } as Record<string, number>;
+                for (const [k, t] of Object.entries(n)) {
+                  if (now - (t as number) > 2000) delete n[k];
+                }
+                return n;
+              });
+            }, 2100);
+          }
+          if (parsed.type === "presence.update") {
+            const d = parsed.data as {
+              conversationId: string;
+              users: Array<{ userId?: string | null; email?: string | null }>;
+            };
+            if (!selectedId || d.conversationId !== selectedId) return;
+            setPresentUsers(d.users);
+          }
+        } catch {
+          /* noop */
+        }
+      };
+      es.onerror = () => {
+        if (pollRef.current) clearInterval(pollRef.current);
+        pollRef.current = setInterval(() => {
+          void loadConversations();
+          if (selectedId) void loadMessages(selectedId);
+        }, 5000) as unknown as number;
+      };
+      sseRef.current = es;
+    } catch {
+      if (pollRef.current) clearInterval(pollRef.current);
+      pollRef.current = setInterval(() => {
+        void loadConversations();
+        if (selectedId) void loadMessages(selectedId);
+      }, 5000) as unknown as number;
+    }
+    return () => {
+      try {
+        sseRef.current?.close();
+      } catch {
+        /* noop */
+      }
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [selectedId]);
+
   const selected = useMemo(
     () => items.find((i) => i.id === selectedId) ?? null,
     [items, selectedId],
@@ -148,7 +304,9 @@ export default function AdminChatPanel() {
   const markSeen = (id: string) => {
     try {
       localStorage.setItem(lastSeenKey(id), new Date().toISOString());
-    } catch { /* noop */ }
+    } catch {
+      /* noop */
+    }
   };
   const hasUnread = (it: ConversationItem): boolean => {
     try {
@@ -178,7 +336,9 @@ export default function AdminChatPanel() {
       await loadMessages(selectedId);
       try {
         textRef.current?.focus();
-      } catch { /* noop */ }
+      } catch {
+        /* noop */
+      }
     } catch {
       // noop
     } finally {
@@ -186,31 +346,88 @@ export default function AdminChatPanel() {
     }
   };
 
-  // Tags (local-only for Fase 3)
-  const tagsKey = (id: string) => `admin.chat.tags:${id}`;
-  const readTags = (id: string): string[] => {
+  // Typing indicator: throttle events to backend
+  const typingRef = useRef<{ active: boolean; timer: number | null }>({
+    active: false,
+    timer: null,
+  });
+  const sendTyping = (isTyping: boolean) => {
+    if (!selectedId) return;
     try {
-      return JSON.parse(localStorage.getItem(tagsKey(id)) ?? "[]");
+      fetch("/api/admin/chat/typing", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ conversationId: selectedId, typing: isTyping }),
+      });
     } catch {
-      return [];
+      /* noop */
     }
   };
-  const writeTags = (id: string, tags: string[]) => {
-    try {
-      localStorage.setItem(tagsKey(id), JSON.stringify(tags));
-    } catch { /* noop */ }
+  const onType = () => {
+    if (!selectedId) return;
+    if (!typingRef.current.active) {
+      typingRef.current.active = true;
+      sendTyping(true);
+    }
+    if (typingRef.current.timer) clearTimeout(typingRef.current.timer);
+    typingRef.current.timer = setTimeout(() => {
+      typingRef.current.active = false;
+      sendTyping(false);
+    }, 1500) as unknown as number;
   };
-  const addTag = (id: string, tag: string) => {
+
+  // Presence join/leave
+  useEffect(() => {
+    if (!selectedId) return;
+    try {
+      fetch("/api/admin/chat/presence", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ conversationId: selectedId, action: "join" }),
+      });
+    } catch {
+      /* noop */
+    }
+    return () => {
+      try {
+        fetch("/api/admin/chat/presence", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ conversationId: selectedId, action: "leave" }),
+        });
+      } catch {
+        /* noop */
+      }
+    };
+  }, [selectedId]);
+
+  // Tags persistentes
+  const addTag = async (id: string, tag: string) => {
     const t = tag.trim();
     if (!t) return;
-    const cur = readTags(id);
-    if (cur.includes(t)) return;
-    const next = [...cur, t];
-    writeTags(id, next);
+    const conv = items.find((x) => x.id === id);
+    const current = conv?.tags ?? [];
+    if (current.includes(t)) return;
+    const next = [...current, t];
+    const ok = await patchConversation(id, { tags: next });
+    if (ok) {
+      setItems((arr) =>
+        arr.map((x) => (x.id === id ? { ...x, tags: next } : x))
+      );
+    }
   };
-  const removeTag = (id: string, tag: string) => {
-    const cur = readTags(id).filter((x) => x !== tag);
-    writeTags(id, cur);
+  const removeTag = async (id: string, tag: string) => {
+    const conv = items.find((x) => x.id === id);
+    const next = (conv?.tags ?? []).filter((x) => x !== tag);
+    const ok = await patchConversation(id, { tags: next });
+    if (ok) {
+      setItems((arr) =>
+        arr.map((x) => (x.id === id ? { ...x, tags: next } : x))
+      );
+    }
   };
 
   // Metrics helpers
@@ -228,11 +445,14 @@ export default function AdminChatPanel() {
     );
     const avgMinsSinceLast = (() => {
       const now = Date.now();
-      const vals = items.map((x) =>
-        x.lastMessageAt
+      const vals = items
+        .map((
+          x,
+        ) => (x.lastMessageAt
           ? (now - new Date(x.lastMessageAt).getTime()) / 60000
-          : null
-      ).filter((v): v is number => typeof v === "number");
+          : null)
+        )
+        .filter((v): v is number => typeof v === "number");
       if (vals.length === 0) return 0;
       return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
     })();
@@ -240,14 +460,12 @@ export default function AdminChatPanel() {
   }, [items]);
 
   const selectedAvgResponseMins = useMemo(() => {
-    // average time from user message to next agent message within selected thread
     if (!messages || messages.length === 0) return 0;
     const times: number[] = [];
     for (let i = 0; i < messages.length; i++) {
       const m = messages[i];
       if (m.senderRole === "user") {
         const t0 = new Date(m.createdAt).getTime();
-        // find next agent message after this index
         const next = messages.slice(i + 1).find((z) =>
           z.senderRole === "agent"
         );
@@ -274,9 +492,9 @@ export default function AdminChatPanel() {
       bulkSelectedIds.map((id) => patchConversation(id, { pinned: value })),
     );
     setItems((arr) =>
-      arr.map((x) =>
-        bulkSelectedIds.includes(x.id) ? { ...x, pinned: value } : x
-      )
+      arr.map((
+        x,
+      ) => (bulkSelectedIds.includes(x.id) ? { ...x, pinned: value } : x))
     );
     bulkClear();
   };
@@ -292,8 +510,11 @@ export default function AdminChatPanel() {
       bulkSelectedIds.map((id) => patchConversation(id, { assigned: "none" })),
     );
     setItems((arr) =>
-      arr.map((x) =>
-        bulkSelectedIds.includes(x.id) ? { ...x, assignedAgentId: null } : x
+      arr.map((
+        x,
+      ) => (bulkSelectedIds.includes(x.id)
+        ? { ...x, assignedAgentId: null }
+        : x)
       )
     );
     bulkClear();
@@ -319,19 +540,21 @@ export default function AdminChatPanel() {
         "lastMessageAt",
         "assignedAgentId",
       ],
-      ...items.map((
-        x,
-      ) => [
-        x.id,
-        x.title ?? "",
-        x.status ?? "",
-        String(Boolean(x.pinned)),
-        String(Boolean(x.archived)),
-        x.lastMessageAt ?? "",
-        x.assignedAgentId ?? "",
-      ]).map((arr) => arr.map((v) => String(v).replaceAll('"', '""'))),
+      ...items
+        .map((x) => [
+          x.id,
+          x.title ?? "",
+          x.status ?? "",
+          String(Boolean(x.pinned)),
+          String(Boolean(x.archived)),
+          x.lastMessageAt ?? "",
+          x.assignedAgentId ?? "",
+        ])
+        .map((arr) => arr.map((v) => String(v).replaceAll('"', '""'))),
     ];
-    const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
+    const csv = rows.map((r) => r.map((v) => `"${v}` + `"`).join(",")).join(
+      "\n",
+    );
     download(
       `conversas_${Date.now()}.csv`,
       new Blob([csv], { type: "text/csv" }),
@@ -351,16 +574,14 @@ export default function AdminChatPanel() {
       } else {
         const rows = [
           ["id", "senderRole", "content", "createdAt"],
-          ...messages.map((
-            m,
-          ) => [
+          ...messages.map((m) => [
             m.id,
             m.senderRole,
             m.content.replaceAll('"', '""'),
             m.createdAt,
           ]),
         ];
-        const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join(
+        const csv = rows.map((r) => r.map((v) => `"${v}` + `"`).join(",")).join(
           "\n",
         );
         download(
@@ -393,7 +614,7 @@ export default function AdminChatPanel() {
     const ok = await patchConversation(it.id, { pinned: !it.pinned });
     if (ok) {
       setItems((arr) =>
-        arr.map((x) => x.id === it.id ? { ...x, pinned: !x.pinned } : x)
+        arr.map((x) => (x.id === it.id ? { ...x, pinned: !x.pinned } : x))
       );
     }
   };
@@ -408,20 +629,22 @@ export default function AdminChatPanel() {
   const updateStatus = async (it: ConversationItem, status: Status) => {
     const ok = await patchConversation(it.id, { status });
     if (ok) {
-      setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, status } : x));
+      setItems((arr) =>
+        arr.map((x) => (x.id === it.id ? { ...x, status } : x))
+      );
     }
   };
   const rename = async (it: ConversationItem, title: string) => {
     const ok = await patchConversation(it.id, { title });
     if (ok) {
-      setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, title } : x));
+      setItems((arr) => arr.map((x) => (x.id === it.id ? { ...x, title } : x)));
     }
   };
   const assignToMe = async (it: ConversationItem) => {
     const ok = await patchConversation(it.id, { assigned: "me" });
     if (ok) {
       setItems((arr) =>
-        arr.map((x) => x.id === it.id ? { ...x, assignedAgentId: "me" } : x)
+        arr.map((x) => (x.id === it.id ? { ...x, assignedAgentId: "me" } : x))
       );
     }
   };
@@ -429,12 +652,12 @@ export default function AdminChatPanel() {
     const ok = await patchConversation(it.id, { assigned: "none" });
     if (ok) {
       setItems((arr) =>
-        arr.map((x) => x.id === it.id ? { ...x, assignedAgentId: null } : x)
+        arr.map((x) => (x.id === it.id ? { ...x, assignedAgentId: null } : x))
       );
     }
   };
 
-  // polling for updates
+  // polling for updates (fallback and periodic refresh)
   useEffect(() => {
     if (pollRef.current) clearInterval(pollRef.current);
     pollRef.current = setInterval(() => {
@@ -540,7 +763,7 @@ export default function AdminChatPanel() {
             onChange={(e) =>
               setFilters((f) => ({
                 ...f,
-                status: (e.currentTarget.value as "all" | Status),
+                status: e.currentTarget.value as "all" | Status,
               }))}
           >
             <option value="all">Todos</option>
@@ -557,7 +780,7 @@ export default function AdminChatPanel() {
             onChange={(e) =>
               setFilters((f) => ({
                 ...f,
-                assigned: (e.currentTarget.value as "all" | "me" | "none"),
+                assigned: e.currentTarget.value as "all" | "me" | "none",
               }))}
           >
             <option value="all">Todos</option>
@@ -656,6 +879,16 @@ export default function AdminChatPanel() {
                   onClick={() => {
                     setSelectedId(it.id);
                     markSeen(it.id);
+                    try {
+                      fetch("/api/admin/chat/reads", {
+                        method: "POST",
+                        headers: { "content-type": "application/json" },
+                        credentials: "include",
+                        body: JSON.stringify({ conversationId: it.id }),
+                      });
+                    } catch {
+                      /* noop */
+                    }
                   }}
                 >
                   <div class="flex items-center justify-between">
@@ -701,7 +934,6 @@ export default function AdminChatPanel() {
                       : ""}
                   </div>
                 </button>
-                {/* Actions quick */}
                 {selectedId === it.id && (
                   <div class="mt-1 flex items-center gap-2 px-1">
                     <button
@@ -816,6 +1048,17 @@ export default function AdminChatPanel() {
                   </button>
                 )}
               </div>
+              <div class="flex items-center gap-3 text-xs">
+                <div class="text-base-content/60">
+                  Online: {presentUsers.length}
+                </div>
+                {Object.keys(typingUsers).length > 0 && (
+                  <div class="flex items-center gap-1 text-amber-600">
+                    <span class="fa-solid fa-keyboard" aria-hidden="true" />
+                    <span>Digitando...</span>
+                  </div>
+                )}
+              </div>
               <div class="flex items-center gap-2 text-xs">
                 <span class="text-base-content/60">
                   Média resp.: {selectedAvgResponseMins} min
@@ -869,37 +1112,35 @@ export default function AdminChatPanel() {
                 </div>
               </div>
             </div>
-            {/* Tags and SLA inline */}
-            {selected && (
-              <div class="border-t border-base-200 px-4 py-2 text-xs">
-                <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
-                  <span class="text-base-content/60">Tags:</span>
-                  {readTags(selected.id).map((t) => (
-                    <span class="inline-flex items-center gap-1 rounded-md border border-base-300 px-2 py-0.5">
-                      <span>{t}</span>
-                      <button
-                        type="button"
-                        class="text-base-content/70 hover:text-base-content"
-                        onClick={() => removeTag(selected.id!, t)}
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    class="ml-2 w-40 rounded-md border border-base-300 bg-base-100 px-2 py-1"
-                    placeholder="Adicionar tag e Enter"
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        const v = (e.currentTarget as HTMLInputElement).value;
-                        addTag(selected.id!, v);
-                        (e.currentTarget as HTMLInputElement).value = "";
-                      }
-                    }}
-                  />
-                </div>
+            {/* Tags */}
+            <div class="border-t border-base-200 px-4 py-2 text-xs">
+              <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+                <span class="text-base-content/60">Tags:</span>
+                {(selected.tags ?? []).map((t) => (
+                  <span class="inline-flex items-center gap-1 rounded-md border border-base-300 px-2 py-0.5">
+                    <span>{t}</span>
+                    <button
+                      type="button"
+                      class="text-base-content/70 hover:text-base-content"
+                      onClick={() => void removeTag(selected.id!, t)}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  class="ml-2 w-40 rounded-md border border-base-300 bg-base-100 px-2 py-1"
+                  placeholder="Adicionar tag e Enter"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      const v = (e.currentTarget as HTMLInputElement).value;
+                      void addTag(selected.id!, v);
+                      (e.currentTarget as HTMLInputElement).value = "";
+                    }
+                  }}
+                />
               </div>
-            )}
+            </div>
             {/* Reply */}
             <div class="border-t border-base-200 px-4 py-3">
               <div class="mx-auto flex max-w-3xl items-end gap-2">
@@ -908,8 +1149,10 @@ export default function AdminChatPanel() {
                   class="min-h-[46px] w-full resize-none rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm text-base-content placeholder:text-base-content/50 focus:outline-none"
                   placeholder="Responder como agente"
                   value={text}
-                  onInput={(e) =>
-                    setText((e.currentTarget as HTMLTextAreaElement).value)}
+                  onInput={(e) => {
+                    setText((e.currentTarget as HTMLTextAreaElement).value);
+                    onType();
+                  }}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" && !e.shiftKey) {
                       e.preventDefault();
