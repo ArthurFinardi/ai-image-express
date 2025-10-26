@@ -359,7 +359,10 @@ export default function ChatSidebar() {
         <div
           class={`flex h-16 items-center ${
             collapsed ? "justify-center" : "justify-between"
-          } px-3`}
+          } px-3 cursor-pointer`}
+          role="button"
+          aria-label="Alternar menu lateral"
+          onClick={() => setCollapsed((v) => !v)}
         >
           <span class="flex items-center">
             <img
@@ -367,10 +370,7 @@ export default function ChatSidebar() {
               alt="Logo"
               width={24}
               height={24}
-              class={collapsed ? "cursor-pointer" : ""}
-              onClick={() => {
-                if (collapsed) setCollapsed(false);
-              }}
+              class=""
             />
           </span>
           {!collapsed && (
@@ -378,7 +378,10 @@ export default function ChatSidebar() {
               type="button"
               class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
               aria-label="Recolher menu"
-              onClick={() => setCollapsed((v) => !v)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setCollapsed((v) => !v);
+              }}
             >
               <span class="fa-solid fa-bars" aria-hidden="true" />
             </button>
@@ -388,7 +391,7 @@ export default function ChatSidebar() {
         {/* Ações */}
         <div
           class={`px-3 pb-10 mt-5 ${
-            collapsed ? "flex flex-col items-center gap-3" : ""
+            collapsed ? "flex flex-col items-center gap-4" : ""
           }`}
         >
           <button
@@ -654,7 +657,13 @@ export default function ChatSidebar() {
           <div
             class={`flex items-center ${
               collapsed ? "justify-center" : ""
-            } gap-3 px-3 py-3`}
+            } gap-3 px-3 py-3 cursor-pointer`}
+            role="button"
+            aria-label="Abrir menu de perfil"
+            onClick={(e) => {
+              e.stopPropagation();
+              setProfileOpen((v) => !v);
+            }}
           >
             <div class="relative">
               <button
@@ -679,7 +688,13 @@ export default function ChatSidebar() {
               {profileOpen && (
                 <div
                   class="absolute z-50 mt-2 min-w-[220px] rounded-xl border border-base-200 bg-base-100 p-2 shadow-xl"
-                  style={{ left: 0, bottom: 48 }}
+                  style={collapsed
+                    ? ({
+                      position: "fixed",
+                      left: "16px",
+                      bottom: "64px",
+                    } as const)
+                    : ({ left: 0, bottom: 48 } as const)}
                   onClick={(e) => e.stopPropagation()}
                 >
                   <div class="px-3 pb-2 text-sm font-bold text-base-content">
