@@ -2668,6 +2668,9 @@ html {
 .sticky {
   position: sticky;
 }
+.inset-0 {
+  inset: 0;
+}
 .inset-x-0 {
   left: 0;
   right: 0;
@@ -2683,9 +2686,6 @@ html {
 }
 .left-1\/2 {
   left: 50%;
-}
-.left-3 {
-  left: 0.75rem;
 }
 .right-0 {
   right: 0;
@@ -2745,14 +2745,20 @@ html {
 .mt-2 {
   margin-top: 0.5rem;
 }
-.mt-4 {
-  margin-top: 1rem;
-}
-.mt-6 {
-  margin-top: 1.5rem;
+.mt-24 {
+  margin-top: 6rem;
 }
 .mt-3 {
   margin-top: 0.75rem;
+}
+.mt-4 {
+  margin-top: 1rem;
+}
+.mt-5 {
+  margin-top: 1.25rem;
+}
+.mt-6 {
+  margin-top: 1.5rem;
 }
 .line-clamp-1 {
   overflow: hidden;
@@ -2807,6 +2813,9 @@ html {
 }
 .h-screen {
   height: 100vh;
+}
+.max-h-96 {
+  max-height: 24rem;
 }
 .max-h-\[520px\] {
   max-height: 520px;
@@ -2975,6 +2984,11 @@ html {
 .gap-8 {
   gap: 2rem;
 }
+.space-y-1 > :not([hidden]) ~ :not([hidden]) {
+  --tw-space-y-reverse: 0;
+  margin-top: calc(0.25rem * (1 - var(--tw-space-y-reverse)));
+  margin-bottom: calc(0.25rem * var(--tw-space-y-reverse));
+}
 .space-y-2 > :not([hidden]) ~ :not([hidden]) {
   --tw-space-y-reverse: 0;
   margin-top: calc(0.5rem * (1 - var(--tw-space-y-reverse)));
@@ -3092,6 +3106,9 @@ html {
 .bg-base-200\/50 {
   background-color: var(--fallback-b2, oklch(var(--b2)/0.5));
 }
+.bg-black\/40 {
+  background-color: rgba(0, 0, 0, 0.4);
+}
 .bg-error\/10 {
   background-color: var(--fallback-er, oklch(var(--er)/0.1));
 }
@@ -3150,6 +3167,10 @@ html {
 }
 .p-\[1px\] {
   padding: 1px;
+}
+.px-1 {
+  padding-left: 0.25rem;
+  padding-right: 0.25rem;
 }
 .px-2 {
   padding-left: 0.5rem;
@@ -3210,6 +3231,9 @@ html {
 .py-6 {
   padding-top: 1.5rem;
   padding-bottom: 1.5rem;
+}
+.pb-10 {
+  padding-bottom: 2.5rem;
 }
 .pb-16 {
   padding-bottom: 4rem;

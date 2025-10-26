@@ -53,8 +53,7 @@ projeto, infraestrutura consistente e observabilidade alinhada ao roadmap.
 # 6. Ambiente Local
 
 - Configurar `supabase start` (Docker) com instrucoes de requisicao de recursos.
-- Criar `.env.local` com `SUPABASE_URL`, `ANON_KEY`, `SERVICE_ROLE`,
-  `DB_PASSWORD`.
+- Criar `.env` com `SUPABASE_URL`, `ANON_KEY`, `SERVICE_ROLE`, `DB_PASSWORD`.
 - Preparar scripts NPM/Deno: `dev`, `lint`, `test`, `db:migrate`,
   `deploy:functions`.
 - Incluir guia de troubleshooting (ports, cache Docker, reinicios).

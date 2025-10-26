@@ -24,9 +24,13 @@ export default function ChatSidebar() {
   >([]);
   const [loading, setLoading] = useState(false);
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const [chatsOpen, setChatsOpen] = useState(true);
   const [archivedItems, setArchivedItems] = useState<
     Array<{ id: string; title: string }>
   >([]);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   // Não retornar antes dos hooks para evitar regra de hooks condicional
 
@@ -347,6 +351,7 @@ export default function ChatSidebar() {
   return (
     <aside
       class={`relative h-screen flex-shrink-0 ${widthClass} border-r border-base-200 bg-base-100 transition-[width] duration-200`}
+      style={{ width: collapsed ? undefined : "calc(16rem + 60px)" }}
       aria-label="Menu lateral de chats"
     >
       <div class="flex h-full flex-col overflow-hidden">
@@ -381,10 +386,14 @@ export default function ChatSidebar() {
         </div>
 
         {/* Ações */}
-        <div class="px-3 pb-2">
+        <div
+          class={`px-3 pb-10 mt-5 ${
+            collapsed ? "flex flex-col items-center gap-3" : ""
+          }`}
+        >
           <button
             type="button"
-            class={`flex items-center gap-2 text-sm font-semibold text-base-content/80 hover:text-base-content ${
+            class={`flex items-center gap-2 text-lg font-semibold text-base-content/80 hover:text-base-content ${
               collapsed ? "justify-center" : ""
             }`}
             onClick={newConversation}
@@ -397,153 +406,209 @@ export default function ChatSidebar() {
             />
             {!collapsed && <span>Nova Conversa</span>}
           </button>
+          <div class={`${collapsed ? "" : "mt-4"}`}>
+            <button
+              type="button"
+              class={`flex items-center gap-2 text-lg font-semibold text-base-content/80 hover:text-base-content ${
+                collapsed ? "justify-center" : ""
+              }`}
+              onClick={() => {
+                setSearchOpen(true);
+                setTimeout(() => {
+                  try {
+                    searchInputRef.current?.focus();
+                  } catch { /* noop */ }
+                }, 0);
+                if (!loading && items.length === 0) void loadConversations();
+              }}
+              title="Buscar em chats"
+            >
+              <span
+                class="fa-solid fa-magnifying-glass text-lg"
+                aria-hidden="true"
+              />
+              {!collapsed && <span>Buscar em chats</span>}
+            </button>
+          </div>
         </div>
 
         {/* Lista de conversas (itens alinhados por grid com coluna fixa p/ ícone) */}
         {!collapsed && status === "authenticated" && (
           <div class="flex-1 overflow-auto px-3 pb-24 text-sm text-base-content/60">
+            <div class="mb-2 px-3">
+              <button
+                type="button"
+                class="flex w-full items-center justify-between text-sm font-semibold text-base-content/80 hover:text-base-content"
+                onClick={() => {
+                  if (!loading && items.length > 0) setChatsOpen((v) => !v);
+                }}
+                aria-label="Chats"
+                title="Chats"
+              >
+                <span>Chats</span>
+                <span
+                  class={`fa-solid fa-chevron-${chatsOpen ? "down" : "right"}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
             {loading && <div>Carregando conversas...</div>}
             {!loading && items.length === 0 && (
               <div>Nenhuma conversa encontrada.</div>
             )}
-            {!loading && items.length > 0 && (
-              <ul class="space-y-2">
-                {items.map((it) => (
-                  <li class="group">
-                    <div class="flex items-center gap-2">
-                      <button
-                        type="button"
-                        class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-200/60"
-                        onClick={() => openConversation(it.id)}
-                        title="Abrir conversa"
-                      >
-                        {editingId === it.id
-                          ? (
-                            <input
-                              ref={editInputRef}
-                              class="w-full rounded-md border border-base-300 bg-base-100 px-2 py-1 text-[16px] font-medium"
-                              style={{
-                                color: "#3B3B3B",
-                                fontFamily: "'Roboto', sans-serif",
-                              }}
-                              value={readMeta(it.id).title ?? it.title ??
-                                "Conversa"}
-                              onInput={(e) => {
-                                const v =
-                                  (e.currentTarget as HTMLInputElement).value;
-                                writeMeta(it.id, { title: v });
-                                setItems((arr) =>
-                                  arr.map((x) =>
-                                    x.id === it.id ? { ...x, title: v } : x
-                                  )
-                                );
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter" || e.key === "Escape") {
-                                  setEditingId(null);
-                                }
-                              }}
-                              onBlur={() => setEditingId(null)}
-                            />
-                          )
-                          : (
-                            <div
-                              class="line-clamp-1 text-[16px] font-medium"
-                              style={{
-                                color: "#3B3B3B",
-                                fontFamily: "'Roboto', sans-serif",
-                              }}
-                            >
-                              {it.title ?? "Conversa"}
-                            </div>
-                          )}
-                      </button>
-                      <div class="relative flex items-center justify-center">
+            {!loading && items.length > 0 && chatsOpen && (
+              <div class="px-3">
+                <ul class="space-y-2">
+                  {items.map((it) => (
+                    <li class="group">
+                      <div class="flex items-center gap-2">
                         <button
                           type="button"
-                          class="h-9 w-9 shrink-0 rounded-lg text-base-content/70 opacity-0 transition hover:bg-base-200 hover:text-base-content group-hover:opacity-100"
-                          title="Mais opções"
-                          aria-label="Mais opções"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setMenuOpenFor(
-                              menuOpenFor === it.id ? null : it.id,
-                            );
-                          }}
+                          class="flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-200/60 flex items-center gap-2"
+                          onClick={() => openConversation(it.id)}
+                          title="Abrir conversa"
                         >
                           <span
-                            class="fa-solid fa-ellipsis"
-                            aria-hidden="true"
-                          />
-                        </button>
-                        {menuOpenFor === it.id && (
-                          <div
-                            class="absolute right-0 top-10 z-40 w-56 rounded-xl border border-base-200 bg-base-100 p-2 text-sm shadow-xl"
-                            onClick={(e) => e.stopPropagation()}
+                            class="inline-flex w-4 justify-center text-base-content/60"
+                            title={readMeta(it.id).pinned
+                              ? "Fixado"
+                              : undefined}
                           >
-                            <div class="px-2 pb-2 text-xs text-base-content/70">
-                              Iniciado em: {it.subtitle ?? ""}
+                            {readMeta(it.id).pinned && (
+                              <span
+                                class="fa-solid fa-thumbtack"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </span>
+                          {editingId === it.id
+                            ? (
+                              <input
+                                ref={editInputRef}
+                                class="w-full rounded-md border border-base-300 bg-base-100 px-2 py-1 text-[16px] font-medium"
+                                style={{
+                                  color: "#3B3B3B",
+                                  fontFamily: "'Roboto', sans-serif",
+                                }}
+                                value={readMeta(it.id).title ?? it.title ??
+                                  "Conversa"}
+                                onInput={(e) => {
+                                  const v =
+                                    (e.currentTarget as HTMLInputElement).value;
+                                  writeMeta(it.id, { title: v });
+                                  setItems((arr) =>
+                                    arr.map((x) =>
+                                      x.id === it.id ? { ...x, title: v } : x
+                                    )
+                                  );
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" || e.key === "Escape") {
+                                    setEditingId(null);
+                                  }
+                                }}
+                                onBlur={() => setEditingId(null)}
+                              />
+                            )
+                            : (
+                              <div
+                                class="line-clamp-1 text-[16px] font-medium"
+                                style={{
+                                  color: "#3B3B3B",
+                                  fontFamily: "'Roboto', sans-serif",
+                                }}
+                              >
+                                {it.title ?? "Conversa"}
+                              </div>
+                            )}
+                        </button>
+                        <div class="relative flex items-center justify-center">
+                          <button
+                            type="button"
+                            class="h-9 w-9 shrink-0 rounded-lg text-base-content/70 opacity-0 transition hover:bg-base-200 hover:text-base-content group-hover:opacity-100"
+                            title="Mais opções"
+                            aria-label="Mais opções"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setMenuOpenFor(
+                                menuOpenFor === it.id ? null : it.id,
+                              );
+                            }}
+                          >
+                            <span
+                              class="fa-solid fa-ellipsis"
+                              aria-hidden="true"
+                            />
+                          </button>
+                          {menuOpenFor === it.id && (
+                            <div
+                              class="absolute right-0 top-10 z-40 w-56 rounded-xl border border-base-200 bg-base-100 p-2 text-sm shadow-xl"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div class="px-2 pb-2 text-xs text-base-content/70">
+                                Iniciado em: {it.subtitle ?? ""}
+                              </div>
+                              <button
+                                type="button"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                                onClick={() => renameConversation(it.id)}
+                              >
+                                <span
+                                  class="fa-solid fa-i-cursor"
+                                  aria-hidden="true"
+                                />
+                                <span>Renomear</span>
+                              </button>
+                              {(!readMeta(it.id).pinned) ||
+                                  (normalize(items).pinnedCount < 5)
+                                ? (
+                                  <button
+                                    type="button"
+                                    class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                                    onClick={() => pinConversation(it.id)}
+                                  >
+                                    <span
+                                      class="fa-solid fa-thumbtack"
+                                      aria-hidden="true"
+                                    />
+                                    <span>
+                                      {readMeta(it.id).pinned
+                                        ? "Desafixar"
+                                        : "Fixar"}
+                                    </span>
+                                  </button>
+                                )
+                                : null}
+                              <button
+                                type="button"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
+                                onClick={() => archiveConversation(it.id)}
+                              >
+                                <span
+                                  class="fa-solid fa-box-archive"
+                                  aria-hidden="true"
+                                />
+                                <span>Arquivar</span>
+                              </button>
+                              <button
+                                type="button"
+                                class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-error hover:bg-error/10"
+                                onClick={() => deleteConversation(it.id)}
+                              >
+                                <span
+                                  class="fa-solid fa-trash"
+                                  aria-hidden="true"
+                                />
+                                <span>Excluir</span>
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
-                              onClick={() => renameConversation(it.id)}
-                            >
-                              <span
-                                class="fa-solid fa-i-cursor"
-                                aria-hidden="true"
-                              />
-                              <span>Renomear</span>
-                            </button>
-                            {(!readMeta(it.id).pinned) ||
-                                (normalize(items).pinnedCount < 5)
-                              ? (
-                                <button
-                                  type="button"
-                                  class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
-                                  onClick={() => pinConversation(it.id)}
-                                >
-                                  <span
-                                    class="fa-solid fa-thumbtack"
-                                    aria-hidden="true"
-                                  />
-                                  <span>
-                                    {readMeta(it.id).pinned
-                                      ? "Desafixar"
-                                      : "Fixar"}
-                                  </span>
-                                </button>
-                              )
-                              : null}
-                            <button
-                              type="button"
-                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left hover:bg-base-200"
-                              onClick={() => archiveConversation(it.id)}
-                            >
-                              <span
-                                class="fa-solid fa-box-archive"
-                                aria-hidden="true"
-                              />
-                              <span>Arquivar</span>
-                            </button>
-                            <button
-                              type="button"
-                              class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-error hover:bg-error/10"
-                              onClick={() => deleteConversation(it.id)}
-                            >
-                              <span
-                                class="fa-solid fa-trash"
-                                aria-hidden="true"
-                              />
-                              <span>Excluir</span>
-                            </button>
-                          </div>
-                        )}
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             )}
             {archivedItems.length > 0 && (
               <div class="mt-3 px-3">
@@ -584,76 +649,173 @@ export default function ChatSidebar() {
           </div>
         )}
 
-        {/* Rodapé do perfil com separador no topo, fixo à esquerda */}
-        <div class="absolute inset-x-0 bottom-0">
-          <div class="border-t border-base-200" />
-        </div>
-        <div
-          class={`absolute bottom-3 ${
-            collapsed ? "left-1/2 -translate-x-1/2" : "left-3"
-          }`}
-        >
-          <div class="relative">
-            <button
-              ref={(el) => setProfileAnchorEl(el)}
-              type="button"
-              class="flex h-11 w-11 items-center justify-center rounded-full"
-              style={{
-                backgroundColor: "#1D293D",
-                color: "#DCFCE7",
-                boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-              }}
-              aria-label="Conta"
-              onClick={(e) => {
-                e.stopPropagation();
-                setProfileOpen((v) => !v);
-              }}
-            >
-              <span class="text-sm font-semibold">
-                {(user?.email || "?").slice(0, 2).toUpperCase()}
-              </span>
-            </button>
-            {profileOpen && (
-              <div
-                class="absolute z-50 mt-2 min-w-[220px] rounded-xl border border-base-200 bg-base-100 p-2 shadow-xl"
-                style={{ left: 0, bottom: 48 }}
-                onClick={(e) => e.stopPropagation()}
+        {/* Rodapé com fundo branco e divisor no topo */}
+        <div class="absolute inset-x-0 bottom-0 border-t border-base-200 bg-base-100">
+          <div
+            class={`flex items-center ${
+              collapsed ? "justify-center" : ""
+            } gap-3 px-3 py-3`}
+          >
+            <div class="relative">
+              <button
+                ref={(el) => setProfileAnchorEl(el)}
+                type="button"
+                class="flex h-11 w-11 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: "#1D293D",
+                  color: "#DCFCE7",
+                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+                }}
+                aria-label="Conta"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setProfileOpen((v) => !v);
+                }}
               >
-                <div class="px-3 pb-2 text-sm font-bold text-base-content">
+                <span class="text-sm font-semibold">
+                  {(user?.email || "?").slice(0, 2).toUpperCase()}
+                </span>
+              </button>
+              {profileOpen && (
+                <div
+                  class="absolute z-50 mt-2 min-w-[220px] rounded-xl border border-base-200 bg-base-100 p-2 shadow-xl"
+                  style={{ left: 0, bottom: 48 }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div class="px-3 pb-2 text-sm font-bold text-base-content">
+                    {user?.email ?? "Conta"}
+                  </div>
+                  <a
+                    href="#help"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                  >
+                    <span
+                      class="fa-solid fa-circle-question"
+                      aria-hidden="true"
+                    />
+                    <span>Ajuda</span>
+                  </a>
+                  <a
+                    href="/home?section=settings"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                  >
+                    <span class="fa-solid fa-gear" aria-hidden="true" />
+                    <span>Configurações</span>
+                  </a>
+                  <a
+                    href="/logout"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                  >
+                    <span
+                      class="fa-solid fa-right-from-bracket"
+                      aria-hidden="true"
+                    />
+                    <span>Sair</span>
+                  </a>
+                </div>
+              )}
+            </div>
+            {!collapsed && (
+              <div class="min-w-0">
+                <div class="line-clamp-1 text-sm font-semibold text-base-content">
                   {user?.email ?? "Conta"}
                 </div>
-                <a
-                  href="#help"
-                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
-                >
-                  <span
-                    class="fa-solid fa-circle-question"
-                    aria-hidden="true"
-                  />
-                  <span>Ajuda</span>
-                </a>
-                <a
-                  href="/home?section=settings"
-                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
-                >
-                  <span class="fa-solid fa-gear" aria-hidden="true" />
-                  <span>Configurações</span>
-                </a>
-                <a
-                  href="/logout"
-                  class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
-                >
-                  <span
-                    class="fa-solid fa-right-from-bracket"
-                    aria-hidden="true"
-                  />
-                  <span>Sair</span>
-                </a>
+                <div class="text-xs text-base-content/60">Free</div>
               </div>
             )}
           </div>
         </div>
       </div>
+      {searchOpen && (
+        <div
+          class="fixed inset-0 z-50 flex items-start justify-center bg-black/40"
+          onClick={() => setSearchOpen(false)}
+        >
+          <div
+            class="mt-24 w-full max-w-xl rounded-xl border border-base-200 bg-base-100 p-4 text-base-content shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div class="flex items-center justify-between pb-2">
+              <div class="text-sm font-semibold">Buscar em chats</div>
+              <button
+                type="button"
+                class="h-8 w-8 rounded-lg text-base-content/70 hover:bg-base-200 hover:text-base-content"
+                aria-label="Fechar"
+                onClick={() => setSearchOpen(false)}
+              >
+                <span class="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+            <div>
+              <input
+                ref={searchInputRef}
+                type="text"
+                class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                placeholder="Buscar pelo título"
+                value={searchQuery}
+                onInput={(e) =>
+                  setSearchQuery((e.currentTarget as HTMLInputElement).value)}
+              />
+            </div>
+            <div class="mt-3 max-h-96 overflow-auto">
+              {loading && <div class="px-1 py-2 text-sm">Carregando...</div>}
+              {!loading && items.length === 0 && (
+                <div class="px-1 py-2 text-sm">
+                  Nenhuma conversa encontrada.
+                </div>
+              )}
+              {!loading && items.length > 0 && (
+                <ul class="space-y-1">
+                  {items
+                    .filter((it) => {
+                      const t =
+                        (readMeta(it.id).title ?? it.title ?? "Conversa")
+                          .toLowerCase();
+                      const q = searchQuery.trim().toLowerCase();
+                      return q ? t.includes(q) : true;
+                    })
+                    .slice(0, 50)
+                    .map((it) => (
+                      <li>
+                        <button
+                          type="button"
+                          class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left hover:bg-base-200/60"
+                          onClick={() => {
+                            openConversation(it.id);
+                            setSearchOpen(false);
+                          }}
+                        >
+                          <span class="flex items-center gap-2">
+                            <span class="inline-flex w-4 justify-center text-base-content/60">
+                              {readMeta(it.id).pinned && (
+                                <span
+                                  class="fa-solid fa-thumbtack"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </span>
+                            <span
+                              class="line-clamp-1 text-[16px] font-medium"
+                              style={{
+                                color: "#3B3B3B",
+                                fontFamily: "'Roboto', sans-serif",
+                              }}
+                            >
+                              {readMeta(it.id).title ?? it.title ?? "Conversa"}
+                            </span>
+                          </span>
+                          <span class="text-xs text-base-content/60">
+                            {it.subtitle ?? ""}
+                          </span>
+                        </button>
+                      </li>
+                    ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
       {banner && (
         <div class="pointer-events-none absolute left-1/2 top-2 z-50 -translate-x-1/2 rounded-xl bg-base-200 px-3 py-2 text-xs text-base-content shadow">
           {banner}

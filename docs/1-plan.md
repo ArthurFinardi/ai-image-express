@@ -38,8 +38,7 @@
 
 - ✅ `supabase start` (Docker local) para DB/Studio.
 - ✅ Migrations com `sql/` e `supabase/migrations/`.
-- ✅ `.env.local` com `SUPABASE_URL`, `ANON_KEY`, `SERVICE_ROLE` (apenas em
-  dev).
+- ✅ `.env` com `SUPABASE_URL`, `ANON_KEY`, `SERVICE_ROLE` (apenas em dev).
 - [ ] Scripts NPM: `dev`, `lint`, `test`, `db:migrate`, `deploy:functions`.
 
 ### 1.3 CI/CD (GitHub)
@@ -105,7 +104,7 @@ pipelines CI/CD rodando.
 
 ### 3.2 Local
 
-- [ ] `.env.local` com as chaves públicas.
+- [ ] `.env` com as chaves públicas.
 - [ ] Layout base: AuthGuard, Sidebar, Tabelas (conversas, imagens, jobs).
 
 ### 3.3 CI/CD

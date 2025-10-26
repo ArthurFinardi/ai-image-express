@@ -106,7 +106,6 @@ const freshDevArgs = [
   "run",
   "-A",
   "--env-file=.env",
-  "--env-file=.env.local",
   "--watch=src/web/routes/,src/web/features/,src/web/shared/",
   "src/web/dev.ts",
 ];
@@ -115,7 +114,6 @@ const freshBuildArgs = [
   "run",
   "-A",
   "--env-file=.env",
-  "--env-file=.env.local",
   "src/web/dev.ts",
   "build",
 ];
