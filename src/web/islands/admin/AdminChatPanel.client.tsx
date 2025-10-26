@@ -1,0 +1,936 @@
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+
+type Status = "open" | "pending" | "closed";
+
+type ConversationItem = {
+  id: string;
+  title?: string | null;
+  pinned?: boolean;
+  archived?: boolean;
+  status?: Status;
+  lastMessageAt?: string | null;
+  createdAt?: string | null;
+  createdByUserId?: string | null;
+  assignedAgentId?: string | null;
+};
+
+type Message = {
+  id: string;
+  senderRole: "user" | "agent" | "system";
+  content: string;
+  createdAt: string;
+};
+
+export default function AdminChatPanel() {
+  const [items, setItems] = useState<ConversationItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [filters, setFilters] = useState<
+    {
+      archived: boolean;
+      status: "all" | Status;
+      userEmail?: string;
+      pinned?: boolean;
+      assigned?: "all" | "me" | "none";
+      q?: string;
+    }
+  >({ archived: false, status: "open", assigned: "all" });
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [sending, setSending] = useState(false);
+  const [text, setText] = useState("");
+  const textRef = useRef<HTMLTextAreaElement | null>(null);
+  const pollRef = useRef<number | null>(null);
+  const [limit, setLimit] = useState(30);
+  const [bulk, setBulk] = useState<Record<string, boolean>>({});
+  const [exporting, setExporting] = useState(false);
+
+  const loadConversations = async () => {
+    setLoading(true);
+    try {
+      const qp = new URLSearchParams();
+      qp.set("limit", String(limit));
+      qp.set("archived", String(filters.archived));
+      if (filters.status !== "all") qp.set("status", filters.status);
+      if (filters.userEmail && filters.userEmail.trim()) {
+        qp.set("userEmail", filters.userEmail.trim());
+      }
+      if (filters.pinned != null) {
+        qp.set("pinned", String(filters.pinned));
+      }
+      if (filters.assigned && filters.assigned !== "all") {
+        qp.set("assigned", filters.assigned);
+      }
+      if (filters.q && filters.q.trim()) {
+        qp.set("q", filters.q.trim());
+      }
+      const res = await fetch(
+        `/api/admin/chat/conversations?${qp.toString()}`,
+        { credentials: "include" },
+      );
+      const data = await res.json().catch(() => []);
+      if (Array.isArray(data)) {
+        const mapped: ConversationItem[] = data.map((
+          d: Record<string, unknown>,
+        ) => ({
+          id: String(d.id ?? d.conversationId ?? ""),
+          title: (d.title ?? null) as string | null,
+          pinned: Boolean(d.pinned ?? false),
+          archived: Boolean(d.archived ?? false),
+          status: (d.status ?? "open") as Status,
+          lastMessageAt: (d.lastMessageAt ?? d.last_message_at ?? null) as
+            | string
+            | null,
+          createdAt: (d.createdAt ?? d.created_at ?? null) as string | null,
+          createdByUserId:
+            (d.createdByUserId ?? d.created_by_user_id ?? null) as
+              | string
+              | null,
+          assignedAgentId: (d.assignedAgentId ?? d.assigned_agent_id ?? null) as
+            | string
+            | null,
+        })).filter((x) => x.id);
+        setItems(mapped);
+      }
+    } catch {
+      // noop
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const loadMessages = async (id: string) => {
+    try {
+      const qp = new URLSearchParams();
+      qp.set("id", id);
+      qp.set("limit", "100");
+      const res = await fetch(`/api/chat/history?${qp.toString()}`, {
+        credentials: "include",
+      });
+      const data = await res.json().catch(() => []);
+      if (Array.isArray(data)) {
+        const mapped: Message[] = data.map((m: Record<string, unknown>) => ({
+          id: String(m.id ?? crypto.randomUUID()),
+          senderRole: (m.senderRole as Message["senderRole"]) ??
+            (String(m["sender_role"] ?? "user") as Message["senderRole"]),
+          content: String(m.content ?? ""),
+          createdAt: String(m.createdAt ?? m["created_at"] ?? ""),
+        }));
+        setMessages(mapped);
+      }
+    } catch {
+      // noop
+    }
+  };
+
+  useEffect(() => {
+    void loadConversations();
+  }, [
+    filters.archived,
+    filters.status,
+    filters.userEmail,
+    filters.pinned,
+    filters.assigned,
+    filters.q,
+    limit,
+  ]);
+
+  useEffect(() => {
+    if (selectedId) void loadMessages(selectedId);
+  }, [selectedId]);
+
+  const selected = useMemo(
+    () => items.find((i) => i.id === selectedId) ?? null,
+    [items, selectedId],
+  );
+
+  // Unread indicators
+  const lastSeenKey = (id: string) => `admin.chat.lastSeen:${id}`;
+  const markSeen = (id: string) => {
+    try {
+      localStorage.setItem(lastSeenKey(id), new Date().toISOString());
+    } catch { /* noop */ }
+  };
+  const hasUnread = (it: ConversationItem): boolean => {
+    try {
+      if (!it.lastMessageAt) return false;
+      const v = localStorage.getItem(lastSeenKey(it.id));
+      if (!v) return true;
+      return new Date(it.lastMessageAt).getTime() > new Date(v).getTime();
+    } catch {
+      return false;
+    }
+  };
+
+  const send = async () => {
+    if (!selectedId) return;
+    const content = text.trim();
+    if (!content || sending) return;
+    setSending(true);
+    setText("");
+    try {
+      const res = await fetch(`/api/admin/chat/send`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ conversationId: selectedId, content }),
+      });
+      if (!res.ok) throw new Error("Falha ao enviar");
+      await loadMessages(selectedId);
+      try {
+        textRef.current?.focus();
+      } catch { /* noop */ }
+    } catch {
+      // noop
+    } finally {
+      setSending(false);
+    }
+  };
+
+  // Tags (local-only for Fase 3)
+  const tagsKey = (id: string) => `admin.chat.tags:${id}`;
+  const readTags = (id: string): string[] => {
+    try {
+      return JSON.parse(localStorage.getItem(tagsKey(id)) ?? "[]");
+    } catch {
+      return [];
+    }
+  };
+  const writeTags = (id: string, tags: string[]) => {
+    try {
+      localStorage.setItem(tagsKey(id), JSON.stringify(tags));
+    } catch { /* noop */ }
+  };
+  const addTag = (id: string, tag: string) => {
+    const t = tag.trim();
+    if (!t) return;
+    const cur = readTags(id);
+    if (cur.includes(t)) return;
+    const next = [...cur, t];
+    writeTags(id, next);
+  };
+  const removeTag = (id: string, tag: string) => {
+    const cur = readTags(id).filter((x) => x !== tag);
+    writeTags(id, cur);
+  };
+
+  // Metrics helpers
+  const counts = useMemo(() => {
+    const total = items.length;
+    const pinned = items.reduce((n, x) => n + (x.pinned ? 1 : 0), 0);
+    const open = items.reduce((n, x) => n + (x.status === "open" ? 1 : 0), 0);
+    const pending = items.reduce(
+      (n, x) => n + (x.status === "pending" ? 1 : 0),
+      0,
+    );
+    const closed = items.reduce(
+      (n, x) => n + (x.status === "closed" ? 1 : 0),
+      0,
+    );
+    const avgMinsSinceLast = (() => {
+      const now = Date.now();
+      const vals = items.map((x) =>
+        x.lastMessageAt
+          ? (now - new Date(x.lastMessageAt).getTime()) / 60000
+          : null
+      ).filter((v): v is number => typeof v === "number");
+      if (vals.length === 0) return 0;
+      return Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+    })();
+    return { total, pinned, open, pending, closed, avgMinsSinceLast };
+  }, [items]);
+
+  const selectedAvgResponseMins = useMemo(() => {
+    // average time from user message to next agent message within selected thread
+    if (!messages || messages.length === 0) return 0;
+    const times: number[] = [];
+    for (let i = 0; i < messages.length; i++) {
+      const m = messages[i];
+      if (m.senderRole === "user") {
+        const t0 = new Date(m.createdAt).getTime();
+        // find next agent message after this index
+        const next = messages.slice(i + 1).find((z) =>
+          z.senderRole === "agent"
+        );
+        if (next) {
+          const t1 = new Date(next.createdAt).getTime();
+          const diffMins = Math.max(0, Math.round((t1 - t0) / 60000));
+          times.push(diffMins);
+        }
+      }
+    }
+    if (times.length === 0) return 0;
+    return Math.round(times.reduce((a, b) => a + b, 0) / times.length);
+  }, [messages]);
+
+  // Bulk actions
+  const bulkSelectedIds = useMemo(
+    () => Object.entries(bulk).filter(([, v]) => v).map(([k]) => k),
+    [bulk],
+  );
+  const bulkToggle = (id: string) => setBulk((b) => ({ ...b, [id]: !b[id] }));
+  const bulkClear = () => setBulk({});
+  const bulkPin = async (value: boolean) => {
+    await Promise.all(
+      bulkSelectedIds.map((id) => patchConversation(id, { pinned: value })),
+    );
+    setItems((arr) =>
+      arr.map((x) =>
+        bulkSelectedIds.includes(x.id) ? { ...x, pinned: value } : x
+      )
+    );
+    bulkClear();
+  };
+  const bulkArchive = async () => {
+    await Promise.all(
+      bulkSelectedIds.map((id) => patchConversation(id, { archived: true })),
+    );
+    setItems((arr) => arr.filter((x) => !bulkSelectedIds.includes(x.id)));
+    bulkClear();
+  };
+  const bulkUnassign = async () => {
+    await Promise.all(
+      bulkSelectedIds.map((id) => patchConversation(id, { assigned: "none" })),
+    );
+    setItems((arr) =>
+      arr.map((x) =>
+        bulkSelectedIds.includes(x.id) ? { ...x, assignedAgentId: null } : x
+      )
+    );
+    bulkClear();
+  };
+
+  // Export helpers
+  const download = (filename: string, content: Blob) => {
+    const url = URL.createObjectURL(content);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  const exportListCsv = () => {
+    const rows = [
+      [
+        "id",
+        "title",
+        "status",
+        "pinned",
+        "archived",
+        "lastMessageAt",
+        "assignedAgentId",
+      ],
+      ...items.map((
+        x,
+      ) => [
+        x.id,
+        x.title ?? "",
+        x.status ?? "",
+        String(Boolean(x.pinned)),
+        String(Boolean(x.archived)),
+        x.lastMessageAt ?? "",
+        x.assignedAgentId ?? "",
+      ]).map((arr) => arr.map((v) => String(v).replaceAll('"', '""'))),
+    ];
+    const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join("\n");
+    download(
+      `conversas_${Date.now()}.csv`,
+      new Blob([csv], { type: "text/csv" }),
+    );
+  };
+  const exportThread = (fmt: "json" | "csv") => {
+    if (!selectedId) return;
+    setExporting(true);
+    try {
+      if (fmt === "json") {
+        download(
+          `conversa_${selectedId}.json`,
+          new Blob([JSON.stringify(messages, null, 2)], {
+            type: "application/json",
+          }),
+        );
+      } else {
+        const rows = [
+          ["id", "senderRole", "content", "createdAt"],
+          ...messages.map((
+            m,
+          ) => [
+            m.id,
+            m.senderRole,
+            m.content.replaceAll('"', '""'),
+            m.createdAt,
+          ]),
+        ];
+        const csv = rows.map((r) => r.map((v) => `"${v}"`).join(",")).join(
+          "\n",
+        );
+        download(
+          `conversa_${selectedId}.csv`,
+          new Blob([csv], { type: "text/csv" }),
+        );
+      }
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const patchConversation = async (
+    id: string,
+    payload: Record<string, unknown>,
+  ) => {
+    const res = await fetch(
+      `/api/admin/chat/conversations?id=${encodeURIComponent(id)}`,
+      {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      },
+    );
+    return res.ok;
+  };
+
+  const togglePin = async (it: ConversationItem) => {
+    const ok = await patchConversation(it.id, { pinned: !it.pinned });
+    if (ok) {
+      setItems((arr) =>
+        arr.map((x) => x.id === it.id ? { ...x, pinned: !x.pinned } : x)
+      );
+    }
+  };
+  const archive = async (it: ConversationItem) => {
+    const ok = await patchConversation(it.id, { archived: true });
+    if (ok) setItems((arr) => arr.filter((x) => x.id !== it.id));
+  };
+  const unarchive = async (it: ConversationItem) => {
+    const ok = await patchConversation(it.id, { archived: false });
+    if (ok) setItems((arr) => arr.filter((x) => x.id !== it.id));
+  };
+  const updateStatus = async (it: ConversationItem, status: Status) => {
+    const ok = await patchConversation(it.id, { status });
+    if (ok) {
+      setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, status } : x));
+    }
+  };
+  const rename = async (it: ConversationItem, title: string) => {
+    const ok = await patchConversation(it.id, { title });
+    if (ok) {
+      setItems((arr) => arr.map((x) => x.id === it.id ? { ...x, title } : x));
+    }
+  };
+  const assignToMe = async (it: ConversationItem) => {
+    const ok = await patchConversation(it.id, { assigned: "me" });
+    if (ok) {
+      setItems((arr) =>
+        arr.map((x) => x.id === it.id ? { ...x, assignedAgentId: "me" } : x)
+      );
+    }
+  };
+  const unassign = async (it: ConversationItem) => {
+    const ok = await patchConversation(it.id, { assigned: "none" });
+    if (ok) {
+      setItems((arr) =>
+        arr.map((x) => x.id === it.id ? { ...x, assignedAgentId: null } : x)
+      );
+    }
+  };
+
+  // polling for updates
+  useEffect(() => {
+    if (pollRef.current) clearInterval(pollRef.current);
+    pollRef.current = setInterval(() => {
+      void loadConversations();
+      if (selectedId) void loadMessages(selectedId);
+    }, 5000) as unknown as number;
+    return () => {
+      if (pollRef.current) clearInterval(pollRef.current);
+    };
+  }, [
+    selectedId,
+    filters.archived,
+    filters.status,
+    filters.userEmail,
+    filters.pinned,
+    filters.assigned,
+    filters.q,
+  ]);
+
+  return (
+    <div class="flex h-full w-full">
+      {/* Conversations list */}
+      <aside class="w-80 border-r border-base-200">
+        <div class="flex items-center justify-between p-3">
+          <div class="text-sm font-semibold text-base-content/70">
+            Conversas
+          </div>
+          <button
+            type="button"
+            class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+            title="Recarregar"
+            onClick={() => void loadConversations()}
+          >
+            <span class="fa-solid fa-rotate-right" aria-hidden="true" />
+          </button>
+        </div>
+        {/* Metrics summary */}
+        <div class="grid grid-cols-2 gap-2 px-3 pb-2 text-xs">
+          <div class="rounded-lg border border-base-200 p-2">
+            <div class="text-base-content/60">Total</div>
+            <div class="text-base-content font-semibold">{counts.total}</div>
+          </div>
+          <div class="rounded-lg border border-base-200 p-2">
+            <div class="text-base-content/60">Fixados</div>
+            <div class="text-base-content font-semibold">{counts.pinned}</div>
+          </div>
+          <div class="rounded-lg border border-base-200 p-2">
+            <div class="text-base-content/60">Abertos</div>
+            <div class="text-base-content font-semibold">{counts.open}</div>
+          </div>
+          <div class="rounded-lg border border-base-200 p-2">
+            <div class="text-base-content/60">Pendentes</div>
+            <div class="text-base-content font-semibold">{counts.pending}</div>
+          </div>
+          <div class="rounded-lg border border-base-200 p-2 col-span-2">
+            <div class="text-base-content/60">Média min. desde última msg</div>
+            <div class="text-base-content font-semibold">
+              {counts.avgMinsSinceLast}
+            </div>
+          </div>
+        </div>
+        <div class="px-3 pb-2">
+          <input
+            type="email"
+            class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+            placeholder="Filtrar por e-mail"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const target = e.currentTarget as HTMLInputElement;
+                setFilters((f) => ({
+                  ...f,
+                  userEmail: target.value || undefined,
+                }));
+              }
+            }}
+          />
+        </div>
+        <div class="px-3 pb-2 flex items-center gap-2 text-xs text-base-content/70">
+          <label class="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={filters.archived}
+              onChange={(e) =>
+                setFilters((f) => ({
+                  ...f,
+                  archived: e.currentTarget.checked,
+                }))}
+            />{" "}
+            Arquivados
+          </label>
+          <label class="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={Boolean(filters.pinned)}
+              onChange={(e) =>
+                setFilters((f) => ({ ...f, pinned: e.currentTarget.checked }))}
+            />{" "}
+            Fixados
+          </label>
+          <select
+            class="ml-auto rounded-md border border-base-300 bg-base-100 px-2 py-1"
+            value={filters.status}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                status: (e.currentTarget.value as "all" | Status),
+              }))}
+          >
+            <option value="all">Todos</option>
+            <option value="open">Abertos</option>
+            <option value="pending">Pendentes</option>
+            <option value="closed">Fechados</option>
+          </select>
+        </div>
+        <div class="px-3 pb-2 flex items-center gap-2 text-xs text-base-content/70">
+          <span>Responsável:</span>
+          <select
+            class="rounded-md border border-base-300 bg-base-100 px-2 py-1"
+            value={filters.assigned}
+            onChange={(e) =>
+              setFilters((f) => ({
+                ...f,
+                assigned: (e.currentTarget.value as "all" | "me" | "none"),
+              }))}
+          >
+            <option value="all">Todos</option>
+            <option value="me">Eu</option>
+            <option value="none">Ninguém</option>
+          </select>
+        </div>
+        <div class="px-3 pb-2">
+          <input
+            type="text"
+            class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+            placeholder="Buscar por título"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                const target = e.currentTarget as HTMLInputElement;
+                setFilters((f) => ({ ...f, q: target.value || undefined }));
+              }
+            }}
+          />
+        </div>
+        {/* Bulk actions bar */}
+        {bulkSelectedIds.length > 0 && (
+          <div class="mx-3 mb-2 rounded-lg border border-base-200 bg-base-100 p-2 text-xs">
+            <div class="flex items-center gap-2">
+              <div class="text-base-content/70">
+                Selecionados: {bulkSelectedIds.length}
+              </div>
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 hover:bg-base-200"
+                onClick={() => void bulkPin(true)}
+              >
+                Fixar
+              </button>
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 hover:bg-base-200"
+                onClick={() => void bulkPin(false)}
+              >
+                Desafixar
+              </button>
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 hover:bg-base-200"
+                onClick={() => void bulkArchive()}
+              >
+                Arquivar
+              </button>
+              <button
+                type="button"
+                class="rounded-md px-2 py-1 hover:bg-base-200"
+                onClick={() => void bulkUnassign()}
+              >
+                Remover atribuição
+              </button>
+              <button
+                type="button"
+                class="ml-auto rounded-md px-2 py-1 hover:bg-base-200"
+                onClick={() => bulkClear()}
+              >
+                Limpar
+              </button>
+            </div>
+          </div>
+        )}
+        <div class="h-[calc(100%-100px)] overflow-auto px-3 pb-3">
+          {loading && <div class="px-2 py-2 text-sm">Carregando...</div>}
+          {!loading && items.length === 0 && (
+            <div class="px-2 py-2 text-sm">Nenhuma conversa</div>
+          )}
+          <div class="mb-2 flex items-center gap-2">
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
+              onClick={() => exportListCsv()}
+              disabled={exporting}
+            >
+              Exportar lista (CSV)
+            </button>
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200 ml-auto"
+              onClick={() => setLimit((n) => n + 30)}
+            >
+              Carregar mais
+            </button>
+          </div>
+          <ul class="space-y-2">
+            {items.map((it) => (
+              <li>
+                <button
+                  type="button"
+                  class={`w-full rounded-lg px-3 py-2 text-left hover:bg-base-200/60 ${
+                    selectedId === it.id ? "bg-base-200/60" : ""
+                  }`}
+                  onClick={() => {
+                    setSelectedId(it.id);
+                    markSeen(it.id);
+                  }}
+                >
+                  <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                      {hasUnread(it) && (
+                        <span class="h-2 w-2 rounded-full bg-sky-500" />
+                      )}
+                      {it.pinned && (
+                        <span
+                          class="fa-solid fa-thumbtack text-base-content/60"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div
+                        class="line-clamp-1 text-[15px] font-medium"
+                        style={{
+                          color: "#3B3B3B",
+                          fontFamily: "'Roboto', sans-serif",
+                        }}
+                      >
+                        {it.title ?? "Conversa"}
+                      </div>
+                    </div>
+                    <div class="ml-2 flex items-center gap-2 text-xs text-base-content/60">
+                      {it.status && (
+                        <span class="rounded-md border border-base-300 px-1 py-0.5">
+                          {it.status}
+                        </span>
+                      )}
+                      <label class="flex items-center gap-1">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(bulk[it.id])}
+                          onChange={() => bulkToggle(it.id)}
+                        />
+                        <span>sel</span>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="mt-1 text-xs text-base-content/60">
+                    {it.lastMessageAt
+                      ? new Date(it.lastMessageAt).toLocaleString()
+                      : ""}
+                  </div>
+                </button>
+                {/* Actions quick */}
+                {selectedId === it.id && (
+                  <div class="mt-1 flex items-center gap-2 px-1">
+                    <button
+                      type="button"
+                      class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                      onClick={() => void togglePin(it)}
+                    >
+                      {it.pinned ? "Desafixar" : "Fixar"}
+                    </button>
+                    {!it.archived && (
+                      <button
+                        type="button"
+                        class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                        onClick={() => void archive(it)}
+                      >
+                        Arquivar
+                      </button>
+                    )}
+                    {filters.archived && (
+                      <button
+                        type="button"
+                        class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                        onClick={() => void unarchive(it)}
+                      >
+                        Desarquivar
+                      </button>
+                    )}
+                    {!it.assignedAgentId && (
+                      <button
+                        type="button"
+                        class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                        onClick={() => void assignToMe(it)}
+                      >
+                        Atribuir a mim
+                      </button>
+                    )}
+                    {it.assignedAgentId && (
+                      <button
+                        type="button"
+                        class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                        onClick={() => void unassign(it)}
+                      >
+                        Remover atribuição
+                      </button>
+                    )}
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </aside>
+
+      {/* Thread + Reply */}
+      <section class="flex min-w-0 flex-1 flex-col">
+        {!selected && (
+          <div class="m-auto text-base-content/60">Selecione uma conversa</div>
+        )}
+        {selected && (
+          <>
+            {/* Header and details */}
+            <div class="flex items-center justify-between border-b border-base-200 px-4 py-2">
+              <div class="flex items-center gap-2">
+                <input
+                  class="rounded-md border border-base-300 bg-base-100 px-2 py-1 text-sm"
+                  value={selected.title ?? ""}
+                  placeholder="Título"
+                  onInput={(e) =>
+                    setItems((arr) =>
+                      arr.map((x) =>
+                        x.id === selected.id
+                          ? {
+                            ...x,
+                            title: (e.currentTarget as HTMLInputElement).value,
+                          }
+                          : x
+                      )
+                    )}
+                  onBlur={(e) =>
+                    void rename(
+                      selected,
+                      (e.currentTarget as HTMLInputElement).value,
+                    )}
+                />
+                <button
+                  type="button"
+                  class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                  onClick={() =>
+                    void updateStatus(
+                      selected,
+                      selected.status === "closed" ? "open" : "closed",
+                    )}
+                >
+                  {selected.status === "closed" ? "Reabrir" : "Fechar"}
+                </button>
+                {!selected.assignedAgentId && (
+                  <button
+                    type="button"
+                    class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                    onClick={() => void assignToMe(selected)}
+                  >
+                    Atribuir a mim
+                  </button>
+                )}
+                {selected.assignedAgentId && (
+                  <button
+                    type="button"
+                    class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
+                    onClick={() => void unassign(selected)}
+                  >
+                    Remover atribuição
+                  </button>
+                )}
+              </div>
+              <div class="flex items-center gap-2 text-xs">
+                <span class="text-base-content/60">
+                  Média resp.: {selectedAvgResponseMins} min
+                </span>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                  onClick={() => exportThread("json")}
+                  disabled={exporting}
+                >
+                  Exportar JSON
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                  onClick={() => exportThread("csv")}
+                  disabled={exporting}
+                >
+                  Exportar CSV
+                </button>
+              </div>
+            </div>
+            {/* Messages */}
+            <div class="flex-1 overflow-auto px-4 py-3">
+              <div class="mx-auto max-w-3xl">
+                <div class="flex flex-col gap-3">
+                  {messages.map((m) => (
+                    <div
+                      class={`flex ${
+                        m.senderRole === "user"
+                          ? "justify-start"
+                          : "justify-end"
+                      }`}
+                    >
+                      {m.senderRole === "user"
+                        ? (
+                          <div class="max-w-[85%] rounded-2xl bg-base-200 px-3 py-2 text-sm text-base-content">
+                            {m.content}
+                          </div>
+                        )
+                        : (
+                          <div
+                            class="max-w-[85%] rounded-2xl px-3 py-2 text-sm text-base-100"
+                            style={{ backgroundColor: "#1D293D" }}
+                          >
+                            {m.content}
+                          </div>
+                        )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+            {/* Tags and SLA inline */}
+            {selected && (
+              <div class="border-t border-base-200 px-4 py-2 text-xs">
+                <div class="mx-auto flex max-w-3xl flex-wrap items-center gap-2">
+                  <span class="text-base-content/60">Tags:</span>
+                  {readTags(selected.id).map((t) => (
+                    <span class="inline-flex items-center gap-1 rounded-md border border-base-300 px-2 py-0.5">
+                      <span>{t}</span>
+                      <button
+                        type="button"
+                        class="text-base-content/70 hover:text-base-content"
+                        onClick={() => removeTag(selected.id!, t)}
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                  <input
+                    class="ml-2 w-40 rounded-md border border-base-300 bg-base-100 px-2 py-1"
+                    placeholder="Adicionar tag e Enter"
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        const v = (e.currentTarget as HTMLInputElement).value;
+                        addTag(selected.id!, v);
+                        (e.currentTarget as HTMLInputElement).value = "";
+                      }
+                    }}
+                  />
+                </div>
+              </div>
+            )}
+            {/* Reply */}
+            <div class="border-t border-base-200 px-4 py-3">
+              <div class="mx-auto flex max-w-3xl items-end gap-2">
+                <textarea
+                  ref={textRef}
+                  class="min-h-[46px] w-full resize-none rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm text-base-content placeholder:text-base-content/50 focus:outline-none"
+                  placeholder="Responder como agente"
+                  value={text}
+                  onInput={(e) =>
+                    setText((e.currentTarget as HTMLTextAreaElement).value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send();
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  class="h-10 w-10 rounded-full text-base-content hover:bg-base-200"
+                  title="Enviar"
+                  onClick={() => void send()}
+                  disabled={sending}
+                >
+                  <span class="fa-solid fa-paper-plane" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+    </div>
+  );
+}

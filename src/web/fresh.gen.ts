@@ -4,6 +4,8 @@
 
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
+import * as $api_admin_chat_conversations from "./routes/api/admin/chat/conversations.ts";
+import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
 import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
@@ -17,6 +19,7 @@ import * as $privacy_policy from "./routes/privacy-policy.tsx";
 import * as $session from "./routes/session.ts";
 import * as $site from "./routes/site.tsx";
 import * as $terms_of_use from "./routes/terms-of-use.tsx";
+import * as $admin_AdminChatPanel_client from "./islands/admin/AdminChatPanel.client.tsx";
 import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
@@ -42,6 +45,8 @@ const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
+    "./routes/api/admin/chat/conversations.ts": $api_admin_chat_conversations,
+    "./routes/api/admin/chat/send.ts": $api_admin_chat_send,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
     "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
@@ -57,6 +62,7 @@ const manifest = {
     "./routes/terms-of-use.tsx": $terms_of_use,
   },
   islands: {
+    "./islands/admin/AdminChatPanel.client.tsx": $admin_AdminChatPanel_client,
     "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,
