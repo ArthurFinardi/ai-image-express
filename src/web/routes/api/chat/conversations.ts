@@ -99,7 +99,11 @@ export const handler: Handlers = {
     rest.searchParams.set("select", "*");
     rest.searchParams.set("created_by_user_id", `eq.${internalUserId}`);
     rest.searchParams.set("active", "eq.true");
-    rest.searchParams.set("archived", "eq.false");
+    const archivedParam = url.searchParams.get("archived");
+    const archivedFlag = archivedParam === null
+      ? false
+      : (archivedParam === "true");
+    rest.searchParams.set("archived", `eq.${archivedFlag}`);
     rest.searchParams.append("order", "pinned.desc");
     rest.searchParams.append("order", "last_message_at.desc.nullsfirst");
     rest.searchParams.append("order", "created_at.desc");

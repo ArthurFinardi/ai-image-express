@@ -29,6 +29,7 @@ export default function ChatSidebar() {
   const [archivedItems, setArchivedItems] = useState<
     Array<{ id: string; title: string }>
   >([]);
+  const [archivedLoading, setArchivedLoading] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -120,6 +121,7 @@ export default function ChatSidebar() {
         title?: string;
         subtitle?: string;
         pinned?: boolean;
+        archived?: boolean;
       }
     >,
   ) => {
@@ -128,7 +130,9 @@ export default function ChatSidebar() {
       const title = (m.title && m.title.trim())
         ? m.title
         : (c.title ?? "Conversa");
-      const archived = Boolean(m.archived);
+      const archived = (c.archived !== undefined)
+        ? Boolean(c.archived)
+        : Boolean(m.archived);
       const deleted = Boolean(m.deleted);
       const pinned = (c.pinned !== undefined)
         ? Boolean(c.pinned)
@@ -153,24 +157,7 @@ export default function ChatSidebar() {
     return { items: mapped, pinnedCount };
   };
 
-  const listArchivedFromMeta = (): Array<{ id: string; title: string }> => {
-    const out: Array<{ id: string; title: string }> = [];
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key || !key.startsWith(META_PREFIX)) continue;
-        const id = key.slice(META_PREFIX.length);
-        const m = readMeta(id);
-        if (m.archived) {
-          out.push({
-            id,
-            title: (m.title && m.title.trim()) ? m.title : "Conversa",
-          });
-        }
-      }
-    } catch { /* noop */ }
-    return out;
-  };
+  // legacy local archived listing removed in favor of backend
 
   const loadConversations = async () => {
     setLoading(true);
@@ -202,6 +189,7 @@ export default function ChatSidebar() {
           ),
           lastMessageAt: d.lastMessageAt ?? null,
           pinned: Boolean(d.pinned ?? false),
+          archived: Boolean(d.archived ?? false),
         })).filter((x) => x.id);
 
         const titlePairs = await Promise.all(convs.map(async (c) => {
@@ -242,9 +230,46 @@ export default function ChatSidebar() {
     }
   };
 
+  const loadArchivedConversations = async () => {
+    setArchivedLoading(true);
+    try {
+      const url = `/api/chat/conversations?limit=50&archived=true`;
+      const res = await fetch(url, { credentials: "include" });
+      const data = await res.json().catch(() => []);
+      if (Array.isArray(data)) {
+        const convs = data.map((d) => ({
+          id: String(d.id ?? d.conversationId ?? ""),
+        }))
+          .filter((x) => x.id);
+        const titlePairs = await Promise.all(convs.map(async (c) => {
+          try {
+            const r = await fetch(
+              `/api/chat/history?id=${encodeURIComponent(c.id)}&limit=1`,
+              { credentials: "include" },
+            );
+            const arr = await r.json().catch(() => []);
+            if (Array.isArray(arr) && arr.length > 0) {
+              const first = arr[0] as Record<string, unknown>;
+              return {
+                id: c.id,
+                title: String(first.content ?? "Conversa"),
+              } as const;
+            }
+          } catch { /* noop */ }
+          return { id: c.id, title: "Conversa" } as const;
+        }));
+        setArchivedItems(titlePairs.map((t) => ({ id: t.id, title: t.title })));
+      }
+    } catch {
+      /* noop */
+    } finally {
+      setArchivedLoading(false);
+    }
+  };
+
   useEffect(() => {
     void loadConversations();
-    setArchivedItems(listArchivedFromMeta());
+    void loadArchivedConversations();
   }, []);
   useEffect(() => {
     if (status === "authenticated") void loadConversations();
@@ -319,12 +344,23 @@ export default function ChatSidebar() {
     setItems((arr) => arr.filter((x) => x.id !== id));
   };
 
-  const archiveConversation = (id: string) => {
-    writeMeta(id, { archived: true });
-    setItems((arr) => arr.filter((x) => x.id !== id));
-    setBanner("Esta conversa foi arquivada, você pode ver em Arquivados");
-    setTimeout(() => setBanner(null), 4000);
-    setArchivedItems(listArchivedFromMeta());
+  const archiveConversation = async (id: string) => {
+    try {
+      const res = await fetch(
+        `/api/chat/conversations?id=${encodeURIComponent(id)}`,
+        {
+          method: "PATCH",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ archived: true }),
+        },
+      );
+      if (!res.ok) throw new Error("Falha ao arquivar");
+      setItems((arr) => arr.filter((x) => x.id !== id));
+      setBanner("Esta conversa foi arquivada, você pode ver em Arquivados");
+      setTimeout(() => setBanner(null), 4000);
+      void loadArchivedConversations();
+    } catch { /* noop */ }
   };
 
   const pinConversation = async (id: string) => {
@@ -646,7 +682,7 @@ export default function ChatSidebar() {
                 </ul>
               </div>
             )}
-            {archivedItems.length > 0 && (
+            {(archivedItems.length > 0 || archivedLoading) && (
               <div class="mt-3 px-3">
                 <button
                   type="button"
@@ -662,23 +698,31 @@ export default function ChatSidebar() {
                   />
                 </button>
                 {archivedOpen && (
-                  <ul class="mt-2 space-y-2">
-                    {archivedItems.map((ar) => (
-                      <li>
-                        <button
-                          type="button"
-                          class="w-full rounded-lg px-3 py-2 text-left hover:bg-base-200/60 text-[16px] font-medium"
-                          style={{
-                            color: "#3B3B3B",
-                            fontFamily: "'Roboto', sans-serif",
-                          }}
-                          onClick={() => openConversation(ar.id)}
-                        >
-                          {ar.title}
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  archivedLoading
+                    ? (
+                      <div class="mt-2 px-3 text-sm">
+                        Carregando arquivados...
+                      </div>
+                    )
+                    : (
+                      <ul class="mt-2 space-y-2">
+                        {archivedItems.map((ar) => (
+                          <li>
+                            <button
+                              type="button"
+                              class="w-full rounded-lg px-3 py-2 text-left hover:bg-base-200/60 text-[16px] font-medium"
+                              style={{
+                                color: "#3B3B3B",
+                                fontFamily: "'Roboto', sans-serif",
+                              }}
+                              onClick={() => openConversation(ar.id)}
+                            >
+                              {ar.title}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    )
                 )}
               </div>
             )}
@@ -865,7 +909,16 @@ export default function ChatSidebar() {
         </div>
       )}
       {banner && (
-        <div class="pointer-events-none absolute left-1/2 top-2 z-50 -translate-x-1/2 rounded-xl bg-base-200 px-3 py-2 text-xs text-base-content shadow">
+        <div
+          class="fixed z-50 left-1/2 -translate-x-1/2 rounded-xl px-3 py-2 text-xs sm:text-sm font-medium shadow"
+          style={{
+            top: "calc(var(--chat-navbar-height, 64px) + 8px)",
+            backgroundImage:
+              "linear-gradient(90deg, #BEDBFF 0%, #7BF1A8 50%, #FFF085 100%)",
+            color: "#1D293D",
+            boxShadow: "0 10px 20px -10px rgba(0,0,0,0.2)",
+          }}
+        >
           {banner}
         </div>
       )}
