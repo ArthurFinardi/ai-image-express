@@ -5,7 +5,7 @@ type Status = "open" | "pending" | "closed";
 type ConversationItem = {
   id: string;
   title?: string | null;
-  subtitle?: string;
+  description?: string;
   pinned?: boolean;
   archived?: boolean;
   status?: Status;
@@ -26,6 +26,7 @@ type Message = {
 export default function AdminChatPanel() {
   const [items, setItems] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
   const [filters, setFilters] = useState<
     {
       archived: boolean;
@@ -46,6 +47,7 @@ export default function AdminChatPanel() {
   const [limit, setLimit] = useState(30);
   const [bulk, setBulk] = useState<Record<string, boolean>>({});
   const [exporting, setExporting] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
   // Presence and typing state used by header indicators
   const [presentUsers, setPresentUsers] = useState<
     Array<{
@@ -55,8 +57,10 @@ export default function AdminChatPanel() {
   >([]);
   const [typingUsers, setTypingUsers] = useState<Record<string, number>>({});
 
-  const loadConversations = async () => {
-    setLoading(true);
+  const loadConversations = async (opts?: { silent?: boolean }) => {
+    const silent = opts?.silent ?? false;
+    if (!silent) setLoading(true);
+    setRefreshing(true);
     try {
       const qp = new URLSearchParams();
       qp.set("limit", String(limit));
@@ -102,29 +106,19 @@ export default function AdminChatPanel() {
           tags: Array.isArray(d["tags"])
             ? (d["tags"] as unknown[]).map((x) => String(x))
             : [],
+          description: (() => {
+            const msgs = (d as Record<string, unknown>)["messages"] as
+              | unknown[]
+              | undefined;
+            if (Array.isArray(msgs) && msgs.length > 0) {
+              const m = msgs[0] as Record<string, unknown>;
+              return String(m["content"] ?? "");
+            }
+            return "";
+          })(),
         })).filter((x) => x.id);
-        // Busca a primeira mensagem (histórico limit=1) para compor título quando vazio/ausente
+        // resolve displayName (nome/email) do usuário criador
         try {
-          const pairs = await Promise.all(
-            base.map(async (c) => {
-              try {
-                const r = await fetch(
-                  `/api/chat/history?id=${encodeURIComponent(c.id)}&limit=1`,
-                  { credentials: "include" },
-                );
-                const arr = await r.json().catch(() => []);
-                if (Array.isArray(arr) && arr.length > 0) {
-                  return {
-                    id: c.id,
-                    title: String(arr[0]?.content ?? ""),
-                  } as const;
-                }
-              } catch { /* noop */ }
-              return { id: c.id, title: "" } as const;
-            }),
-          );
-          const tmap = new Map(pairs.map((p) => [p.id, p.title]));
-          // resolve displayName (nome/email) do usuário criador
           const ids = Array.from(
             new Set(
               base.map((c) => c.createdByUserId).filter((v): v is string =>
@@ -155,20 +149,9 @@ export default function AdminChatPanel() {
             ) => [p.id, (p.name && p.name.trim()) ? p.name : (p.email || "")]),
           );
 
-          const maxPreview = 80;
           const enriched = base.map((c) => {
-            const first = (tmap.get(c.id) ?? "").trim();
-            const preview = first.length > maxPreview
-              ? `${first.slice(0, maxPreview)}...`
-              : first;
-            const dt = c.lastMessageAt
-              ? new Date(c.lastMessageAt).toLocaleString()
-              : "";
-            const subtitle = preview ? `${preview}  ${dt}` : dt;
             const display = umap.get(c.createdByUserId ?? "") ?? c.title ?? "";
-            return { ...c, title: display, subtitle } as typeof c & {
-              subtitle: string;
-            };
+            return { ...c, title: display } as ConversationItem;
           });
           setItems(enriched as typeof items);
         } catch {
@@ -178,7 +161,8 @@ export default function AdminChatPanel() {
     } catch {
       // noop
     } finally {
-      setLoading(false);
+      setRefreshing(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -207,7 +191,7 @@ export default function AdminChatPanel() {
   };
 
   useEffect(() => {
-    void loadConversations();
+    void loadConversations({ silent: true });
   }, [
     filters.archived,
     filters.status,
@@ -233,6 +217,7 @@ export default function AdminChatPanel() {
         }
       }
       const es = new EventSource("/api/admin/chat/stream");
+      es.onopen = () => {/* conectado */};
       es.onmessage = (ev) => {
         try {
           const parsed = JSON.parse(ev.data) as {
@@ -277,18 +262,30 @@ export default function AdminChatPanel() {
             const d = parsed.data;
             const cid = String(d.conversationId ?? "");
             if (!cid) return;
-            setItems((arr) =>
-              arr.map((x) =>
+            setItems((arr) => {
+              const next = arr.map((x) =>
                 x.id === cid
                   ? {
                     ...x,
                     lastMessageAt: String(
                       d.createdAt ?? new Date().toISOString(),
                     ),
+                    description: String(d.content ?? x.description ?? ""),
                   }
                   : x
-              )
-            );
+              );
+              next.sort((a, b) => {
+                if ((a.pinned ? 1 : 0) !== (b.pinned ? 1 : 0)) {
+                  return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+                }
+                const at = new Date(a.lastMessageAt ?? a.createdAt ?? 0)
+                  .getTime();
+                const bt = new Date(b.lastMessageAt ?? b.createdAt ?? 0)
+                  .getTime();
+                return bt - at;
+              });
+              return next;
+            });
             if (selectedId && cid === selectedId) {
               setMessages((arr) => [
                 ...arr,
@@ -343,7 +340,7 @@ export default function AdminChatPanel() {
       es.onerror = () => {
         if (pollRef.current) clearInterval(pollRef.current);
         pollRef.current = setInterval(() => {
-          void loadConversations();
+          void loadConversations({ silent: true });
           if (selectedId) void loadMessages(selectedId);
         }, 5000) as unknown as number;
       };
@@ -351,7 +348,7 @@ export default function AdminChatPanel() {
     } catch {
       if (pollRef.current) clearInterval(pollRef.current);
       pollRef.current = setInterval(() => {
-        void loadConversations();
+        void loadConversations({ silent: true });
         if (selectedId) void loadMessages(selectedId);
       }, 5000) as unknown as number;
     }
@@ -728,25 +725,7 @@ export default function AdminChatPanel() {
     }
   };
 
-  // polling for updates (fallback and periodic refresh)
-  useEffect(() => {
-    if (pollRef.current) clearInterval(pollRef.current);
-    pollRef.current = setInterval(() => {
-      void loadConversations();
-      if (selectedId) void loadMessages(selectedId);
-    }, 5000) as unknown as number;
-    return () => {
-      if (pollRef.current) clearInterval(pollRef.current);
-    };
-  }, [
-    selectedId,
-    filters.archived,
-    filters.status,
-    filters.userEmail,
-    filters.pinned,
-    filters.assigned,
-    filters.q,
-  ]);
+  // Removido polling permanente; fallback já é gerenciado no onerror do SSE
 
   return (
     <div class="grid h-full w-full grid-cols-12 gap-4">
@@ -782,20 +761,33 @@ export default function AdminChatPanel() {
           </div>
         </div>
         {/* Filtros */}
-        <div class="px-3 pb-2">
+        <div class="px-3 pb-2 mt-3 md:mt-4">
           <div class="mb-2 text-sm font-semibold text-base-content/70">
             Filtros
           </div>
           <input
-            type="email"
+            type="text"
             class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
-            placeholder="Filtrar por e-mail"
+            placeholder="Buscar por titulo, e-mail, tags ou data"
             onKeyDown={(e) => {
               if (e.key === "Enter") {
                 const target = e.currentTarget as HTMLInputElement;
+                const raw = (target.value || "").trim();
+                const looksEmail = /.+@.+\..+/.test(raw);
                 setFilters((f) => ({
                   ...f,
-                  userEmail: target.value || undefined,
+                  userEmail: looksEmail ? raw : undefined,
+                  q: looksEmail ? undefined : raw || undefined,
+                }));
+              }
+            }}
+            onInput={(e) => {
+              const v = (e.currentTarget as HTMLInputElement).value;
+              if (!v || !v.trim()) {
+                setFilters((f) => ({
+                  ...f,
+                  userEmail: undefined,
+                  q: undefined,
                 }));
               }
             }}
@@ -854,24 +846,32 @@ export default function AdminChatPanel() {
             <option value="none">Ninguém</option>
           </select>
         </div>
-        <div class="px-3 pb-2">
-          <input
-            type="text"
-            class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
-            placeholder="Buscar por título"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                const target = e.currentTarget as HTMLInputElement;
-                setFilters((f) => ({ ...f, q: target.value || undefined }));
-              }
-            }}
-          />
-        </div>
-        <div class="px-3 pb-3">
-          <div class="flex items-center gap-2">
+        {/* Ferramentas (lista e por conversa selecionada) */}
+        <div class="px-3 pb-3 mt-4 md:mt-6">
+          <div class="mb-2 text-sm font-semibold text-base-content/70">
+            Ferramentas
+          </div>
+          {/* Ferramentas gerais da lista */}
+          <div class="mb-2 flex items-center gap-2 text-xs">
             <button
               type="button"
-              class="rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
+              class={`rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 ${
+                selectMode ? "text-black" : ""
+              }`}
+              style={selectMode
+                ? {
+                  backgroundImage:
+                    "linear-gradient(135deg, #FFDA1F 0%, #FFDA1F 100%)",
+                }
+                : undefined}
+              onClick={() => setSelectMode((v) => !v)}
+              title="Selecionar"
+            >
+              Selecionar
+            </button>
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
               onClick={() => exportListCsv()}
               disabled={exporting}
             >
@@ -879,17 +879,67 @@ export default function AdminChatPanel() {
             </button>
             <button
               type="button"
-              class="ml-auto rounded-md border border-base-300 px-2 py-1 text-xs hover:bg-base-200"
+              class="ml-auto rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
               onClick={() => setLimit((n) => n + 30)}
             >
               Carregar mais
             </button>
           </div>
+          {/* Sem rótulo quando nenhuma conversa selecionada */}
+          {selected && (
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                onClick={() => exportThread("json")}
+                disabled={exporting}
+              >
+                Exportar JSON
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                onClick={() => exportThread("csv")}
+                disabled={exporting}
+              >
+                Exportar CSV
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                onClick={() =>
+                  void updateStatus(
+                    selected,
+                    selected.status === "closed" ? "open" : "closed",
+                  )}
+              >
+                {selected.status === "closed" ? "Abrir" : "Fechar"}
+              </button>
+              {!selected.assignedAgentId && (
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                  onClick={() => void assignToMe(selected)}
+                >
+                  Atribuir a mim
+                </button>
+              )}
+              {selected.assignedAgentId && (
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                  onClick={() => void unassign(selected)}
+                >
+                  Remover atribuição
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </aside>
       {/* Coluna 2: Conversas e filtros */}
-      <aside class="col-span-4 flex h-full flex-col border-r border-base-200">
-        <div class="flex items-center justify-between p-3">
+      <aside class="col-span-4 flex h-full min-h-0 flex-col border-r border-base-200">
+        <div class="sticky top-0 z-10 flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
           <div class="text-sm font-semibold text-base-content/70">
             Conversas
           </div>
@@ -897,19 +947,19 @@ export default function AdminChatPanel() {
             type="button"
             class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
             title="Recarregar"
-            onClick={() => void loadConversations()}
+            onClick={() => void loadConversations({ silent: true })}
           >
-            <span class="fa-solid fa-rotate-right" aria-hidden="true" />
+            <span
+              class={`fa-solid fa-rotate-right ${refreshing ? "fa-spin" : ""}`}
+              aria-hidden="true"
+            />
           </button>
         </div>
 
-        {/* Bulk actions bar */}
+        {/* Bulk actions bar (sem contador; contador foi movido ao footer) */}
         {bulkSelectedIds.length > 0 && (
           <div class="mx-3 mb-2 rounded-lg border border-base-200 bg-base-100 p-2 text-xs">
             <div class="flex items-center gap-2">
-              <div class="text-base-content/70">
-                Selecionados: {bulkSelectedIds.length}
-              </div>
               <button
                 type="button"
                 class="rounded-md px-2 py-1 hover:bg-base-200"
@@ -948,8 +998,8 @@ export default function AdminChatPanel() {
             </div>
           </div>
         )}
-        <div class="flex-1 overflow-auto px-3 pb-3">
-          {loading && <div class="px-2 py-2 text-sm">Carregando...</div>}
+        <div class="flex-1 min-h-0 overflow-auto px-3 pb-3">
+          {/* indicador de atualização agora é apenas o ícone girando no cabeçalho */}
           {!loading && items.length === 0 && (
             <div class="px-2 py-2 text-sm">Nenhuma conversa</div>
           )}
@@ -957,71 +1007,85 @@ export default function AdminChatPanel() {
           <ul class="space-y-2">
             {items.map((it) => (
               <li>
-                <button
-                  type="button"
-                  class={`w-full rounded-lg px-3 py-2 text-left hover:bg-base-200/60 ${
-                    selectedId === it.id ? "bg-base-200/60" : ""
-                  }`}
-                  onClick={() => {
-                    setSelectedId(it.id);
-                    markSeen(it.id);
-                    try {
-                      fetch("/api/admin/chat/reads", {
-                        method: "POST",
-                        headers: { "content-type": "application/json" },
-                        credentials: "include",
-                        body: JSON.stringify({ conversationId: it.id }),
-                      });
-                    } catch {
-                      /* noop */
-                    }
-                  }}
-                >
-                  <div class="flex items-center justify-between">
-                    <div class="flex items-center gap-2">
-                      {hasUnread(it) && (
-                        <span class="h-2 w-2 rounded-full bg-sky-500" />
-                      )}
-                      {it.pinned && (
-                        <span
-                          class="fa-solid fa-thumbtack text-base-content/60"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <div
-                        class="line-clamp-1 text-[15px] font-medium"
-                        style={{
-                          color: "#3B3B3B",
-                          fontFamily: "'Roboto', sans-serif",
-                        }}
-                      >
-                        {it.title ?? ""}
+                <div class="flex items-stretch gap-2">
+                  {selectMode && (
+                    <div class="flex items-center pl-1">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(bulk[it.id])}
+                        onChange={() => bulkToggle(it.id)}
+                        onClick={(e) => e.stopPropagation()}
+                        onMouseDown={(e) => e.stopPropagation()}
+                        aria-label="Selecionar"
+                      />
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    class={`flex-1 rounded-lg px-3 py-2 text-left hover:bg-base-200/60 ${
+                      selectedId === it.id ? "bg-base-200/60" : ""
+                    }`}
+                    onClick={() => {
+                      setSelectedId(it.id);
+                      markSeen(it.id);
+                      try {
+                        fetch("/api/admin/chat/reads", {
+                          method: "POST",
+                          headers: { "content-type": "application/json" },
+                          credentials: "include",
+                          body: JSON.stringify({ conversationId: it.id }),
+                        });
+                      } catch {
+                        /* noop */
+                      }
+                    }}
+                  >
+                    <div class="flex items-center justify-between">
+                      <div class="flex items-center gap-2">
+                        {hasUnread(it) && (
+                          <span class="h-2 w-2 rounded-full bg-sky-500" />
+                        )}
+                        {it.pinned && (
+                          <span
+                            class="fa-solid fa-thumbtack text-base-content/60"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <div
+                          class="line-clamp-1 text-[15px] font-medium"
+                          style={{
+                            color: "#3B3B3B",
+                            fontFamily: "'Roboto', sans-serif",
+                          }}
+                        >
+                          {it.title ?? ""}
+                        </div>
+                      </div>
+                      <div class="ml-2 text-xs text-base-content/60">
+                        {it.lastMessageAt
+                          ? new Date(it.lastMessageAt).toLocaleString()
+                          : (it.createdAt
+                            ? new Date(it.createdAt).toLocaleString()
+                            : "")}
                       </div>
                     </div>
-                    <div class="ml-2 flex items-center gap-2 text-xs text-base-content/60">
-                      {it.status && (
-                        <span class="rounded-md border border-base-300 px-1 py-0.5">
-                          {it.status}
-                        </span>
-                      )}
-                      <label class="flex items-center gap-1">
-                        <input
-                          type="checkbox"
-                          checked={Boolean(bulk[it.id])}
-                          onChange={() => bulkToggle(it.id)}
-                        />
-                        <span>sel</span>
-                      </label>
+                    <div
+                      class={`mt-1 text-xs ${
+                        hasUnread(it)
+                          ? "font-semibold text-base-content"
+                          : "text-base-content/60"
+                      }`}
+                      style={{
+                        display: "-webkit-box",
+                        WebkitLineClamp: 3 as unknown as number,
+                        WebkitBoxOrient: "vertical" as unknown as string,
+                        overflow: "hidden",
+                      }}
+                    >
+                      {it.description ?? ""}
                     </div>
-                  </div>
-                  <div class="mt-1 text-xs text-base-content/60">
-                    {it.subtitle
-                      ? it.subtitle
-                      : (it.lastMessageAt
-                        ? new Date(it.lastMessageAt).toLocaleString()
-                        : "")}
-                  </div>
-                </button>
+                  </button>
+                </div>
                 {selectedId === it.id && (
                   <div class="mt-1 flex items-center gap-2 px-1">
                     <button
@@ -1073,6 +1137,14 @@ export default function AdminChatPanel() {
             ))}
           </ul>
         </div>
+        {/* Footer dinâmico com totalizadores (direita -> label antes do refresh) */}
+        <div class="sticky bottom-0 z-10 flex items-center justify-end border-t border-base-200 bg-base-100 p-3 text-xs">
+          <div class="text-base-content/70">
+            {bulkSelectedIds.length > 0
+              ? `Selecionados: ${bulkSelectedIds.length}`
+              : `Total: ${items.length}`}
+          </div>
+        </div>
       </aside>
 
       {/* Coluna 3: Thread + Reply */}
@@ -1106,35 +1178,7 @@ export default function AdminChatPanel() {
                       (e.currentTarget as HTMLInputElement).value,
                     )}
                 />
-                <button
-                  type="button"
-                  class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
-                  onClick={() =>
-                    void updateStatus(
-                      selected,
-                      selected.status === "closed" ? "open" : "closed",
-                    )}
-                >
-                  {selected.status === "closed" ? "Reabrir" : "Fechar"}
-                </button>
-                {!selected.assignedAgentId && (
-                  <button
-                    type="button"
-                    class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
-                    onClick={() => void assignToMe(selected)}
-                  >
-                    Atribuir a mim
-                  </button>
-                )}
-                {selected.assignedAgentId && (
-                  <button
-                    type="button"
-                    class="rounded-md px-2 py-1 text-xs hover:bg-base-200"
-                    onClick={() => void unassign(selected)}
-                  >
-                    Remover atribuição
-                  </button>
-                )}
+                {/* Ações movidas para "Ferramentas" na Coluna 1 */}
               </div>
               <div class="flex items-center gap-3 text-xs">
                 <div class="text-base-content/60">
@@ -1151,22 +1195,6 @@ export default function AdminChatPanel() {
                 <span class="text-base-content/60">
                   Média resp.: {selectedAvgResponseMins} min
                 </span>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
-                  onClick={() => exportThread("json")}
-                  disabled={exporting}
-                >
-                  Exportar JSON
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
-                  onClick={() => exportThread("csv")}
-                  disabled={exporting}
-                >
-                  Exportar CSV
-                </button>
               </div>
             </div>
             {/* Messages */}

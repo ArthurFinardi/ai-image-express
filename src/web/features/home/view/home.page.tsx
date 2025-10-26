@@ -74,8 +74,8 @@ export const HomePage = (
           </header>
 
           {/* Área do dashboard */}
-          <main class="flex-1 overflow-auto bg-base-100 p-6 pb-10">
-            <div class="mx-auto max-w-7xl">
+          <main class="flex-1 bg-base-100 p-6 pb-10 flex flex-col min-h-0">
+            <div class="mx-auto max-w-7xl flex flex-col min-h-0 h-full">
               {section === "products" && (
                 <h1 class="mb-4 text-2xl font-bold text-base-content">
                   Produtos
@@ -103,7 +103,11 @@ export const HomePage = (
                 <ProductsPanel {...productsVm} />
               )}
               {section === "orders" && <HomeOrdersPanel />}
-              {section === "chat" && <HomeChatPanel />}
+              {section === "chat" && (
+                <div class="flex-1 min-h-0">
+                  <HomeChatPanel />
+                </div>
+              )}
               {section === "settings" && <HomeSettingsPanel />}
             </div>
           </main>
