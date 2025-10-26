@@ -6,7 +6,8 @@ export type HomeSection =
   | "orders"
   | "chat"
   | "settings"
-  | "products";
+  | "products"
+  | "users";
 
 export interface HomeFormLinks {
   createAccount: string;

@@ -11,6 +11,7 @@ import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
 import * as $api_admin_user from "./routes/api/admin/user.ts";
+import * as $api_admin_users from "./routes/api/admin/users.ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
 import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
@@ -27,6 +28,7 @@ import * as $session from "./routes/session.ts";
 import * as $site from "./routes/site.tsx";
 import * as $terms_of_use from "./routes/terms-of-use.tsx";
 import * as $admin_AdminChatPanel_client from "./islands/admin/AdminChatPanel.client.tsx";
+import * as $admin_UsersPanel_client from "./islands/admin/UsersPanel.client.tsx";
 import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
 import * as $auth_index from "./islands/auth/index.ts";
@@ -59,6 +61,7 @@ const manifest = {
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
     "./routes/api/admin/user.ts": $api_admin_user,
+    "./routes/api/admin/users.ts": $api_admin_users,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
     "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
@@ -77,6 +80,7 @@ const manifest = {
   },
   islands: {
     "./islands/admin/AdminChatPanel.client.tsx": $admin_AdminChatPanel_client,
+    "./islands/admin/UsersPanel.client.tsx": $admin_UsersPanel_client,
     "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
     "./islands/auth/index.ts": $auth_index,

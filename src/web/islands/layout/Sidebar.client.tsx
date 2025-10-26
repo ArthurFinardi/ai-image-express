@@ -50,6 +50,7 @@ export default function Sidebar(
     "/home?section=products": "product",
     "/home?section=settings": "configs",
     "/home?section=orders": "orders",
+    "/home?section=users": "user",
   };
   const filteredItems = items.filter((it) => {
     const req = needRole[it.href] ?? null;

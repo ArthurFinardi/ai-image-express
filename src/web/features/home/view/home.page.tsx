@@ -10,6 +10,7 @@ import { HomeSettingsPanel } from "./components/home.panel.settings.tsx";
 import ProductDetailsPanel from "../../../islands/products/ProductDetailsPanel.client.tsx";
 import ProductsTablePanel from "../../../islands/products/ProductsTablePanel.client.tsx";
 import { HomeColumn, HomeColumns } from "./components/home.columns.tsx";
+import { UsersPage } from "../../users/index.ts";
 
 export const HomePage = (
   { projectName, section = "dashboard", productsVm }: HomeViewModel,
@@ -34,6 +35,11 @@ export const HomePage = (
       iconClass: "fa-solid fa-comments",
       label: "Atendimentos",
       href: "/home?section=chat",
+    },
+    {
+      iconClass: "fa-solid fa-users",
+      label: "Usuários",
+      href: "/home?section=users",
     },
     {
       iconClass: "fa-solid fa-gear",
@@ -90,7 +96,8 @@ export const HomePage = (
                     section === "dashboard" ||
                     section === "orders" ||
                     section === "settings" ||
-                    section === "chat")
+                    section === "chat" ||
+                    section === "users")
                   ? "w-full"
                   : "max-w-7xl"
               } flex flex-col min-h-0 h-full`}
@@ -119,6 +126,11 @@ export const HomePage = (
               {section === "settings" && (
                 <h1 class="mb-4 text-2xl font-bold text-base-content">
                   Configurações
+                </h1>
+              )}
+              {section === "users" && (
+                <h1 class="mb-4 text-2xl font-bold text-base-content">
+                  Usuários
                 </h1>
               )}
               {section === "dashboard" && (
@@ -170,6 +182,11 @@ export const HomePage = (
               {section === "chat" && (
                 <div class="flex-1 min-h-0">
                   <HomeChatPanel />
+                </div>
+              )}
+              {section === "users" && (
+                <div class="flex-1 min-h-0">
+                  <UsersPage />
                 </div>
               )}
               {section === "settings" && (

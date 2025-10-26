@@ -34,6 +34,7 @@ export const handler: Handlers<HomeViewModel> = {
       "chat",
       "settings",
       "products",
+      "users",
     ];
     const section = allowed.includes(sectionParam as HomeSection)
       ? sectionParam as HomeSection
@@ -45,6 +46,7 @@ export const handler: Handlers<HomeViewModel> = {
       products: "product",
       orders: "orders",
       settings: "configs",
+      users: "user",
     };
     const needed = sectionRoleMap[section];
     if (needed && !roles.has(needed)) {

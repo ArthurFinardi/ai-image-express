@@ -31,6 +31,11 @@ export interface UserSnapshot {
   createdAt: string;
   updatedAt: string;
   lastLoginAt: string | null;
+  // Dados cadastrais opcionais
+  cpf?: string | null;
+  birthDate?: string | null; // ISO string (YYYY-MM-DD ou ISO completo)
+  nationality?: string | null;
+  birthCity?: string | null;
 }
 
 /**
@@ -51,6 +56,11 @@ export interface CreateUserRequest {
   roles: string[];
   active?: boolean;
   lastLoginAt?: string | null;
+  // Dados cadastrais opcionais no cadastro
+  cpf?: string | null;
+  birthDate?: string | null;
+  nationality?: string | null;
+  birthCity?: string | null;
 }
 
 /**
@@ -70,6 +80,11 @@ export interface UpdateUserRequest {
   roles?: string[];
   active?: boolean;
   lastLoginAt?: string | null;
+  // Campos cadastrais opcionais
+  cpf?: string | null;
+  birthDate?: string | null;
+  nationality?: string | null;
+  birthCity?: string | null;
 }
 
 /**
@@ -144,6 +159,10 @@ export class User {
         createdAt: nowIso,
         updatedAt: nowIso,
         lastLoginAt: sanitizeDate(payload.lastLoginAt),
+        cpf: payload.cpf ?? null,
+        birthDate: sanitizeDate(payload.birthDate),
+        nationality: payload.nationality ?? null,
+        birthCity: payload.birthCity ?? null,
       }),
     ).unwrap();
   }
@@ -188,6 +207,16 @@ export class User {
       lastLoginAt: changes.lastLoginAt !== undefined
         ? sanitizeDate(changes.lastLoginAt)
         : this.snapshot.lastLoginAt,
+      cpf: ("cpf" in changes) ? (changes.cpf ?? null) : this.snapshot.cpf,
+      birthDate: ("birthDate" in changes)
+        ? sanitizeDate(changes.birthDate)
+        : this.snapshot.birthDate,
+      nationality: ("nationality" in changes)
+        ? (changes.nationality ?? null)
+        : this.snapshot.nationality,
+      birthCity: ("birthCity" in changes)
+        ? (changes.birthCity ?? null)
+        : this.snapshot.birthCity,
       updatedAt: clock().toISOString(),
     };
 

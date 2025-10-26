@@ -137,6 +137,10 @@ export class UserDatasource implements IUserDatasource {
         roles: record.roles,
         active: record.active,
         last_login_at: record.last_login_at,
+        cpf: record.cpf ?? null,
+        birth_date: record.birth_date ?? null,
+        nationality: record.nationality ?? null,
+        birth_city: record.birth_city ?? null,
         updated_at: record.updated_at,
       })
       .eq("id", record.id)

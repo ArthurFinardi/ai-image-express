@@ -16,6 +16,11 @@ export interface UserRecord {
   created_at: string;
   updated_at: string;
   last_login_at: string | null;
+  // Campos cadastrais opcionais
+  cpf?: string | null;
+  birth_date?: string | null;
+  nationality?: string | null;
+  birth_city?: string | null;
 }
 
 /**
@@ -43,6 +48,10 @@ export class UserModel {
         created_at: snapshot.createdAt,
         updated_at: snapshot.updatedAt,
         last_login_at: snapshot.lastLoginAt,
+        cpf: snapshot.cpf ?? null,
+        birth_date: snapshot.birthDate ?? null,
+        nationality: snapshot.nationality ?? null,
+        birth_city: snapshot.birthCity ?? null,
       }),
     ).unwrap();
   }
@@ -65,6 +74,10 @@ export class UserModel {
         createdAt: record.created_at,
         updatedAt: record.updated_at,
         lastLoginAt: record.last_login_at,
+        cpf: (record as UserRecord).cpf ?? null,
+        birthDate: (record as UserRecord).birth_date ?? null,
+        nationality: (record as UserRecord).nationality ?? null,
+        birthCity: (record as UserRecord).birth_city ?? null,
       }),
     );
 
@@ -107,6 +120,10 @@ export class UserModel {
       createdAt: this.record.created_at,
       updatedAt: this.record.updated_at,
       lastLoginAt: this.record.last_login_at,
+      cpf: this.record.cpf ?? null,
+      birthDate: this.record.birth_date ?? null,
+      nationality: this.record.nationality ?? null,
+      birthCity: this.record.birth_city ?? null,
     });
   }
 
