@@ -16,6 +16,15 @@ export const handler: Handlers<HomeViewModel> = {
       url.pathname = "/";
       return Response.redirect(url, 307);
     }
+    const roles = new Set((user.roles ?? []) as string[]);
+    // Regra: somente quem tem role 'system' acessa /home
+    if (!roles.has("system")) {
+      const next = new URL(req.url);
+      next.search = "";
+      // Se não possui role 'chat', direciona para /site; caso contrário, para /
+      next.pathname = roles.has("chat") ? "/" : "/site";
+      return Response.redirect(next, 307);
+    }
     const { vm } = await loadHomeFeature();
     const url = new URL(req.url);
     const sectionParam = url.searchParams.get("section") ?? "dashboard";
@@ -29,6 +38,21 @@ export const handler: Handlers<HomeViewModel> = {
     const section = allowed.includes(sectionParam as HomeSection)
       ? sectionParam as HomeSection
       : "dashboard";
+    // Regras de acesso por seção
+    const sectionRoleMap: Record<HomeSection, string | null> = {
+      dashboard: null, // já passou por 'system'
+      chat: "service",
+      products: "product",
+      orders: "orders",
+      settings: "configs",
+    };
+    const needed = sectionRoleMap[section];
+    if (needed && !roles.has(needed)) {
+      const next = new URL(req.url);
+      next.pathname = "/home";
+      next.searchParams.delete("section");
+      return Response.redirect(next, 307);
+    }
     const accept = (req.headers.get("accept") ?? "").toLowerCase();
     const wantsJson = accept.includes("application/json");
     if (section === "products") {
@@ -66,10 +90,25 @@ export const handler: Handlers<HomeViewModel> = {
       url.pathname = "/";
       return Response.redirect(url, 307);
     }
+    const roles = new Set((user.roles ?? []) as string[]);
+    // Somente 'system' pode efetuar ações em /home
+    if (!roles.has("system")) {
+      const next = new URL(req.url);
+      next.search = "";
+      next.pathname = roles.has("chat") ? "/" : "/site";
+      return Response.redirect(next, 307);
+    }
     const url = new URL(req.url);
     const section = url.searchParams.get("section");
     if (section !== "products") {
       return new Response("Not Found", { status: 404 });
+    }
+    // Requer role específica para a seção "products"
+    if (!roles.has("product")) {
+      const next = new URL(req.url);
+      next.pathname = "/home";
+      next.searchParams.delete("section");
+      return Response.redirect(next, 307);
     }
     const form = await req.formData();
     const action = String(form.get("action") ?? "");

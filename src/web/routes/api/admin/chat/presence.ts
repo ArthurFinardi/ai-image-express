@@ -6,7 +6,11 @@ export const handler: Handlers = {
   async POST(req) {
     try {
       const user = await getUserFromRequest(req);
+      const roles = new Set((user?.roles ?? []) as string[]);
       if (!user) return new Response("Unauthorized", { status: 401 });
+      if (!roles.has("service")) {
+        return new Response("Forbidden", { status: 403 });
+      }
       const body = await req.json().catch(
         () => ({} as Record<string, unknown>),
       );

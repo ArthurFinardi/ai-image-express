@@ -5,7 +5,11 @@ import { getUserFromRequest } from "../../../../features/auth/data/infra/session
 export const handler: Handlers = {
   async GET(req) {
     const user = await getUserFromRequest(req);
+    const roles = new Set((user?.roles ?? []) as string[]);
     if (!user) return new Response("Unauthorized", { status: 401 });
+    if (!roles.has("service")) {
+      return new Response("Forbidden", { status: 403 });
+    }
 
     const hub = RealtimeHub.get();
     hub.ensureStarted();

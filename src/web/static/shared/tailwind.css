@@ -2802,6 +2802,9 @@ html {
 .z-50 {
   z-index: 50;
 }
+.col-span-12 {
+  grid-column: span 12/span 12;
+}
 .col-span-2 {
   grid-column: span 2/span 2;
 }
@@ -2813,9 +2816,6 @@ html {
 }
 .col-span-5 {
   grid-column: span 5/span 5;
-}
-.col-span-12 {
-  grid-column: span 12/span 12;
 }
 .m-auto {
   margin: auto;

@@ -44,6 +44,17 @@ export default function Sidebar(
   const widthClass = collapsed ? "w-16" : "w-64";
 
   const { user } = useAuth();
+  const roles = (user?.roles ?? []) as string[];
+  const needRole: Record<string, string | null> = {
+    "/home?section=chat": "service",
+    "/home?section=products": "product",
+    "/home?section=settings": "configs",
+    "/home?section=orders": "orders",
+  };
+  const filteredItems = items.filter((it) => {
+    const req = needRole[it.href] ?? null;
+    return req ? roles.includes(req) : true;
+  });
   const initials = (user?.email || "?").slice(0, 2).toUpperCase();
 
   return (
@@ -65,7 +76,7 @@ export default function Sidebar(
         </button>
       </div>
       <nav class="mt-2 flex flex-col gap-1 px-2 pb-16">
-        {items.map((it) => (
+        {filteredItems.map((it) => (
           <a
             key={it.href + it.label}
             href={it.href}

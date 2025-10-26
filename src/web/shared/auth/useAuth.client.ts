@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "preact/hooks";
 export interface AuthUser {
   id: string;
   email?: string | null;
+  roles?: string[]; // Optional roles for feature gating (e.g., 'service')
 }
 
 export interface UseAuthState {

@@ -61,14 +61,62 @@ const parseCookieHeader = (
   return jar;
 };
 
+// Helpers to access backend API to enrich session with roles
+const readEnv = (k: string): string | undefined => {
+  try {
+    if (typeof Deno !== "undefined" && typeof Deno.env?.get === "function") {
+      return Deno.env.get(k) ?? undefined;
+    }
+  } catch (_) {
+    // ignore
+  }
+  return undefined;
+};
+
+const resolveApiBaseAndAuth = () => {
+  const rawBase = readEnv("SUPABASE_API_BASE_URL") ??
+    `${readEnv("SUPABASE_URL")}/functions/v1`;
+  const baseUrl = (rawBase || "").replace(/\/+$/, "");
+  const authHeader = readEnv("SUPABASE_API_AUTHORIZATION") ??
+    (readEnv("SUPABASE_SERVICE_ROLE_KEY")
+      ? `Bearer ${readEnv("SUPABASE_SERVICE_ROLE_KEY")}`
+      : (readEnv("SUPABASE_ANON_KEY")
+        ? `Bearer ${readEnv("SUPABASE_ANON_KEY")}`
+        : undefined));
+  return { baseUrl, authHeader } as const;
+};
+
+const fetchUserRolesByEmail = async (
+  email?: string | null,
+): Promise<string[] | undefined> => {
+  if (!email) return undefined;
+  const { baseUrl, authHeader } = resolveApiBaseAndAuth();
+  if (!baseUrl || !authHeader) return undefined;
+  try {
+    const url = `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`;
+    const res = await fetch(url, { headers: { Authorization: authHeader } });
+    if (!res.ok) return undefined;
+    const data = await res.json().catch(() => ({} as Record<string, unknown>));
+    const roles = Array.isArray((data as Record<string, unknown>)["roles"])
+      ? ((data as Record<string, unknown>)["roles"] as unknown[]).map((r) =>
+        String(r)
+      )
+      : undefined;
+    return roles;
+  } catch (_) {
+    return undefined;
+  }
+};
+
 export const getUserFromRequest = async (
   request: Request,
-): Promise<{ id: string; email?: string | null } | null> => {
+): Promise<{ id: string; email?: string | null; roles?: string[] } | null> => {
   const cookies = parseCookieHeader(request.headers.get("cookie"));
   const access = cookies[ACCESS_COOKIE];
   if (!access) return null;
   const client = getAnonAuthClient();
   const { data, error } = await client.auth.getUser(access);
   if (error || !data.user) return null;
-  return { id: data.user.id, email: data.user.email };
+  const roles = await fetchUserRolesByEmail(data.user.email ?? null);
+  return { id: data.user.id, email: data.user.email, roles };
 };

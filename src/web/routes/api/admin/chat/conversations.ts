@@ -4,7 +4,11 @@ import { getUserFromRequest } from "../../../../features/auth/data/infra/session
 export const handler: Handlers = {
   async GET(req) {
     const user = await getUserFromRequest(req);
+    const roles = new Set((user?.roles ?? []) as string[]);
     if (!user) return new Response("Unauthorized", { status: 401 });
+    if (!roles.has("service")) {
+      return new Response("Forbidden", { status: 403 });
+    }
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL");
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? undefined;
@@ -421,7 +425,11 @@ export const handler: Handlers = {
   },
   async PATCH(req) {
     const user = await getUserFromRequest(req);
+    const roles = new Set((user?.roles ?? []) as string[]);
     if (!user) return new Response("Unauthorized", { status: 401 });
+    if (!roles.has("service")) {
+      return new Response("Forbidden", { status: 403 });
+    }
     const url = new URL(req.url);
     const id = url.searchParams.get("id") ?? "";
     if (!id) {
