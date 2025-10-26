@@ -80,7 +80,15 @@ export default function ChatMessages() {
             }
           }
           if (parsed.type === "typing") {
-            const d = parsed.data as { typing?: boolean };
+            const d = parsed.data as {
+              typing?: boolean;
+              userId?: string | null;
+              email?: string | null;
+            };
+            // No chat público, só exibir "Digitando..." quando for o atendente.
+            // Eventos emitidos pelo usuário anônimo não possuem userId/email.
+            const isAgent = Boolean(d.userId || d.email);
+            if (!isAgent) return; // ignora o próprio "digitando" do cliente
             setAgentTyping(Boolean(d.typing));
             if (d.typing) setTimeout(() => setAgentTyping(false), 2100);
           }
@@ -156,14 +164,6 @@ export default function ChatMessages() {
         return next;
       });
 
-      const pendingId = uid();
-      setMessages((
-        arr,
-      ) => [...arr, {
-        id: pendingId,
-        role: "assistant",
-        content: "digitando...",
-      }]);
       try {
         const isFresh = (convIdRef.current === null) && (messages.length === 0);
         const res = await fetch("/api/chat/send", {
@@ -200,16 +200,8 @@ export default function ChatMessages() {
             } catch { /* noop */ }
           }
         }
-        const replyContent = data?.assistant?.content || undefined;
-        setMessages((arr) =>
-          arr.map((m) =>
-            m.id === pendingId
-              ? { ...m, content: replyContent ?? m.content }
-              : m
-          )
-        );
       } catch (_) {
-        // mantém 'digitando...' como stub
+        // falha ao enviar: nenhuma alteração adicional; SSE não será iniciado
       }
     };
     globalThis.addEventListener("chat:send", onSend as EventListener);

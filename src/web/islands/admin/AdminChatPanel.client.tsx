@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useAuth } from "../../shared/auth/useAuth.client.ts";
 
 type Status = "open" | "pending" | "closed";
 
@@ -24,6 +25,7 @@ type Message = {
 };
 
 export default function AdminChatPanel() {
+  const { user } = useAuth();
   const [items, setItems] = useState<ConversationItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -307,6 +309,8 @@ export default function AdminChatPanel() {
               typing: boolean;
             };
             if (!selectedId || d.conversationId !== selectedId) return;
+            // Não exibe "Digitando..." para o próprio atendente
+            if (d.email && user?.email && d.email === user.email) return;
             const key = d.email ?? "anon";
             setTypingUsers((prev) => {
               const next = { ...prev };
@@ -392,7 +396,6 @@ export default function AdminChatPanel() {
     const content = text.trim();
     if (!content || sending) return;
     setSending(true);
-    setText("");
     try {
       const res = await fetch(`/api/admin/chat/send`, {
         method: "POST",
@@ -401,6 +404,8 @@ export default function AdminChatPanel() {
         body: JSON.stringify({ conversationId: selectedId, content }),
       });
       if (!res.ok) throw new Error("Falha ao enviar");
+      // Limpa o campo apenas após sucesso
+      setText("");
       await loadMessages(selectedId);
       try {
         textRef.current?.focus();
@@ -408,7 +413,13 @@ export default function AdminChatPanel() {
         /* noop */
       }
     } catch {
-      // noop
+      try {
+        // Mantém o texto e devolve foco em caso de falha
+        setText((t) => (t && t.length > 0 ? t : content));
+        textRef.current?.focus();
+      } catch {
+        /* noop */
+      }
     } finally {
       setSending(false);
     }

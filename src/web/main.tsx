@@ -125,12 +125,20 @@ const authHashScript = `(() => {
       headers: { 'content-type': 'application/json' },
       credentials: 'include',
       body: JSON.stringify({ action: 'set-session', access_token, refresh_token, expires_at }),
-    }).then((res) => {
+    }).then(async (res) => {
       if (!res.ok) return;
-      // limpa o fragmento da URL e vai para /home
+      // limpa o fragmento da URL
       const clean = globalThis.location.pathname + globalThis.location.search;
       globalThis.history.replaceState(null, '', clean);
-      globalThis.location.replace('/home');
+      // decide destino pela role 'system'
+      try {
+        const s = await fetch('/session', { credentials: 'include' });
+        const data = await s.json().catch(() => ({}));
+        const roles = (data?.user?.roles || []) as string[];
+        globalThis.location.replace(roles.includes('system') ? '/home' : '/');
+      } catch (_) {
+        globalThis.location.replace('/');
+      }
     }).catch(() => {});
   } catch (_) {}
 })();`;

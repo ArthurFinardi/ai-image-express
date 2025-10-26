@@ -54,7 +54,14 @@ export const handler: Handlers = {
             globalThis.location.replace('/login');
             return;
           }
-          globalThis.location.replace('/home');
+          try {
+            const s = await fetch('/session', { credentials: 'include' });
+            const data = await s.json().catch(() => ({}));
+            const roles = (data?.user?.roles || []);
+            globalThis.location.replace(Array.isArray(roles) && roles.includes('system') ? '/home' : '/');
+          } catch (_) {
+            globalThis.location.replace('/');
+          }
         } catch (_) {
           globalThis.location.replace('/login');
         }
@@ -94,10 +101,34 @@ export const handler: Handlers = {
         })
       ) headers.append("set-cookie", c);
 
-      // Redirect para /home autenticado
-      const next = new URL(req.url);
-      next.pathname = "/home";
-      headers.set("location", next.toString());
+      // Decide redirecionamento pelo perfil (system => /home; senão => /)
+      try {
+        const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
+        const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
+        const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
+        const chosenAuth = envAuth ||
+          (anonKey ? `Bearer ${anonKey}` : undefined);
+        const email = data.user?.email ?? null;
+        let goHome = false;
+        if (baseUrl && chosenAuth && email) {
+          try {
+            const r = await fetch(
+              `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`,
+              { headers: { authorization: chosenAuth } },
+            );
+            const u = await r.json().catch(() => ({}));
+            const roles = Array.isArray(u?.roles) ? u.roles as unknown[] : [];
+            goHome = roles.map((x) => String(x)).includes("system");
+          } catch (_) { /* noop */ }
+        }
+        const next = new URL(req.url);
+        next.pathname = goHome ? "/home" : "/";
+        headers.set("location", next.toString());
+      } catch (_) {
+        const next = new URL(req.url);
+        next.pathname = "/";
+        headers.set("location", next.toString());
+      }
       return new Response(null, { status: 307, headers });
     } catch (err) {
       const headers = new Headers({

@@ -33,6 +33,30 @@ export const handler: Handlers = {
           headers: { "content-type": "application/json" },
         });
       }
+
+      // Resolve id interno do agente (tabela users) a partir do e-mail da sessão
+      let internalUserId: string | null = null;
+      try {
+        const email = user?.email ?? undefined;
+        if (email) {
+          const r = await fetch(
+            `${baseUrl}/user/by-email?email=${encodeURIComponent(email)}`,
+            {
+              headers: {
+                authorization: chosenAuth,
+                "content-type": "application/json",
+              },
+            },
+          );
+          const d = await r.json().catch(() => ({}));
+          if (r.ok && (d as Record<string, unknown>)?.["id"]) {
+            internalUserId = String((d as Record<string, unknown>)["id"]);
+          }
+        }
+      } catch {
+        internalUserId = null;
+      }
+
       const resMsg = await fetch(
         `${baseUrl}/chat_message/conversations/${conversationId}/messages`,
         {
@@ -43,7 +67,7 @@ export const handler: Handlers = {
           },
           body: JSON.stringify({
             senderRole: "agent",
-            senderId: user.id,
+            senderId: internalUserId ?? null,
             content,
             contentType: "text",
           }),
