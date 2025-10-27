@@ -155,9 +155,27 @@ export default function AdminChatPanel() {
             const display = umap.get(c.createdByUserId ?? "") ?? c.title ?? "";
             return { ...c, title: display } as ConversationItem;
           });
-          setItems(enriched as typeof items);
+          const next = [...enriched];
+          next.sort((a, b) => {
+            if ((a.pinned ? 1 : 0) !== (b.pinned ? 1 : 0)) {
+              return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+            }
+            const at = Date.parse(String(a.lastMessageAt ?? a.createdAt ?? ""));
+            const bt = Date.parse(String(b.lastMessageAt ?? b.createdAt ?? ""));
+            return (Number.isNaN(bt) ? 0 : bt) - (Number.isNaN(at) ? 0 : at);
+          });
+          setItems(next as typeof items);
         } catch {
-          setItems(base);
+          const next = [...base];
+          next.sort((a, b) => {
+            if ((a.pinned ? 1 : 0) !== (b.pinned ? 1 : 0)) {
+              return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+            }
+            const at = Date.parse(String(a.lastMessageAt ?? a.createdAt ?? ""));
+            const bt = Date.parse(String(b.lastMessageAt ?? b.createdAt ?? ""));
+            return (Number.isNaN(bt) ? 0 : bt) - (Number.isNaN(at) ? 0 : at);
+          });
+          setItems(next as typeof items);
         }
       }
     } catch {
@@ -229,8 +247,11 @@ export default function AdminChatPanel() {
           if (parsed.type?.startsWith("conversation.")) {
             const d = parsed.data;
             if (!d?.id) return;
+            const id = String(d.id);
+            const createdByUserId = d.createdByUserId
+              ? String(d.createdByUserId)
+              : undefined;
             setItems((arr) => {
-              const id = String(d.id);
               const exists = arr.some((x) => x.id === id);
               if (parsed.type === "conversation.deleted") {
                 return arr.filter((x) => x.id !== id);
@@ -259,23 +280,58 @@ export default function AdminChatPanel() {
               });
               return next;
             });
+            // Resolve e aplica título (nome/email) do criador se ainda não houver
+            if (createdByUserId) {
+              (async () => {
+                try {
+                  const r = await fetch(
+                    `/api/admin/user?id=${encodeURIComponent(createdByUserId)}`,
+                    { credentials: "include" },
+                  );
+                  const u = await r.json().catch(() => ({}));
+                  if (r.ok) {
+                    const display = (String(u.name ?? "").trim()) ||
+                      String(u.email ?? "");
+                    if (display) {
+                      setItems((arr) =>
+                        arr.map((x) =>
+                          x.id === id
+                            ? ({
+                              ...x,
+                              title: x.title && x.title.trim()
+                                ? x.title
+                                : display,
+                            })
+                            : x
+                        )
+                      );
+                    }
+                  }
+                } catch { /* noop */ }
+              })();
+            }
           }
           if (parsed.type === "message.created") {
             const d = parsed.data;
             const cid = String(d.conversationId ?? "");
             if (!cid) return;
             setItems((arr) => {
-              const next = arr.map((x) =>
-                x.id === cid
-                  ? {
-                    ...x,
-                    lastMessageAt: String(
-                      d.createdAt ?? new Date().toISOString(),
-                    ),
-                    description: String(d.content ?? x.description ?? ""),
-                  }
-                  : x
-              );
+              const next = arr.map((x) => {
+                if (x.id !== cid) return x;
+                const updated = {
+                  ...x,
+                  lastMessageAt: String(
+                    d.createdAt ?? new Date().toISOString(),
+                  ),
+                  description: String(d.content ?? x.description ?? ""),
+                } as ConversationItem;
+                // Se o título está vazio/indefinido, usa o conteúdo da primeira mensagem como título provisório
+                const currentTitle = (x.title ?? "").trim();
+                if (!currentTitle) {
+                  updated.title = String(d.content ?? "Conversa");
+                }
+                return updated;
+              });
               next.sort((a, b) => {
                 if ((a.pinned ? 1 : 0) !== (b.pinned ? 1 : 0)) {
                   return (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);

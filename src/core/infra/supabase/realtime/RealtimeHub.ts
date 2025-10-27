@@ -163,6 +163,7 @@ const normalizeConversation = (r: Record<string, unknown>) => ({
   pinned: Boolean(r["pinned"] ?? false),
   archived: Boolean(r["archived"] ?? false),
   assignedAgentId: r["assigned_agent_id"] ?? null,
+  createdByUserId: r["created_by_user_id"] ?? null,
   lastMessageAt: r["last_message_at"] ?? null,
   updatedAt: r["updated_at"] ?? null,
 });
