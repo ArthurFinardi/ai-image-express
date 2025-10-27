@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { clearSessionCookies } from "../features/auth/data/infra/session.server.ts";
+import { clearSessionCookies } from "../../core/infra/auth/session.server.ts";
 
 export const handler: Handlers = {
   GET(req) {

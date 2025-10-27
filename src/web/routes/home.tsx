@@ -3,9 +3,9 @@ import { loadHomeFeature } from "../features/home/index.ts";
 import type {
   HomeSection,
   HomeViewModel,
-} from "../features/home/view/home.model.ts";
+} from "../features/home/presenter/model/home.model.ts";
 import { HomePage } from "../features/home/index.ts";
-import { getUserFromRequest } from "../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../core/infra/auth/session.server.ts";
 import { loadProductsFeature } from "../features/products/index.ts";
 
 export const handler: Handlers<HomeViewModel> = {
@@ -116,10 +116,10 @@ export const handler: Handlers<HomeViewModel> = {
     const action = String(form.get("action") ?? "");
     // Use service directly
     const { ProductsService } = await import(
-      "../features/products/domain/products.service.ts"
+      "../features/products/domain/services/products.service.impl.ts"
     );
     const { createProductsRepository } = await import(
-      "../features/products/data/products.repository.ts"
+      "../features/products/data/repository/products.repository.ts"
     );
     const service = new ProductsService(createProductsRepository());
 

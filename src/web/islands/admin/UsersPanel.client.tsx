@@ -111,7 +111,7 @@ export default function UsersPanel() {
   };
   const fetchCep = async (raw: string) => {
     const { fetchAddressByCep } = await import(
-      "../../integrations/viacep/viacep.client.ts"
+      "../../../core/infra/integrations/viacep/viacep.client.ts"
     );
     const clean = sanitizeCep(raw);
     if (clean.length !== 8) return;

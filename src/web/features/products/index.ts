@@ -1,8 +1,8 @@
-import { createProductsRepository } from "./data/products.repository.ts";
-import { ProductsService } from "./domain/products.service.ts";
-import { createProductsViewModel } from "./view/products.viewmodel.ts";
-import { ProductsPanel } from "./view/components/products.panel.tsx";
-export type { ProductsViewModel } from "./view/products.model.ts";
+import { createProductsRepository } from "./data/repository/products.repository.ts";
+import { ProductsService } from "./domain/services/products.service.impl.ts";
+import { createProductsViewModel } from "./presenter/viewmodel/products.viewmodel.ts";
+import { ProductsPanel } from "./presenter/components/products.panel.tsx";
+export type { ProductsViewModel } from "./presenter/model/products.model.ts";
 
 export const loadProductsFeature = async (params: {
   q?: string;

@@ -1,11 +1,11 @@
 import { createTermsRepository } from "./data/terms.repository.ts";
-import { TermsService } from "./domain/terms.service.ts";
-import { TermsPage } from "./view/terms.page.tsx";
+import { TermsService } from "./domain/services/terms.service.impl.ts";
+import { TermsPage } from "./presenter/page/terms.page.tsx";
 import {
   createPrivacyPolicyViewModel,
   createTermsOfUseViewModel,
-} from "./view/terms.viewmodel.ts";
-export type { TermsViewModel } from "./view/terms.model.ts";
+} from "./presenter/viewmodel/terms.viewmodel.ts";
+export type { TermsViewModel } from "./presenter/model/terms.model.ts";
 
 export const loadTermsOfUseFeature = async () => {
   const repo = createTermsRepository();

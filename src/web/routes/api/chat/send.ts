@@ -1,5 +1,6 @@
 import type { Handlers } from "$fresh/server.ts";
-import { getUserFromRequest } from "../../../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../../../core/infra/auth/session.server.ts";
+import { resolveFunctionsAuth } from "../../../../core/infra/api/config.ts";
 // import kept for reference to previous repository approach (now proxied to API)
 
 const b64 = (s: string) => {
@@ -58,25 +59,12 @@ export const handler: Handlers = {
       }
 
       // Configs da API (Edge Functions)
-      const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
-      const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
-      const reqAuth = req.headers.get("authorization") ?? undefined;
-      const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
-      // Fallback chain: SUPABASE_API_AUTHORIZATION -> req Authorization -> Bearer ${SUPABASE_ANON_KEY}
-      const chosenAuth = envAuth || reqAuth ||
-        (anonKey ? `Bearer ${anonKey}` : undefined);
+      const { baseUrl, authHeader: chosenAuth } = resolveFunctionsAuth(
+        req.headers.get("authorization"),
+      );
       console.log("[chat/send] env", {
         baseUrl,
-        hasEnvAuthorization: Boolean(envAuth),
-        hasReqAuthorization: Boolean(reqAuth),
-        hasAnonKey: Boolean(anonKey),
-        chosenAuthSource: envAuth
-          ? "env"
-          : reqAuth
-          ? "request"
-          : anonKey
-          ? "anon"
-          : "none",
+        hasAuthorization: Boolean(chosenAuth),
       });
       if (!baseUrl || !chosenAuth) {
         return new Response(JSON.stringify({ error: "Configuração ausente" }), {

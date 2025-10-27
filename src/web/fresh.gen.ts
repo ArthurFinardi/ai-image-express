@@ -32,19 +32,15 @@ import * as $admin_AdminChatPanel_client from "./islands/admin/AdminChatPanel.cl
 import * as $admin_UsersPanel_client from "./islands/admin/UsersPanel.client.tsx";
 import * as $auth_AuthFlowModal_client from "./islands/auth/AuthFlowModal.client.tsx";
 import * as $auth_LoginModal_client from "./islands/auth/LoginModal.client.tsx";
-import * as $auth_index from "./islands/auth/index.ts";
 import * as $chat_ChatHeader_client from "./islands/chat/ChatHeader.client.tsx";
 import * as $chat_ChatLayout_client from "./islands/chat/ChatLayout.client.tsx";
 import * as $chat_ChatMessages_client from "./islands/chat/ChatMessages.client.tsx";
 import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
 import * as $chat_ChatSidebar_client from "./islands/chat/ChatSidebar.client.tsx";
-import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
-import * as $footer_index from "./islands/footer/index.ts";
 import * as $home_DashboardPanel_client from "./islands/home/DashboardPanel.client.tsx";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
-import * as $navbar_index from "./islands/navbar/index.ts";
 import * as $navbar_types from "./islands/navbar/types.ts";
 import * as $products_ProductDetailsPanel_client from "./islands/products/ProductDetailsPanel.client.tsx";
 import * as $products_ProductsTablePanel_client from "./islands/products/ProductsTablePanel.client.tsx";
@@ -86,20 +82,16 @@ const manifest = {
     "./islands/admin/UsersPanel.client.tsx": $admin_UsersPanel_client,
     "./islands/auth/AuthFlowModal.client.tsx": $auth_AuthFlowModal_client,
     "./islands/auth/LoginModal.client.tsx": $auth_LoginModal_client,
-    "./islands/auth/index.ts": $auth_index,
     "./islands/chat/ChatHeader.client.tsx": $chat_ChatHeader_client,
     "./islands/chat/ChatLayout.client.tsx": $chat_ChatLayout_client,
     "./islands/chat/ChatMessages.client.tsx": $chat_ChatMessages_client,
     "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,
     "./islands/chat/ChatSidebar.client.tsx": $chat_ChatSidebar_client,
-    "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
-    "./islands/footer/index.ts": $footer_index,
     "./islands/home/DashboardPanel.client.tsx": $home_DashboardPanel_client,
     "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
     "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,
-    "./islands/navbar/index.ts": $navbar_index,
     "./islands/navbar/types.ts": $navbar_types,
     "./islands/products/ProductDetailsPanel.client.tsx":
       $products_ProductDetailsPanel_client,

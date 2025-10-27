@@ -1,4 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
+import { resolveFunctionsAuth } from "../../../../core/infra/api/config.ts";
 
 const parseCookies = (req: Request): Record<string, string> => {
   const raw = req.headers.get("cookie") ?? "";
@@ -23,13 +24,10 @@ export const handler: Handlers = {
         headers: { "content-type": "application/json" },
       });
     }
-    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
-    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
-    const reqAuth = req.headers.get("authorization") ?? undefined;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
-    const chosenAuth = envAuth || reqAuth ||
-      (anonKey ? `Bearer ${anonKey}` : undefined);
-    if (!baseUrl || !chosenAuth) {
+    const { baseUrl, authHeader } = resolveFunctionsAuth(
+      req.headers.get("authorization"),
+    );
+    if (!baseUrl || !authHeader) {
       return new Response(JSON.stringify({ error: "Configuração ausente" }), {
         status: 500,
         headers: { "content-type": "application/json" },
@@ -37,7 +35,7 @@ export const handler: Handlers = {
     }
     const res = await fetch(
       `${baseUrl}/chat_message/conversations/${conversationId}/messages?limit=${limit}`,
-      { headers: { authorization: chosenAuth } },
+      { headers: { authorization: authHeader } },
     );
     const data = await res.json().catch(() => ({}));
     return new Response(JSON.stringify(data), {

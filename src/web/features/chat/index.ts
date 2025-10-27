@@ -1,8 +1,8 @@
-import { createChatRepository } from "./data/chat.repository.ts";
-import { ChatService } from "./domain/chat.service.ts";
-import { createChatViewModel } from "./view/chat.viewmodel.ts";
-import { ChatPage } from "./view/chat.page.tsx";
-export type { ChatViewModel } from "./view/chat.model.ts";
+import { createChatRepository } from "./data/repository/chat.repository.ts";
+import { ChatService } from "./domain/services/chat.service.impl.ts";
+import { createChatViewModel } from "./presenter/viewmodel/chat.viewmodel.ts";
+import { ChatPage } from "./presenter/page/chat.page.tsx";
+export type { ChatViewModel } from "./presenter/model/chat.model.ts";
 
 export const loadChatFeature = async () => {
   const repo = createChatRepository();

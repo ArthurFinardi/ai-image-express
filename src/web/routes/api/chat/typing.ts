@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { RealtimeHub } from "../../../../core/infra/supabase/realtime/RealtimeHub.ts";
+import { AdminPresenceService } from "../../../features/chat/domain/services/admin.presence.service.ts";
 
 const parseCookies = (req: Request): Record<string, string> => {
   const raw = req.headers.get("cookie") ?? "";
@@ -31,10 +31,9 @@ export const handler: Handlers = {
           },
         );
       }
-      const hub = RealtimeHub.get();
-      hub.ensureStarted();
-      // Usuário público (anônimo): não temos id/email; emitimos apenas a flag.
-      hub.emitTyping({ conversationId, typing });
+      const svc = new AdminPresenceService();
+      // Usuário público (anônimo): emitimos apenas a flag.
+      svc.typing(conversationId, { userId: "", email: null, typing });
       return new Response(JSON.stringify({ ok: true }), {
         headers: { "content-type": "application/json" },
       });

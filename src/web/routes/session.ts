@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { getUserFromRequest } from "../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../core/infra/auth/session.server.ts";
 
 export const handler: Handlers = {
   async GET(req) {

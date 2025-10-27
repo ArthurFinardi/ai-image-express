@@ -1,4 +1,4 @@
-import { type SiteHero } from "../../models/site.models.ts";
+import { type SiteHero } from "../site.model.ts";
 
 interface SiteHeroSectionProps {
   hero: SiteHero;

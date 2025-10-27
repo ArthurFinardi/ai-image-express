@@ -1,7 +1,7 @@
 import { useState } from "preact/hooks";
 import type { JSX } from "preact";
 import type { NavbarAction, ResponsiveNavbarProps } from "./types.ts";
-import { useAuth } from "../../shared/auth/useAuth.client.ts";
+import { useAuth } from "../../features/auth/presenter/hooks/useAuth.client.ts";
 
 const openLoginModal = () => {
   globalThis.dispatchEvent(new CustomEvent("login-modal:open"));

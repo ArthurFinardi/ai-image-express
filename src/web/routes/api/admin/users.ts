@@ -1,5 +1,7 @@
 import type { Handlers } from "$fresh/server.ts";
-import { getUserFromRequest } from "../../../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../../../core/infra/auth/session.server.ts";
+import { AdminUsersService } from "../../../features/users/domain/services/admin.users.service.impl.ts";
+import { createAdminUsersRepository } from "../../../features/users/data/repository/admin.users.repository.ts";
 
 export const handler: Handlers = {
   async GET(req) {
@@ -9,32 +11,14 @@ export const handler: Handlers = {
     if (!roles.has("user")) return new Response("Forbidden", { status: 403 });
 
     const url = new URL(req.url);
-    const q = (url.searchParams.get("q") ?? "").trim();
-    const limit = url.searchParams.get("limit") ?? undefined;
-
-    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
-    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
-    const reqAuth = req.headers.get("authorization") ?? undefined;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
-    const chosenAuth = envAuth || reqAuth ||
-      (anonKey ? `Bearer ${anonKey}` : undefined);
-    if (!baseUrl || !chosenAuth) {
-      return new Response(JSON.stringify([]), {
-        headers: { "content-type": "application/json" },
-      });
-    }
-
-    const target = new URL(q ? `${baseUrl}/user/search` : `${baseUrl}/user`);
-    if (q) target.searchParams.set("name", q);
-    if (limit) target.searchParams.set("limit", limit);
-
-    const r = await fetch(target, {
-      headers: { authorization: chosenAuth, accept: "application/json" },
-    });
-    const data = await r.json().catch(() => []);
-    return new Response(JSON.stringify(Array.isArray(data) ? data : []), {
+    const q = (url.searchParams.get("q") ?? "").trim() || undefined;
+    const limitStr = url.searchParams.get("limit") ?? undefined;
+    const limit = limitStr != null ? Number(limitStr) : undefined;
+    const svc = new AdminUsersService(createAdminUsersRepository());
+    const list = await svc.list({ q, limit });
+    return new Response(JSON.stringify(list), {
       headers: { "content-type": "application/json" },
-      status: r.ok ? 200 : 200,
+      status: 200,
     });
   },
 };

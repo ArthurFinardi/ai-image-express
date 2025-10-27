@@ -1,6 +1,6 @@
 import type { Handlers } from "$fresh/server.ts";
-import { RealtimeHub } from "../../../../../core/infra/supabase/realtime/RealtimeHub.ts";
-import { getUserFromRequest } from "../../../../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../../../../core/infra/auth/session.server.ts";
+import { AdminPresenceService } from "../../../../features/chat/domain/services/admin.presence.service.ts";
 
 export const handler: Handlers = {
   async POST(req) {
@@ -25,10 +25,8 @@ export const handler: Handlers = {
           },
         );
       }
-      const hub = RealtimeHub.get();
-      hub.ensureStarted();
-      hub.emitTyping({
-        conversationId,
+      const svc = new AdminPresenceService();
+      svc.typing(conversationId, {
         userId: user.id,
         email: user.email ?? null,
         typing,

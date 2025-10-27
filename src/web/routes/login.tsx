@@ -1,10 +1,10 @@
 import { loadAuthFeature } from "../features/auth/index.ts";
 import type { Handlers } from "$fresh/server.ts";
-import { createAuthRepository } from "../features/auth/data/auth.repository.ts";
-import { AuthService } from "../features/auth/domain/auth.service.ts";
-import { makeSessionCookies } from "../features/auth/data/infra/session.server.ts";
-import { getAnonAuthClient } from "../features/auth/data/infra/supabase.auth.client.ts";
-import { syncUserOnLogin } from "../features/auth/data/user.sync.ts";
+import { createAuthRepository } from "../features/auth/data/repository/auth.repository.ts";
+import { AuthService } from "../features/auth/domain/services/auth.service.impl.ts";
+import { makeSessionCookies } from "../../core/infra/auth/session.server.ts";
+import { getAnonAuthClient } from "../../core/infra/auth/supabase.auth.client.ts";
+import { syncUserOnLogin } from "../../core/infra/integrations/user/user.sync.ts";
 
 /**
  * Rota publica de login acessivel em `/login`.

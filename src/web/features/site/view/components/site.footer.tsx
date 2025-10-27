@@ -1,4 +1,4 @@
-import { type SiteCommunityLink } from "../../models/site.models.ts";
+import { type SiteCommunityLink } from "../site.model.ts";
 
 interface SiteFooterProps {
   links: SiteCommunityLink[];

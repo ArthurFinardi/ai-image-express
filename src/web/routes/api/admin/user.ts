@@ -1,9 +1,10 @@
 import type { Handlers } from "$fresh/server.ts";
-import { getUserFromRequest } from "../../../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../../../core/infra/auth/session.server.ts";
+import { AdminUsersService } from "../../../features/users/domain/services/admin.users.service.impl.ts";
+import { createAdminUsersRepository } from "../../../features/users/data/repository/admin.users.repository.ts";
 
 export const handler: Handlers = {
   async GET(req) {
-    // Permite GET para usuários autenticados (admin chat e gestão usuários)
     const me = await getUserFromRequest(req);
     if (!me) return new Response("Unauthorized", { status: 401 });
     const url = new URL(req.url);
@@ -14,76 +15,48 @@ export const handler: Handlers = {
         headers: { "content-type": "application/json" },
       });
     }
-    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
-    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
-    const reqAuth = req.headers.get("authorization") ?? undefined;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
-    const chosenAuth = envAuth || reqAuth ||
-      (anonKey ? `Bearer ${anonKey}` : undefined);
-    if (!baseUrl || !chosenAuth) {
-      return new Response(JSON.stringify({ error: "Configuração ausente" }), {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    const r = await fetch(`${baseUrl}/user/${encodeURIComponent(id)}`, {
-      headers: { authorization: chosenAuth, accept: "application/json" },
-    });
-    const d = await r.json().catch(() => ({}));
-    if (!r.ok) {
+    const svc = new AdminUsersService(createAdminUsersRepository());
+    const u = await svc.getById(id);
+    if (!u) {
       return new Response(JSON.stringify({ error: "Usuário não encontrado" }), {
-        status: r.status,
+        status: 404,
         headers: { "content-type": "application/json" },
       });
     }
     return new Response(
       JSON.stringify({
-        id: d.id,
-        name: d.name ?? null,
-        email: d.email ?? null,
-        active: d.active ?? true,
-        createdAt: d.createdAt ?? d["created_at"] ?? null,
-        roles: Array.isArray(d["roles"])
-          ? (d["roles"] as unknown[]).map((x) => String(x))
-          : [],
-        cpf: (d as Record<string, unknown>)["cpf"] ?? null,
-        birthDate: (d as Record<string, unknown>)["birthDate"] ??
-          (d as Record<string, unknown>)["birth_date"] ?? null,
-        nationality: (d as Record<string, unknown>)["nationality"] ?? null,
-        birthCity: (d as Record<string, unknown>)["birthCity"] ??
-          (d as Record<string, unknown>)["birth_city"] ?? null,
-        addressCep: (d as Record<string, unknown>)["addressCep"] ??
-          (d as Record<string, unknown>)["address_cep"] ?? null,
-        addressStreet: (d as Record<string, unknown>)["addressStreet"] ??
-          (d as Record<string, unknown>)["address_street"] ?? null,
-        addressNumber: (d as Record<string, unknown>)["addressNumber"] ??
-          (d as Record<string, unknown>)["address_number"] ?? null,
-        addressComplement:
-          (d as Record<string, unknown>)["addressComplement"] ??
-            (d as Record<string, unknown>)["address_complement"] ?? null,
-        addressDistrict: (d as Record<string, unknown>)["addressDistrict"] ??
-          (d as Record<string, unknown>)["address_district"] ?? null,
-        addressCity: (d as Record<string, unknown>)["addressCity"] ??
-          (d as Record<string, unknown>)["address_city"] ?? null,
-        addressState: (d as Record<string, unknown>)["addressState"] ??
-          (d as Record<string, unknown>)["address_state"] ?? null,
+        id: u.id,
+        name: u.name ?? null,
+        email: u.email ?? null,
+        active: u.active ?? true,
+        createdAt: u.createdAt ?? null,
+        roles: Array.isArray(u.roles) ? u.roles : [],
+        cpf: u.cpf ?? null,
+        birthDate: u.birthDate ?? null,
+        nationality: u.nationality ?? null,
+        birthCity: u.birthCity ?? null,
+        addressCep: u.addressCep ?? null,
+        addressStreet: u.addressStreet ?? null,
+        addressNumber: u.addressNumber ?? null,
+        addressComplement: u.addressComplement ?? null,
+        addressDistrict: u.addressDistrict ?? null,
+        addressCity: u.addressCity ?? null,
+        addressState: u.addressState ?? null,
       }),
-      {
-        headers: { "content-type": "application/json" },
-      },
+      { headers: { "content-type": "application/json" } },
     );
   },
   async PATCH(req) {
-    // Apenas role 'user' pode alterar status
     const me = await getUserFromRequest(req);
     const rolesSet = new Set(
-      (((me as unknown) as { roles?: string[] } | null)?.roles ??
+      ((((me as unknown) as { roles?: string[] } | null)?.roles) ??
         []) as string[],
     );
     if (!me) return new Response("Unauthorized", { status: 401 });
     if (!rolesSet.has("user")) {
       return new Response("Forbidden", { status: 403 });
     }
+
     const url = new URL(req.url);
     const id = url.searchParams.get("id") ?? "";
     if (!id) {
@@ -145,37 +118,22 @@ export const handler: Handlers = {
       | string
       | undefined
       | null;
+
     if (
       active == null && nextRoles == null && !name && !cpf && !birthDate &&
-      !nationality && !birthCity && !addressCep && !addressStreet &&
-      !addressNumber &&
-      !addressComplement && !addressDistrict && !addressCity && !addressState
+      !nationality && !birthCity &&
+      !addressCep && !addressStreet && !addressNumber && !addressComplement &&
+      !addressDistrict && !addressCity && !addressState
     ) {
       return new Response(JSON.stringify({ error: "payload inválido" }), {
         status: 400,
         headers: { "content-type": "application/json" },
       });
     }
-    const baseUrl = Deno.env.get("SUPABASE_API_BASE_URL");
-    const envAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ?? undefined;
-    const reqAuth = req.headers.get("authorization") ?? undefined;
-    const anonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? undefined;
-    const chosenAuth = envAuth || reqAuth ||
-      (anonKey ? `Bearer ${anonKey}` : undefined);
-    if (!baseUrl || !chosenAuth) {
-      return new Response(JSON.stringify({ error: "Configuração ausente" }), {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    const r = await fetch(`${baseUrl}/user/${encodeURIComponent(id)}`, {
-      method: "PUT",
-      headers: {
-        authorization: chosenAuth,
-        accept: "application/json",
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({
+
+    const svc = new AdminUsersService(createAdminUsersRepository());
+    try {
+      await svc.update(id, {
         ...(hasActive ? { active } : {}),
         ...(nextRoles ? { roles: nextRoles } : {}),
         ...(name ? { name } : {}),
@@ -190,17 +148,12 @@ export const handler: Handlers = {
         ...(addressDistrict !== undefined ? { addressDistrict } : {}),
         ...(addressCity !== undefined ? { addressCity } : {}),
         ...(addressState !== undefined ? { addressState } : {}),
-      }),
-    });
-    if (!r.ok) {
-      const d = await r.json().catch(() => ({}));
-      return new Response(
-        JSON.stringify({ error: d?.error ?? "Falha ao atualizar" }),
-        {
-          status: 502,
-          headers: { "content-type": "application/json" },
-        },
-      );
+      });
+    } catch {
+      return new Response(JSON.stringify({ error: "Falha ao atualizar" }), {
+        status: 502,
+        headers: { "content-type": "application/json" },
+      });
     }
     return new Response(JSON.stringify({ ok: true }), {
       headers: { "content-type": "application/json" },

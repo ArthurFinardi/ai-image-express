@@ -1,4 +1,4 @@
-import { type SiteFeature } from "../../models/site.models.ts";
+import { type SiteFeature } from "../site.model.ts";
 
 interface SiteFeaturesGridProps {
   features: SiteFeature[];

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { useAuth } from "../../shared/auth/useAuth.client.ts";
+import { useAuth } from "../../features/auth/presenter/hooks/useAuth.client.ts";
 
 type Status = "open" | "pending" | "closed";
 

@@ -1,4 +1,4 @@
-import { useAuth } from "../../shared/auth/useAuth.client.ts";
+import { useAuth } from "../../features/auth/presenter/hooks/useAuth.client.ts";
 import { useEffect, useState } from "preact/hooks";
 
 export default function ChatHeader() {

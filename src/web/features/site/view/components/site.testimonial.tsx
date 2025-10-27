@@ -1,4 +1,4 @@
-import { type SiteTestimonial } from "../../models/site.models.ts";
+import { type SiteTestimonial } from "../site.model.ts";
 
 interface SiteTestimonialSectionProps {
   testimonial: SiteTestimonial;

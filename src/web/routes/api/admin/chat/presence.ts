@@ -1,6 +1,6 @@
 import type { Handlers } from "$fresh/server.ts";
-import { RealtimeHub } from "../../../../../core/infra/supabase/realtime/RealtimeHub.ts";
-import { getUserFromRequest } from "../../../../features/auth/data/infra/session.server.ts";
+import { getUserFromRequest } from "../../../../../core/infra/auth/session.server.ts";
+import { AdminPresenceService } from "../../../../features/chat/domain/services/admin.presence.service.ts";
 
 export const handler: Handlers = {
   async POST(req) {
@@ -22,11 +22,10 @@ export const handler: Handlers = {
           headers: { "content-type": "application/json" },
         });
       }
-      const hub = RealtimeHub.get();
-      hub.ensureStarted();
+      const svc = new AdminPresenceService();
       const info = { userId: user.id, email: user.email ?? null };
-      if (action === "join") hub.joinPresence(conversationId, info);
-      else hub.leavePresence(conversationId, info);
+      if (action === "join") svc.join(conversationId, info);
+      else svc.leave(conversationId, info);
       return new Response(JSON.stringify({ ok: true }), {
         headers: { "content-type": "application/json" },
       });

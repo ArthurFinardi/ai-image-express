@@ -1,4 +1,4 @@
-import { type SiteCallout } from "../../models/site.models.ts";
+import { type SiteCallout } from "../site.model.ts";
 
 interface SiteCalloutSectionProps {
   callout: SiteCallout;

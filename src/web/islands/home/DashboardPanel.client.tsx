@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { useAuth } from "../../shared/auth/useAuth.client.ts";
+import { useAuth } from "../../features/auth/presenter/hooks/useAuth.client.ts";
 
 type DashboardData = {
   roles: string[];

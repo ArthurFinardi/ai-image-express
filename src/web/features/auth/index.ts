@@ -1,8 +1,8 @@
-import { createAuthRepository } from "./data/auth.repository.ts";
-import { AuthService } from "./domain/auth.service.ts";
-import { createLoginViewModel } from "./view/login.viewmodel.ts";
-import { LoginPage } from "./view/login.page.tsx";
-export type { LoginViewModel } from "./view/login.model.ts";
+import { createAuthRepository } from "./data/repository/auth.repository.ts";
+import { AuthService } from "./domain/services/auth.service.impl.ts";
+import { createLoginViewModel } from "./presenter/viewmodel/login.viewmodel.ts";
+import { LoginPage } from "./presenter/page/login.page.tsx";
+export type { LoginViewModel } from "./presenter/model/login.model.ts";
 
 export const loadAuthFeature = async () => {
   const repo = createAuthRepository();

@@ -1,7 +1,7 @@
 import type { JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import type { LoginFormConfig } from "../../features/auth/domain/entities/auth.entity.ts";
-import { LoginFormCard } from "../../features/auth/view/components/login.form.tsx";
+import { LoginFormCard } from "../../features/auth/presenter/components/login.form.tsx";
 
 export interface LoginModalProps {
   form: LoginFormConfig;

@@ -1,7 +1,7 @@
 import type { Handlers } from "$fresh/server.ts";
-import { getAnonAuthClient } from "../../features/auth/data/infra/supabase.auth.client.ts";
-import { syncUserOnLogin } from "../../features/auth/data/user.sync.ts";
-import { makeSessionCookies } from "../../features/auth/data/infra/session.server.ts";
+import { getAnonAuthClient } from "../../../core/infra/auth/supabase.auth.client.ts";
+import { syncUserOnLogin } from "../../../core/infra/integrations/user/user.sync.ts";
+import { makeSessionCookies } from "../../../core/infra/auth/session.server.ts";
 
 export const handler: Handlers = {
   async GET(req) {
