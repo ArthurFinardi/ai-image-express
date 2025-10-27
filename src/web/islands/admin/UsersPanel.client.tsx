@@ -56,7 +56,41 @@ export default function UsersPanel() {
   const [addrDistrict, setAddrDistrict] = useState("");
   const [addrCity, setAddrCity] = useState("");
   const [addrState, setAddrState] = useState("");
-  const [addrLoading, setAddrLoading] = useState(false);
+  const [_addrLoading, setAddrLoading] = useState(false);
+  // Filtros
+  const [showActive, setShowActive] = useState(true);
+  const [showInactive, setShowInactive] = useState(true);
+  const [filterRole, setFilterRole] = useState<string>(""); // vazio = todas
+  const lastCepRef = useRef<string>("");
+  const BRAZIL_UFS = [
+    "AC",
+    "AL",
+    "AP",
+    "AM",
+    "BA",
+    "CE",
+    "DF",
+    "ES",
+    "GO",
+    "MA",
+    "MT",
+    "MS",
+    "MG",
+    "PA",
+    "PB",
+    "PR",
+    "PE",
+    "PI",
+    "RJ",
+    "RN",
+    "RS",
+    "RO",
+    "RR",
+    "SC",
+    "SP",
+    "SE",
+    "TO",
+  ] as const;
   // Helpers: máscaras e sanitização
   const formatCep = (v: string): string => {
     const s = (v || "").replace(/\D/g, "").slice(0, 8);
@@ -66,13 +100,26 @@ export default function UsersPanel() {
     (v || "").replace(/\D/g, "").slice(0, 8);
   const sanitizeUf = (v: string): string =>
     (v || "").replace(/[^a-z]/gi, "").toUpperCase().slice(0, 2);
-  const onCepBlur = async () => {
+  const sanitizeCpf = (v: string): string =>
+    (v || "").replace(/\D/g, "").slice(0, 11);
+  const formatCpf = (v: string): string => {
+    const s = sanitizeCpf(v);
+    if (s.length <= 3) return s;
+    if (s.length <= 6) return `${s.slice(0, 3)}.${s.slice(3)}`;
+    if (s.length <= 9) return `${s.slice(0, 3)}.${s.slice(3, 6)}.${s.slice(6)}`;
+    return `${s.slice(0, 3)}.${s.slice(3, 6)}.${s.slice(6, 9)}-${s.slice(9)}`;
+  };
+  const fetchCep = async (raw: string) => {
     const { fetchAddressByCep } = await import(
       "../../integrations/viacep/viacep.client.ts"
     );
+    const clean = sanitizeCep(raw);
+    if (clean.length !== 8) return;
+    if (lastCepRef.current === clean) return;
+    lastCepRef.current = clean;
     setAddrLoading(true);
     try {
-      const res = await fetchAddressByCep(addrCep);
+      const res = await fetchAddressByCep(clean);
       if (res) {
         setAddrCep(res.cep);
         setAddrStreet(res.street);
@@ -91,7 +138,6 @@ export default function UsersPanel() {
     setRefreshing(true);
     try {
       const p = new URLSearchParams();
-      if (q.trim()) p.set("q", q.trim());
       p.set("limit", "100");
       const res = await fetch(`/api/admin/users?${p.toString()}`, {
         credentials: "include",
@@ -107,6 +153,7 @@ export default function UsersPanel() {
           roles: Array.isArray(u["roles"])
             ? (u["roles"] as unknown[]).map((x) => String(x))
             : [],
+          cpf: (u["cpf"] ?? null) as string | null,
         })).filter((x) => x.id);
         setItems(mapped);
       }
@@ -169,7 +216,7 @@ export default function UsersPanel() {
   const openProfile = () => {
     if (!selected) return;
     setFormName(selected.name ?? "");
-    setFormCpf(selected.cpf ?? "");
+    setFormCpf(sanitizeCpf(selected.cpf ?? ""));
     setFormBirthDate(selected.birthDate ?? "");
     setFormNationality(selected.nationality ?? "");
     setFormBirthCity(selected.birthCity ?? "");
@@ -231,7 +278,7 @@ export default function UsersPanel() {
     return () => {
       if (pollRef.current) clearInterval(pollRef.current);
     };
-  }, [q]);
+  }, []);
 
   useEffect(() => {
     if (selectedId) void fetchDetails(selectedId);
@@ -243,6 +290,27 @@ export default function UsersPanel() {
     const inactive = total - active;
     return { total, active, inactive };
   }, [items]);
+
+  const filteredItems = useMemo(() => {
+    const term = q.trim().toLowerCase();
+    const digits = term.replace(/\D/g, "");
+    return items.filter((u) => {
+      // status filter
+      if (!showActive && u.active) return false;
+      if (!showInactive && !u.active) return false;
+      // role filter
+      if (filterRole && !(u.roles ?? []).includes(filterRole)) return false;
+      // text filter
+      if (!term) return true;
+      const name = (u.name ?? "").toLowerCase();
+      const email = (u.email ?? "").toLowerCase();
+      const cpfDigits = (u.cpf ?? "").replace(/\D/g, "");
+      if (name.includes(term)) return true;
+      if (email.includes(term)) return true;
+      if (digits && cpfDigits.includes(digits)) return true;
+      return false;
+    });
+  }, [items, q, showActive, showInactive, filterRole]);
 
   return (
     <div class="grid h-full w-full grid-cols-12 gap-4">
@@ -287,26 +355,50 @@ export default function UsersPanel() {
           <div class="mb-2 text-sm font-semibold text-base-content/70">
             Filtros
           </div>
-          <label class="input input-bordered flex items-center gap-2 text-sm">
-            <span
-              class="fa-solid fa-magnifying-glass text-base-content/60"
-              aria-hidden="true"
-            />
+          <input
+            type="text"
+            class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+            placeholder="Buscar por nome, email ou CPF"
+            value={q}
+            onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)}
+          />
+        </div>
+        <div class="px-3 pb-2 flex items-center gap-2 text-xs text-base-content/70">
+          <label class="flex items-center gap-1">
             <input
-              type="text"
-              class="grow"
-              placeholder="Buscar por nome"
-              value={q}
-              onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)}
+              type="checkbox"
+              checked={showActive}
+              onChange={(e) =>
+                setShowActive((e.currentTarget as HTMLInputElement).checked)}
             />
+            Ativos
           </label>
+          <label class="flex items-center gap-1">
+            <input
+              type="checkbox"
+              checked={showInactive}
+              onChange={(e) =>
+                setShowInactive((e.currentTarget as HTMLInputElement).checked)}
+            />
+            Inativos
+          </label>
+          <span>Role:</span>
+          <select
+            class="rounded-md border border-base-300 bg-base-100 px-2 py-1"
+            value={filterRole}
+            onChange={(e) =>
+              setFilterRole((e.currentTarget as HTMLSelectElement).value)}
+          >
+            <option value="">Todas</option>
+            {allRoles.map((r) => <option value={r} key={r}>{r}</option>)}
+          </select>
         </div>
         {/* Ferramentas */}
         <div class="px-3 pb-3 mt-4 md:mt-6">
           <div class="mb-2 text-sm font-semibold text-base-content/70">
             Ferramentas
           </div>
-          <div class="flex items-center gap-2 text-xs">
+          <div class="flex flex-wrap items-center gap-2 text-xs">
             <button
               type="button"
               class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
@@ -380,7 +472,7 @@ export default function UsersPanel() {
             </div>
           )}
           <ul class="space-y-2">
-            {items.map((it) => (
+            {filteredItems.map((it) => (
               <li>
                 <button
                   type="button"
@@ -428,118 +520,126 @@ export default function UsersPanel() {
       </aside>
 
       {/* Coluna 3: Detalhes */}
-      <section class="col-span-5 flex min-w-0 flex-col">
+      <section class="col-span-5 flex min-w-0 min-h-0 flex-col">
         {!selected && (
           <div class="m-auto text-base-content/60">Selecione um usuário</div>
         )}
         {selected && (
-          <div class="flex-1 overflow-auto px-4 py-3">
-            <div class="mx-auto max-w-3xl space-y-3">
-              <div class="flex items-center justify-between border-b border-base-200 pb-2">
-                <div class="text-lg font-semibold">
-                  {selected.name ?? "Usuário"}
-                </div>
-                <div class="text-xs text-base-content/60">
-                  {selected.createdAt
-                    ? new Date(selected.createdAt).toLocaleString()
-                    : ""}
+          <div class="flex-1 min-h-0 px-4 py-3">
+            <div class="mx-auto max-w-3xl h-full flex flex-col">
+              <div class="sticky top-0 z-10 bg-base-100 border-b border-base-200 pb-2">
+                <div class="flex items-center justify-between">
+                  <div class="text-lg font-semibold">
+                    {selected.name ?? "Usuário"}
+                  </div>
+                  <div class="text-xs text-base-content/60">
+                    {selected.createdAt
+                      ? new Date(selected.createdAt).toLocaleString()
+                      : ""}
+                  </div>
                 </div>
               </div>
-              <div class="grid grid-cols-2 gap-3 text-sm">
-                <div class="rounded-lg border border-base-200 p-3">
-                  <div class="text-base-content/60">E-mail</div>
-                  <div class="text-base-content">{selected.email ?? "—"}</div>
-                </div>
-                <div class="rounded-lg border border-base-200 p-3">
-                  <div class="text-base-content/60">Status</div>
-                  <div class="text-base-content">
-                    {selected.active ? "Ativo" : "Inativo"}
+              <div class="flex-1 overflow-auto">
+                <div class="grid grid-cols-2 gap-3 text-sm py-3">
+                  <div class="rounded-lg border border-base-200 p-3">
+                    <div class="text-base-content/60">E-mail</div>
+                    <div class="text-base-content">{selected.email ?? "—"}</div>
                   </div>
-                </div>
-                <div class="rounded-lg border border-base-200 p-3 col-span-2">
-                  <div class="text-base-content/60">Roles</div>
-                  <div class="text-base-content">
-                    {(selected.roles ?? []).join(", ") || "—"}
+                  <div class="rounded-lg border border-base-200 p-3">
+                    <div class="text-base-content/60">Status</div>
+                    <div class="text-base-content">
+                      {selected.active ? "Ativo" : "Inativo"}
+                    </div>
                   </div>
-                </div>
-                <div class="rounded-lg border border-base-200 p-3 col-span-2">
-                  <div class="mb-2 text-sm font-semibold text-base-content/70">
-                    Endereço
+                  <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                    <div class="text-base-content/60">Roles</div>
+                    <div class="text-base-content">
+                      {(selected.roles ?? []).join(", ") || "—"}
+                    </div>
                   </div>
-                  <div class="grid grid-cols-2 gap-3">
-                    <div>
-                      <div class="text-base-content/60">CEP</div>
-                      <div class="text-base-content">
-                        {selected.addressCep
-                          ? formatCep(selected.addressCep)
-                          : "—"}
-                      </div>
+                  <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                    <div class="mb-2 text-sm font-semibold text-base-content/70">
+                      Dados Cadastrais
                     </div>
-                    <div>
-                      <div class="text-base-content/60">UF</div>
-                      <div class="text-base-content">
-                        {selected.addressState ?? "—"}
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <div class="text-base-content/60">CPF</div>
+                        <div class="text-base-content">
+                          {selected.cpf ? formatCpf(selected.cpf) : "—"}
+                        </div>
                       </div>
-                    </div>
-                    <div class="col-span-2">
-                      <div class="text-base-content/60">Logradouro</div>
-                      <div class="text-base-content">
-                        {selected.addressStreet ?? "—"}
+                      <div>
+                        <div class="text-base-content/60">
+                          Data de nascimento
+                        </div>
+                        <div class="text-base-content">
+                          {selected.birthDate
+                            ? new Date(selected.birthDate).toLocaleDateString()
+                            : "—"}
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Número</div>
-                      <div class="text-base-content">
-                        {selected.addressNumber ?? "—"}
+                      <div>
+                        <div class="text-base-content/60">Nacionalidade</div>
+                        <div class="text-base-content">
+                          {selected.nationality ?? "—"}
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Complemento</div>
-                      <div class="text-base-content">
-                        {selected.addressComplement ?? "—"}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Bairro</div>
-                      <div class="text-base-content">
-                        {selected.addressDistrict ?? "—"}
-                      </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Cidade</div>
-                      <div class="text-base-content">
-                        {selected.addressCity ?? "—"}
+                      <div>
+                        <div class="text-base-content/60">Cidade natal</div>
+                        <div class="text-base-content">
+                          {selected.birthCity ?? "—"}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-                <div class="rounded-lg border border-base-200 p-3 col-span-2">
-                  <div class="mb-2 text-sm font-semibold text-base-content/70">
-                    Dados Cadastrais
-                  </div>
-                  <div class="grid grid-cols-2 gap-3">
-                    <div>
-                      <div class="text-base-content/60">CPF</div>
-                      <div class="text-base-content">{selected.cpf ?? "—"}</div>
+                  <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                    <div class="mb-2 text-sm font-semibold text-base-content/70">
+                      Endereço
                     </div>
-                    <div>
-                      <div class="text-base-content/60">Data de nascimento</div>
-                      <div class="text-base-content">
-                        {selected.birthDate
-                          ? new Date(selected.birthDate).toLocaleDateString()
-                          : "—"}
+                    <div class="grid grid-cols-2 gap-3">
+                      <div>
+                        <div class="text-base-content/60">CEP</div>
+                        <div class="text-base-content">
+                          {selected.addressCep
+                            ? formatCep(selected.addressCep)
+                            : "—"}
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Nacionalidade</div>
-                      <div class="text-base-content">
-                        {selected.nationality ?? "—"}
+                      <div>
+                        <div class="text-base-content/60">UF</div>
+                        <div class="text-base-content">
+                          {selected.addressState ?? "—"}
+                        </div>
                       </div>
-                    </div>
-                    <div>
-                      <div class="text-base-content/60">Cidade natal</div>
-                      <div class="text-base-content">
-                        {selected.birthCity ?? "—"}
+                      <div class="col-span-2">
+                        <div class="text-base-content/60">Logradouro</div>
+                        <div class="text-base-content">
+                          {selected.addressStreet ?? "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-base-content/60">Número</div>
+                        <div class="text-base-content">
+                          {selected.addressNumber ?? "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-base-content/60">Complemento</div>
+                        <div class="text-base-content">
+                          {selected.addressComplement ?? "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-base-content/60">Bairro</div>
+                        <div class="text-base-content">
+                          {selected.addressDistrict ?? "—"}
+                        </div>
+                      </div>
+                      <div>
+                        <div class="text-base-content/60">Cidade</div>
+                        <div class="text-base-content">
+                          {selected.addressCity ?? "—"}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -618,32 +718,69 @@ export default function UsersPanel() {
               </button>
             </div>
             <div class="space-y-3 py-2">
+              {/* Linha 1: CEP + UF */}
               <div class="grid grid-cols-3 gap-2">
-                <label class="form-control col-span-2">
+                <label class="form-control col-span-1">
                   <span class="label-text text-base-content/80">CEP</span>
                   <input
                     class="input input-bordered w-full"
                     type="text"
                     value={formatCep(addrCep)}
-                    onInput={(e) =>
-                      setAddrCep(
-                        sanitizeCep(
-                          (e.currentTarget as HTMLInputElement).value,
-                        ),
-                      )}
-                    onBlur={() => void onCepBlur()}
+                    onInput={(e) => {
+                      const v = sanitizeCep(
+                        (e.currentTarget as HTMLInputElement).value,
+                      );
+                      setAddrCep(v);
+                      if (v.length === 8) void fetchCep(v);
+                      if (v.length < 8) lastCepRef.current = "";
+                    }}
                     placeholder="00000000"
                   />
                 </label>
-                <button
-                  type="button"
-                  class="btn"
-                  onClick={() => void onCepBlur()}
-                  disabled={addrLoading}
-                >
-                  Buscar CEP
-                </button>
+                <label class="form-control col-span-2">
+                  <span class="label-text text-base-content/80">UF</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrState}
+                    list="ufs-list"
+                    onInput={(e) =>
+                      setAddrState(
+                        sanitizeUf((e.currentTarget as HTMLInputElement).value),
+                      )}
+                    placeholder="UF"
+                  />
+                  <datalist id="ufs-list">
+                    {BRAZIL_UFS.map((u) => <option value={u} key={u} />)}
+                  </datalist>
+                </label>
               </div>
+              {/* Linha 2: Cidade + Bairro */}
+              <div class="grid grid-cols-2 gap-2">
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">Cidade</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrCity}
+                    onInput={(e) =>
+                      setAddrCity((e.currentTarget as HTMLInputElement).value)}
+                  />
+                </label>
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">Bairro</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrDistrict}
+                    onInput={(e) =>
+                      setAddrDistrict(
+                        (e.currentTarget as HTMLInputElement).value,
+                      )}
+                  />
+                </label>
+              </div>
+              {/* Linha 3: Logradouro */}
               <label class="form-control w-full">
                 <span class="label-text text-base-content/80">Logradouro</span>
                 <input
@@ -654,19 +791,8 @@ export default function UsersPanel() {
                     setAddrStreet((e.currentTarget as HTMLInputElement).value)}
                 />
               </label>
+              {/* Linha 4: Complemento + Número */}
               <div class="grid grid-cols-2 gap-2">
-                <label class="form-control w-full">
-                  <span class="label-text text-base-content/80">Número</span>
-                  <input
-                    class="input input-bordered w-full"
-                    type="text"
-                    value={addrNumber}
-                    onInput={(e) =>
-                      setAddrNumber(
-                        (e.currentTarget as HTMLInputElement).value,
-                      )}
-                  />
-                </label>
                 <label class="form-control w-full">
                   <span class="label-text text-base-content/80">
                     Complemento
@@ -681,44 +807,19 @@ export default function UsersPanel() {
                       )}
                   />
                 </label>
-              </div>
-              <div class="grid grid-cols-2 gap-2">
                 <label class="form-control w-full">
-                  <span class="label-text text-base-content/80">Bairro</span>
+                  <span class="label-text text-base-content/80">Número</span>
                   <input
                     class="input input-bordered w-full"
                     type="text"
-                    value={addrDistrict}
+                    value={addrNumber}
                     onInput={(e) =>
-                      setAddrDistrict(
+                      setAddrNumber(
                         (e.currentTarget as HTMLInputElement).value,
                       )}
                   />
                 </label>
-                <label class="form-control w-full">
-                  <span class="label-text text-base-content/80">Cidade</span>
-                  <input
-                    class="input input-bordered w-full"
-                    type="text"
-                    value={addrCity}
-                    onInput={(e) =>
-                      setAddrCity((e.currentTarget as HTMLInputElement).value)}
-                  />
-                </label>
               </div>
-              <label class="form-control w-full">
-                <span class="label-text text-base-content/80">UF</span>
-                <input
-                  class="input input-bordered w-full"
-                  type="text"
-                  value={addrState}
-                  onInput={(e) =>
-                    setAddrState(
-                      sanitizeUf((e.currentTarget as HTMLInputElement).value),
-                    )}
-                  placeholder="UF"
-                />
-              </label>
             </div>
             <div class="mt-3 flex items-center justify-end gap-2">
               <button
@@ -811,9 +912,13 @@ export default function UsersPanel() {
                 <input
                   class="input input-bordered w-full"
                   type="text"
-                  value={formCpf ?? ""}
+                  inputMode="numeric"
+                  value={formatCpf(formCpf ?? "")}
                   onInput={(e) =>
-                    setFormCpf((e.currentTarget as HTMLInputElement).value)}
+                    setFormCpf(
+                      sanitizeCpf((e.currentTarget as HTMLInputElement).value),
+                    )}
+                  placeholder="000.000.000-00"
                 />
               </label>
               <label class="form-control w-full">

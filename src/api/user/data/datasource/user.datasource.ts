@@ -85,7 +85,6 @@ export class UserDatasource implements IUserDatasource {
     const { data, error } = await this.client
       .from(TABLE)
       .select("*")
-      .eq("active", true)
       .ilike("name", pattern);
 
     if (error) {
@@ -100,7 +99,6 @@ export class UserDatasource implements IUserDatasource {
     const { data, error } = await this.client
       .from(TABLE)
       .select("*")
-      .eq("active", true)
       .order("name", { ascending: true });
 
     if (error) {
