@@ -10,6 +10,7 @@ import * as $api_admin_chat_reads from "./routes/api/admin/chat/reads.ts";
 import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
+import * as $api_admin_dashboard from "./routes/api/admin/dashboard.ts";
 import * as $api_admin_user from "./routes/api/admin/user.ts";
 import * as $api_admin_users from "./routes/api/admin/users.ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
@@ -39,6 +40,7 @@ import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
 import * as $chat_ChatSidebar_client from "./islands/chat/ChatSidebar.client.tsx";
 import * as $footer_MarketingFooter from "./islands/footer/MarketingFooter.tsx";
 import * as $footer_index from "./islands/footer/index.ts";
+import * as $home_DashboardPanel_client from "./islands/home/DashboardPanel.client.tsx";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
@@ -60,6 +62,7 @@ const manifest = {
     "./routes/api/admin/chat/send.ts": $api_admin_chat_send,
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
+    "./routes/api/admin/dashboard.ts": $api_admin_dashboard,
     "./routes/api/admin/user.ts": $api_admin_user,
     "./routes/api/admin/users.ts": $api_admin_users,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
@@ -91,6 +94,7 @@ const manifest = {
     "./islands/chat/ChatSidebar.client.tsx": $chat_ChatSidebar_client,
     "./islands/footer/MarketingFooter.tsx": $footer_MarketingFooter,
     "./islands/footer/index.ts": $footer_index,
+    "./islands/home/DashboardPanel.client.tsx": $home_DashboardPanel_client,
     "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,

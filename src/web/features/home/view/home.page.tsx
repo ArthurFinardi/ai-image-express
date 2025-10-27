@@ -2,7 +2,7 @@ import type { HomeViewModel } from "./home.model.ts";
 import Sidebar, {
   type SidebarItem,
 } from "../../../islands/layout/Sidebar.client.tsx";
-import { HomeDashboardPanel } from "./components/home.panel.dashboard.tsx";
+import DashboardPanel from "../../../islands/home/DashboardPanel.client.tsx";
 import { MarketingFooter } from "../../../shared/components/MarketingFooter.tsx";
 import { HomeOrdersPanel } from "./components/home.panel.orders.tsx";
 import { HomeChatPanel } from "./components/home.panel.chat.tsx";
@@ -136,18 +136,8 @@ export const HomePage = (
               {section === "dashboard" && (
                 <div class="flex-1 min-h-0">
                   <HomeColumns>
-                    <HomeColumn span={4}>
-                      <HomeDashboardPanel />
-                    </HomeColumn>
-                    <HomeColumn span={8}>
-                      <section class="h-full rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm">
-                        <h2 class="mb-2 text-sm font-semibold text-base-content/70">
-                          Atividade recente
-                        </h2>
-                        <div class="rounded-xl border border-dashed border-base-200 p-6 text-base-content/60">
-                          Em breve você verá sua atividade recente aqui.
-                        </div>
-                      </section>
+                    <HomeColumn span={12}>
+                      <DashboardPanel />
                     </HomeColumn>
                   </HomeColumns>
                 </div>
