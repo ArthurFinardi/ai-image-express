@@ -4,13 +4,13 @@ import DashboardPanel from "./DashboardPanel.client.tsx";
 import { HomeOrdersPanel } from "../../features/home/presenter/components/home.panel.orders.tsx";
 import { HomeChatPanel } from "../../features/home/presenter/components/home.panel.chat.tsx";
 import { HomeSettingsPanel } from "../../features/home/presenter/components/home.panel.settings.tsx";
-import ProductDetailsPanel from "../products/ProductDetailsPanel.client.tsx";
-import ProductsTablePanel from "../products/ProductsTablePanel.client.tsx";
+import AdminProductsPanel from "../products/AdminProductsPanel.client.tsx";
 import {
   HomeColumn,
   HomeColumns,
 } from "../../features/home/presenter/components/home.columns.tsx";
 import { UsersPage } from "../../features/users/index.ts";
+import type { ProductDetail } from "../products/ProductDetailsPanel.client.tsx";
 
 type ProductsVm = {
   items?: Array<
@@ -22,7 +22,7 @@ type ProductsVm = {
       createdAt?: string;
     }
   >;
-  selected?: { id: string } | null;
+  selected?: ProductDetail | null;
 } | null;
 
 interface Props {
@@ -93,17 +93,11 @@ export default function HomeShell(
 
       {section === "products" && (
         <div class="flex-1 min-h-0">
-          <div class="grid h-full w-full min-h-0 grid-cols-12 gap-4">
-            <div class="col-span-12 md:col-span-4 min-w-0 min-h-0 flex flex-col">
-              <ProductDetailsPanel initialProduct={null} />
-            </div>
-            <div class="col-span-12 md:col-span-8 min-w-0 min-h-0 flex flex-col">
-              <ProductsTablePanel
-                items={productsVm?.items ?? []}
-                selectedId={productsVm?.selected?.id}
-              />
-            </div>
-          </div>
+          <AdminProductsPanel
+            initialItems={productsVm?.items ?? []}
+            initialSelectedId={productsVm?.selected?.id}
+            initialProduct={productsVm?.selected ?? null}
+          />
         </div>
       )}
 

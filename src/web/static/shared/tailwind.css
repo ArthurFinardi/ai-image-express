@@ -4052,11 +4052,14 @@ html {
   }
 }
 @media (min-width: 768px) {
+  .md\:col-span-3 {
+    grid-column: span 3/span 3;
+  }
   .md\:col-span-4 {
     grid-column: span 4/span 4;
   }
-  .md\:col-span-8 {
-    grid-column: span 8/span 8;
+  .md\:col-span-5 {
+    grid-column: span 5/span 5;
   }
   .md\:mt-4 {
     margin-top: 1rem;

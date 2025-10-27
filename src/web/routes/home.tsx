@@ -55,8 +55,6 @@ export const handler: Handlers<HomeViewModel> = {
       next.searchParams.delete("section");
       return Response.redirect(next, 307);
     }
-    const accept = (req.headers.get("accept") ?? "").toLowerCase();
-    const wantsJson = accept.includes("application/json");
     if (section === "products") {
       const q = url.searchParams.get("q") ?? undefined;
       const page = url.searchParams.get("page") ?? undefined;
@@ -68,19 +66,6 @@ export const handler: Handlers<HomeViewModel> = {
         pageSize: pageSize ? Number(pageSize) : undefined,
         product: product ?? undefined,
       });
-      if (wantsJson && product) {
-        // Responder somente detalhes para islands
-        return new Response(
-          JSON.stringify({ item: productsVm.selected ?? null }),
-          { headers: { "content-type": "application/json" } },
-        );
-      }
-      if (wantsJson && !product) {
-        return new Response(
-          JSON.stringify({ items: productsVm.items ?? [] }),
-          { headers: { "content-type": "application/json" } },
-        );
-      }
       return ctx.render({ ...vm, section, productsVm });
     }
     return ctx.render({ ...vm, section });

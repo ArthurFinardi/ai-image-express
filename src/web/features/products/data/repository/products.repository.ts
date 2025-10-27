@@ -1,4 +1,5 @@
 import { createHttpClient } from "../../../../../core/infra/http/http.client.ts";
+import { resolveFunctionsAuth } from "../../../../../core/infra/api/config.ts";
 import { result } from "../../../../../core/helpers/index.ts";
 import type { IProductsRepository } from "../../domain/repository/products.repository.ts";
 import type {
@@ -7,27 +8,9 @@ import type {
   ProductListItem,
 } from "../../domain/entities/product.entity.ts";
 
-const readEnv = (k: string): string | undefined => {
-  try {
-    if (typeof Deno !== "undefined" && typeof Deno.env?.get === "function") {
-      return Deno.env.get(k) ?? undefined;
-    }
-  } catch (_err) {
-    // ignore when env access is not permitted (edge constraints)
-  }
-  return undefined;
-};
-
-const rawBase = readEnv("BASE_URL") ??
-  `${readEnv("SUPABASE_URL")}/functions/v1`;
-const baseUrl = (rawBase || "").replace(/\/+$/, "").replace(
-  /\/system_log$/,
-  "",
-);
-const rawToken = readEnv("AUTHORIZATION_TOKEN") ?? readEnv("SUPABASE_ANON_KEY");
-const authHeader = rawToken
-  ? (rawToken.startsWith("Bearer ") ? rawToken : `Bearer ${rawToken}`)
-  : undefined;
+// Centraliza resolução de baseUrl/Auth via core config
+const { baseUrl: _base, authHeader } = resolveFunctionsAuth();
+const baseUrl = (_base || "").replace(/\/+$/, "").replace(/\/system_log$/, "");
 
 const http = createHttpClient({
   "Content-Type": "application/json",

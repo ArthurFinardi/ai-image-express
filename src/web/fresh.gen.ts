@@ -50,6 +50,7 @@ import * as $home_HomeShell_client from "./islands/home/HomeShell.client.tsx";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_types from "./islands/navbar/types.ts";
+import * as $products_AdminProductsPanel_client from "./islands/products/AdminProductsPanel.client.tsx";
 import * as $products_ProductDetailsPanel_client from "./islands/products/ProductDetailsPanel.client.tsx";
 import * as $products_ProductsTablePanel_client from "./islands/products/ProductsTablePanel.client.tsx";
 import * as $ui_form_FormCreate_client from "./islands/ui/form/FormCreate.client.tsx";
@@ -109,6 +110,8 @@ const manifest = {
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
     "./islands/navbar/types.ts": $navbar_types,
+    "./islands/products/AdminProductsPanel.client.tsx":
+      $products_AdminProductsPanel_client,
     "./islands/products/ProductDetailsPanel.client.tsx":
       $products_ProductDetailsPanel_client,
     "./islands/products/ProductsTablePanel.client.tsx":

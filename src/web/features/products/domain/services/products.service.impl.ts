@@ -1,4 +1,5 @@
 import type { IProductsRepository } from "../repository/products.repository.ts";
+import type { IProductsService } from "./products.service.ts";
 import type {
   Product,
   ProductFilters,
@@ -7,7 +8,7 @@ import type {
   SortOrder,
 } from "../entities/product.entity.ts";
 
-export class ProductsService {
+export class ProductsService implements IProductsService {
   constructor(private readonly repo: IProductsRepository) {}
 
   private normalizeFilters(filters: ProductFilters): Required<ProductFilters> {
