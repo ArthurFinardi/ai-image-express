@@ -3118,6 +3118,9 @@ html {
 .h-2\.5 {
   height: 0.625rem;
 }
+.h-3 {
+  height: 0.75rem;
+}
 .h-4 {
   height: 1rem;
 }
@@ -3138,9 +3141,6 @@ html {
 }
 .h-screen {
   height: 100vh;
-}
-.h-3 {
-  height: 0.75rem;
 }
 .max-h-96 {
   max-height: 24rem;
@@ -3187,6 +3187,9 @@ html {
 .w-2\.5 {
   width: 0.625rem;
 }
+.w-28 {
+  width: 7rem;
+}
 .w-4 {
   width: 1rem;
 }
@@ -3210,9 +3213,6 @@ html {
 }
 .w-full {
   width: 100%;
-}
-.w-28 {
-  width: 7rem;
 }
 .min-w-0 {
   min-width: 0;
@@ -3761,6 +3761,9 @@ html {
   --tw-text-opacity: 1;
   color: var(--fallback-bc, oklch(var(--bc)/var(--tw-text-opacity)));
 }
+.text-base-content\/50 {
+  color: var(--fallback-bc, oklch(var(--bc)/0.5));
+}
 .text-base-content\/60 {
   color: var(--fallback-bc, oklch(var(--bc)/0.6));
 }
@@ -3796,9 +3799,6 @@ html {
 .text-warning-content {
   --tw-text-opacity: 1;
   color: var(--fallback-wac, oklch(var(--wac)/var(--tw-text-opacity)));
-}
-.text-base-content\/50 {
-  color: var(--fallback-bc, oklch(var(--bc)/0.5));
 }
 .antialiased {
   -webkit-font-smoothing: antialiased;
