@@ -36,6 +36,14 @@ export interface UserSnapshot {
   birthDate?: string | null; // ISO string (YYYY-MM-DD ou ISO completo)
   nationality?: string | null;
   birthCity?: string | null;
+  // Endereço (opcional)
+  addressCep?: string | null;
+  addressStreet?: string | null;
+  addressNumber?: string | null;
+  addressComplement?: string | null;
+  addressDistrict?: string | null;
+  addressCity?: string | null;
+  addressState?: string | null;
 }
 
 /**
@@ -61,6 +69,13 @@ export interface CreateUserRequest {
   birthDate?: string | null;
   nationality?: string | null;
   birthCity?: string | null;
+  addressCep?: string | null;
+  addressStreet?: string | null;
+  addressNumber?: string | null;
+  addressComplement?: string | null;
+  addressDistrict?: string | null;
+  addressCity?: string | null;
+  addressState?: string | null;
 }
 
 /**
@@ -85,6 +100,13 @@ export interface UpdateUserRequest {
   birthDate?: string | null;
   nationality?: string | null;
   birthCity?: string | null;
+  addressCep?: string | null;
+  addressStreet?: string | null;
+  addressNumber?: string | null;
+  addressComplement?: string | null;
+  addressDistrict?: string | null;
+  addressCity?: string | null;
+  addressState?: string | null;
 }
 
 /**
@@ -163,6 +185,13 @@ export class User {
         birthDate: sanitizeDate(payload.birthDate),
         nationality: payload.nationality ?? null,
         birthCity: payload.birthCity ?? null,
+        addressCep: payload.addressCep ?? null,
+        addressStreet: payload.addressStreet ?? null,
+        addressNumber: payload.addressNumber ?? null,
+        addressComplement: payload.addressComplement ?? null,
+        addressDistrict: payload.addressDistrict ?? null,
+        addressCity: payload.addressCity ?? null,
+        addressState: payload.addressState ?? null,
       }),
     ).unwrap();
   }
@@ -217,6 +246,27 @@ export class User {
       birthCity: ("birthCity" in changes)
         ? (changes.birthCity ?? null)
         : this.snapshot.birthCity,
+      addressCep: ("addressCep" in changes)
+        ? (changes.addressCep ?? null)
+        : this.snapshot.addressCep,
+      addressStreet: ("addressStreet" in changes)
+        ? (changes.addressStreet ?? null)
+        : this.snapshot.addressStreet,
+      addressNumber: ("addressNumber" in changes)
+        ? (changes.addressNumber ?? null)
+        : this.snapshot.addressNumber,
+      addressComplement: ("addressComplement" in changes)
+        ? (changes.addressComplement ?? null)
+        : this.snapshot.addressComplement,
+      addressDistrict: ("addressDistrict" in changes)
+        ? (changes.addressDistrict ?? null)
+        : this.snapshot.addressDistrict,
+      addressCity: ("addressCity" in changes)
+        ? (changes.addressCity ?? null)
+        : this.snapshot.addressCity,
+      addressState: ("addressState" in changes)
+        ? (changes.addressState ?? null)
+        : this.snapshot.addressState,
       updatedAt: clock().toISOString(),
     };
 

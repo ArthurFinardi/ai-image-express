@@ -11,6 +11,13 @@ type UserItem = {
   birthDate?: string | null;
   nationality?: string | null;
   birthCity?: string | null;
+  addressCep?: string | null;
+  addressStreet?: string | null;
+  addressNumber?: string | null;
+  addressComplement?: string | null;
+  addressDistrict?: string | null;
+  addressCity?: string | null;
+  addressState?: string | null;
 };
 
 export default function UsersPanel() {
@@ -41,6 +48,42 @@ export default function UsersPanel() {
     "",
   );
   const [formBirthCity, setFormBirthCity] = useState<string | "" | null>("");
+  const [addressOpen, setAddressOpen] = useState(false);
+  const [addrCep, setAddrCep] = useState("");
+  const [addrStreet, setAddrStreet] = useState("");
+  const [addrNumber, setAddrNumber] = useState("");
+  const [addrComplement, setAddrComplement] = useState("");
+  const [addrDistrict, setAddrDistrict] = useState("");
+  const [addrCity, setAddrCity] = useState("");
+  const [addrState, setAddrState] = useState("");
+  const [addrLoading, setAddrLoading] = useState(false);
+  // Helpers: máscaras e sanitização
+  const formatCep = (v: string): string => {
+    const s = (v || "").replace(/\D/g, "").slice(0, 8);
+    return s.length > 5 ? `${s.slice(0, 5)}-${s.slice(5)}` : s;
+  };
+  const sanitizeCep = (v: string): string =>
+    (v || "").replace(/\D/g, "").slice(0, 8);
+  const sanitizeUf = (v: string): string =>
+    (v || "").replace(/[^a-z]/gi, "").toUpperCase().slice(0, 2);
+  const onCepBlur = async () => {
+    const { fetchAddressByCep } = await import(
+      "../../integrations/viacep/viacep.client.ts"
+    );
+    setAddrLoading(true);
+    try {
+      const res = await fetchAddressByCep(addrCep);
+      if (res) {
+        setAddrCep(res.cep);
+        setAddrStreet(res.street);
+        setAddrDistrict(res.district);
+        setAddrCity(res.city);
+        setAddrState(res.state);
+      }
+    } finally {
+      setAddrLoading(false);
+    }
+  };
 
   const fetchList = async (opts?: { silent?: boolean }) => {
     const silent = opts?.silent ?? false;
@@ -131,6 +174,18 @@ export default function UsersPanel() {
     setFormNationality(selected.nationality ?? "");
     setFormBirthCity(selected.birthCity ?? "");
     setProfileOpen(true);
+  };
+
+  const openAddress = () => {
+    if (!selected) return;
+    setAddrCep(sanitizeCep(selected.addressCep ?? ""));
+    setAddrStreet(selected.addressStreet ?? "");
+    setAddrNumber(selected.addressNumber ?? "");
+    setAddrComplement(selected.addressComplement ?? "");
+    setAddrDistrict(selected.addressDistrict ?? "");
+    setAddrCity(selected.addressCity ?? "");
+    setAddrState(sanitizeUf(selected.addressState ?? ""));
+    setAddressOpen(true);
   };
 
   const toggleRole = (r: string) => {
@@ -286,6 +341,15 @@ export default function UsersPanel() {
             >
               Editar cadastro
             </button>
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+              onClick={() => openAddress()}
+              disabled={!selectedId}
+              title="Editar endereço"
+            >
+              Editar endereço
+            </button>
           </div>
         </div>
       </aside>
@@ -398,6 +462,88 @@ export default function UsersPanel() {
                     {(selected.roles ?? []).join(", ") || "—"}
                   </div>
                 </div>
+                <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                  <div class="mb-2 text-sm font-semibold text-base-content/70">
+                    Endereço
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <div class="text-base-content/60">CEP</div>
+                      <div class="text-base-content">
+                        {selected.addressCep
+                          ? formatCep(selected.addressCep)
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">UF</div>
+                      <div class="text-base-content">
+                        {selected.addressState ?? "—"}
+                      </div>
+                    </div>
+                    <div class="col-span-2">
+                      <div class="text-base-content/60">Logradouro</div>
+                      <div class="text-base-content">
+                        {selected.addressStreet ?? "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Número</div>
+                      <div class="text-base-content">
+                        {selected.addressNumber ?? "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Complemento</div>
+                      <div class="text-base-content">
+                        {selected.addressComplement ?? "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Bairro</div>
+                      <div class="text-base-content">
+                        {selected.addressDistrict ?? "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Cidade</div>
+                      <div class="text-base-content">
+                        {selected.addressCity ?? "—"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                  <div class="mb-2 text-sm font-semibold text-base-content/70">
+                    Dados Cadastrais
+                  </div>
+                  <div class="grid grid-cols-2 gap-3">
+                    <div>
+                      <div class="text-base-content/60">CPF</div>
+                      <div class="text-base-content">{selected.cpf ?? "—"}</div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Data de nascimento</div>
+                      <div class="text-base-content">
+                        {selected.birthDate
+                          ? new Date(selected.birthDate).toLocaleDateString()
+                          : "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Nacionalidade</div>
+                      <div class="text-base-content">
+                        {selected.nationality ?? "—"}
+                      </div>
+                    </div>
+                    <div>
+                      <div class="text-base-content/60">Cidade natal</div>
+                      <div class="text-base-content">
+                        {selected.birthCity ?? "—"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -443,6 +589,184 @@ export default function UsersPanel() {
                 type="button"
                 class="btn btn-primary"
                 onClick={() => void saveRoles()}
+              >
+                Salvar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {addressOpen && (
+        <div
+          class="fixed inset-0 z-50 flex items-start justify-center bg-black/40"
+          onClick={() => setAddressOpen(false)}
+        >
+          <div
+            class="mt-24 w-full max-w-xl rounded-xl border border-base-200 bg-base-100 p-4 text-base-content shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div class="flex items-center justify-between pb-2">
+              <div class="text-sm font-semibold">Editar endereço</div>
+              <button
+                type="button"
+                class="h-8 w-8 rounded-lg text-base-content/70 hover:bg-base-200 hover:text-base-content"
+                aria-label="Fechar"
+                onClick={() => setAddressOpen(false)}
+              >
+                <span class="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+            <div class="space-y-3 py-2">
+              <div class="grid grid-cols-3 gap-2">
+                <label class="form-control col-span-2">
+                  <span class="label-text text-base-content/80">CEP</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={formatCep(addrCep)}
+                    onInput={(e) =>
+                      setAddrCep(
+                        sanitizeCep(
+                          (e.currentTarget as HTMLInputElement).value,
+                        ),
+                      )}
+                    onBlur={() => void onCepBlur()}
+                    placeholder="00000000"
+                  />
+                </label>
+                <button
+                  type="button"
+                  class="btn"
+                  onClick={() => void onCepBlur()}
+                  disabled={addrLoading}
+                >
+                  Buscar CEP
+                </button>
+              </div>
+              <label class="form-control w-full">
+                <span class="label-text text-base-content/80">Logradouro</span>
+                <input
+                  class="input input-bordered w-full"
+                  type="text"
+                  value={addrStreet}
+                  onInput={(e) =>
+                    setAddrStreet((e.currentTarget as HTMLInputElement).value)}
+                />
+              </label>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">Número</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrNumber}
+                    onInput={(e) =>
+                      setAddrNumber(
+                        (e.currentTarget as HTMLInputElement).value,
+                      )}
+                  />
+                </label>
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">
+                    Complemento
+                  </span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrComplement}
+                    onInput={(e) =>
+                      setAddrComplement(
+                        (e.currentTarget as HTMLInputElement).value,
+                      )}
+                  />
+                </label>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">Bairro</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrDistrict}
+                    onInput={(e) =>
+                      setAddrDistrict(
+                        (e.currentTarget as HTMLInputElement).value,
+                      )}
+                  />
+                </label>
+                <label class="form-control w-full">
+                  <span class="label-text text-base-content/80">Cidade</span>
+                  <input
+                    class="input input-bordered w-full"
+                    type="text"
+                    value={addrCity}
+                    onInput={(e) =>
+                      setAddrCity((e.currentTarget as HTMLInputElement).value)}
+                  />
+                </label>
+              </div>
+              <label class="form-control w-full">
+                <span class="label-text text-base-content/80">UF</span>
+                <input
+                  class="input input-bordered w-full"
+                  type="text"
+                  value={addrState}
+                  onInput={(e) =>
+                    setAddrState(
+                      sanitizeUf((e.currentTarget as HTMLInputElement).value),
+                    )}
+                  placeholder="UF"
+                />
+              </label>
+            </div>
+            <div class="mt-3 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                class="btn btn-primary"
+                onClick={async () => {
+                  if (!selectedId) return;
+                  try {
+                    const res = await fetch(
+                      `/api/admin/user?id=${encodeURIComponent(selectedId)}`,
+                      {
+                        method: "PATCH",
+                        headers: { "content-type": "application/json" },
+                        credentials: "include",
+                        body: JSON.stringify({
+                          addressCep: addrCep || null,
+                          addressStreet: addrStreet || null,
+                          addressNumber: addrNumber || null,
+                          addressComplement: addrComplement || null,
+                          addressDistrict: addrDistrict || null,
+                          addressCity: addrCity || null,
+                          addressState: addrState || null,
+                        }),
+                      },
+                    );
+                    if (!res.ok) throw new Error("Falha ao salvar endereço");
+                    setSelected((u) =>
+                      u
+                        ? ({
+                          ...u,
+                          addressCep: sanitizeCep(addrCep) || null,
+                          addressStreet: addrStreet || null,
+                          addressNumber: addrNumber || null,
+                          addressComplement: addrComplement || null,
+                          addressDistrict: addrDistrict || null,
+                          addressCity: addrCity || null,
+                          addressState: sanitizeUf(addrState) || null,
+                        })
+                        : u
+                    );
+                    setToast("Endereço atualizado");
+                    setTimeout(() => setToast(null), 3000);
+                    setAddressOpen(false);
+                  } catch {
+                    setToast("Falha ao salvar endereço");
+                    setTimeout(() => setToast(null), 3000);
+                  }
+                }}
               >
                 Salvar
               </button>

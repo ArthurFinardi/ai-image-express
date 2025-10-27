@@ -141,6 +141,13 @@ export class UserDatasource implements IUserDatasource {
         birth_date: record.birth_date ?? null,
         nationality: record.nationality ?? null,
         birth_city: record.birth_city ?? null,
+        address_cep: record.address_cep ?? null,
+        address_street: record.address_street ?? null,
+        address_number: record.address_number ?? null,
+        address_complement: record.address_complement ?? null,
+        address_district: record.address_district ?? null,
+        address_city: record.address_city ?? null,
+        address_state: record.address_state ?? null,
         updated_at: record.updated_at,
       })
       .eq("id", record.id)

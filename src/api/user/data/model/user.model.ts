@@ -21,6 +21,13 @@ export interface UserRecord {
   birth_date?: string | null;
   nationality?: string | null;
   birth_city?: string | null;
+  address_cep?: string | null;
+  address_street?: string | null;
+  address_number?: string | null;
+  address_complement?: string | null;
+  address_district?: string | null;
+  address_city?: string | null;
+  address_state?: string | null;
 }
 
 /**
@@ -52,6 +59,13 @@ export class UserModel {
         birth_date: snapshot.birthDate ?? null,
         nationality: snapshot.nationality ?? null,
         birth_city: snapshot.birthCity ?? null,
+        address_cep: snapshot.addressCep ?? null,
+        address_street: snapshot.addressStreet ?? null,
+        address_number: snapshot.addressNumber ?? null,
+        address_complement: snapshot.addressComplement ?? null,
+        address_district: snapshot.addressDistrict ?? null,
+        address_city: snapshot.addressCity ?? null,
+        address_state: snapshot.addressState ?? null,
       }),
     ).unwrap();
   }
@@ -78,6 +92,13 @@ export class UserModel {
         birthDate: (record as UserRecord).birth_date ?? null,
         nationality: (record as UserRecord).nationality ?? null,
         birthCity: (record as UserRecord).birth_city ?? null,
+        addressCep: (record as UserRecord).address_cep ?? null,
+        addressStreet: (record as UserRecord).address_street ?? null,
+        addressNumber: (record as UserRecord).address_number ?? null,
+        addressComplement: (record as UserRecord).address_complement ?? null,
+        addressDistrict: (record as UserRecord).address_district ?? null,
+        addressCity: (record as UserRecord).address_city ?? null,
+        addressState: (record as UserRecord).address_state ?? null,
       }),
     );
 
@@ -124,6 +145,13 @@ export class UserModel {
       birthDate: this.record.birth_date ?? null,
       nationality: this.record.nationality ?? null,
       birthCity: this.record.birth_city ?? null,
+      addressCep: this.record.address_cep ?? null,
+      addressStreet: this.record.address_street ?? null,
+      addressNumber: this.record.address_number ?? null,
+      addressComplement: this.record.address_complement ?? null,
+      addressDistrict: this.record.address_district ?? null,
+      addressCity: this.record.address_city ?? null,
+      addressState: this.record.address_state ?? null,
     });
   }
 

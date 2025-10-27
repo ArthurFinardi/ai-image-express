@@ -52,6 +52,21 @@ export const handler: Handlers = {
         nationality: (d as Record<string, unknown>)["nationality"] ?? null,
         birthCity: (d as Record<string, unknown>)["birthCity"] ??
           (d as Record<string, unknown>)["birth_city"] ?? null,
+        addressCep: (d as Record<string, unknown>)["addressCep"] ??
+          (d as Record<string, unknown>)["address_cep"] ?? null,
+        addressStreet: (d as Record<string, unknown>)["addressStreet"] ??
+          (d as Record<string, unknown>)["address_street"] ?? null,
+        addressNumber: (d as Record<string, unknown>)["addressNumber"] ??
+          (d as Record<string, unknown>)["address_number"] ?? null,
+        addressComplement:
+          (d as Record<string, unknown>)["addressComplement"] ??
+            (d as Record<string, unknown>)["address_complement"] ?? null,
+        addressDistrict: (d as Record<string, unknown>)["addressDistrict"] ??
+          (d as Record<string, unknown>)["address_district"] ?? null,
+        addressCity: (d as Record<string, unknown>)["addressCity"] ??
+          (d as Record<string, unknown>)["address_city"] ?? null,
+        addressState: (d as Record<string, unknown>)["addressState"] ??
+          (d as Record<string, unknown>)["address_state"] ?? null,
       }),
       {
         headers: { "content-type": "application/json" },
@@ -104,9 +119,37 @@ export const handler: Handlers = {
       | string
       | undefined
       | null;
+    const addressCep = (body as Record<string, unknown>).addressCep as
+      | string
+      | undefined
+      | null;
+    const addressStreet = (body as Record<string, unknown>).addressStreet as
+      | string
+      | undefined
+      | null;
+    const addressNumber = (body as Record<string, unknown>).addressNumber as
+      | string
+      | undefined
+      | null;
+    const addressComplement = (body as Record<string, unknown>)
+      .addressComplement as string | undefined | null;
+    const addressDistrict = (body as Record<string, unknown>).addressDistrict as
+      | string
+      | undefined
+      | null;
+    const addressCity = (body as Record<string, unknown>).addressCity as
+      | string
+      | undefined
+      | null;
+    const addressState = (body as Record<string, unknown>).addressState as
+      | string
+      | undefined
+      | null;
     if (
       active == null && nextRoles == null && !name && !cpf && !birthDate &&
-      !nationality && !birthCity
+      !nationality && !birthCity && !addressCep && !addressStreet &&
+      !addressNumber &&
+      !addressComplement && !addressDistrict && !addressCity && !addressState
     ) {
       return new Response(JSON.stringify({ error: "payload inválido" }), {
         status: 400,
@@ -140,6 +183,13 @@ export const handler: Handlers = {
         ...(birthDate !== undefined ? { birthDate } : {}),
         ...(nationality !== undefined ? { nationality } : {}),
         ...(birthCity !== undefined ? { birthCity } : {}),
+        ...(addressCep !== undefined ? { addressCep } : {}),
+        ...(addressStreet !== undefined ? { addressStreet } : {}),
+        ...(addressNumber !== undefined ? { addressNumber } : {}),
+        ...(addressComplement !== undefined ? { addressComplement } : {}),
+        ...(addressDistrict !== undefined ? { addressDistrict } : {}),
+        ...(addressCity !== undefined ? { addressCity } : {}),
+        ...(addressState !== undefined ? { addressState } : {}),
       }),
     });
     if (!r.ok) {
