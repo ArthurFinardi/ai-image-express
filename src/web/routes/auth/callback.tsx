@@ -44,11 +44,11 @@ export const handler: Handlers = {
             globalThis.location.replace('/login');
             return;
           }
-          const res = await fetch('/login', {
+          const res = await fetch('/api/auth/set-session', {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
             credentials: 'include',
-            body: JSON.stringify({ action: 'set-session', access_token, refresh_token, expires_at }),
+            body: JSON.stringify({ access_token, refresh_token, expires_at }),
           });
           if (!res.ok) {
             globalThis.location.replace('/login');

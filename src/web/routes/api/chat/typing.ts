@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { AdminPresenceService } from "../../../features/chat/domain/services/admin.presence.service.ts";
+import { ChatPresenceService } from "../../../features/chat/domain/services/chat.presence.service.ts";
 
 const parseCookies = (req: Request): Record<string, string> => {
   const raw = req.headers.get("cookie") ?? "";
@@ -31,9 +31,9 @@ export const handler: Handlers = {
           },
         );
       }
-      const svc = new AdminPresenceService();
+      const svc = new ChatPresenceService();
       // Usuário público (anônimo): emitimos apenas a flag.
-      svc.typing(conversationId, { userId: "", email: null, typing });
+      svc.typing(conversationId, { userId: null, email: null, typing });
       return new Response(JSON.stringify({ ok: true }), {
         headers: { "content-type": "application/json" },
       });

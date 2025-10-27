@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { AdminPresenceService } from "../../../features/chat/domain/services/admin.presence.service.ts";
+import { ChatPresenceService } from "../../../features/chat/domain/services/chat.presence.service.ts";
 
 const parseCookies = (req: Request): Record<string, string> => {
   const raw = req.headers.get("cookie") ?? "";
@@ -20,7 +20,7 @@ export const handler: Handlers = {
     const conversationId = (qpId || cookieId || "").trim();
     if (!conversationId) return new Response("Bad Request", { status: 400 });
 
-    const svc = new AdminPresenceService();
+    const svc = new ChatPresenceService();
     return svc.streamConversation(req, conversationId);
   },
 };

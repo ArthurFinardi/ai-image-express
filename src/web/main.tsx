@@ -120,11 +120,11 @@ const authHashScript = `(() => {
     const refresh_token = params.get('refresh_token');
     const expires_at = params.get('expires_at');
     if (!access_token || !refresh_token) return;
-    fetch('/login', {
+    fetch('/api/auth/set-session', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'include',
-      body: JSON.stringify({ action: 'set-session', access_token, refresh_token, expires_at }),
+      body: JSON.stringify({ access_token, refresh_token, expires_at }),
     }).then(async (res) => {
       if (!res.ok) return;
       // limpa o fragmento da URL

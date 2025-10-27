@@ -1,5 +1,5 @@
 import type { Handlers } from "$fresh/server.ts";
-import { resolveFunctionsAuth } from "../../../../core/infra/api/config.ts";
+import { PublicChatService } from "../../../features/chat/domain/services/public.chat.service.impl.ts";
 
 const parseCookies = (req: Request): Record<string, string> => {
   const raw = req.headers.get("cookie") ?? "";
@@ -24,22 +24,9 @@ export const handler: Handlers = {
         headers: { "content-type": "application/json" },
       });
     }
-    const { baseUrl, authHeader } = resolveFunctionsAuth(
-      req.headers.get("authorization"),
-    );
-    if (!baseUrl || !authHeader) {
-      return new Response(JSON.stringify({ error: "Configuração ausente" }), {
-        status: 500,
-        headers: { "content-type": "application/json" },
-      });
-    }
-    const res = await fetch(
-      `${baseUrl}/chat_message/conversations/${conversationId}/messages?limit=${limit}`,
-      { headers: { authorization: authHeader } },
-    );
-    const data = await res.json().catch(() => ({}));
+    const svc = new PublicChatService();
+    const data = await svc.history({ req, conversationId, limit });
     return new Response(JSON.stringify(data), {
-      status: res.status,
       headers: { "content-type": "application/json" },
     });
   },
