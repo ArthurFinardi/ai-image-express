@@ -88,11 +88,11 @@ export default function AuthFlowModalClient({
 
   const closeModal = () => setIsOpen(false);
 
-  const submit = async (payload: Record<string, unknown>) => {
+  const submitTo = async (path: string, payload: Record<string, unknown>) => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/login", {
+      const res = await fetch(path, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(payload),
@@ -115,7 +115,7 @@ export default function AuthFlowModalClient({
 
   const onSubmitEmail = async (e: Event) => {
     e.preventDefault();
-    const data = await submit({ action: "check-email", email });
+    const data = await submitTo("/api/auth/check-email", { email });
     if (!data) return;
     const exists = Boolean((data as Record<string, unknown>).exists);
     setStep(exists ? "password" : "signup");
@@ -123,7 +123,7 @@ export default function AuthFlowModalClient({
 
   const onSubmitPassword = async (e: Event) => {
     e.preventDefault();
-    const data = await submit({ action: "sign-in", email, password });
+    const data = await submitTo("/api/auth/sign-in", { email, password });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
     if (ok) globalThis.location.replace("/chat");
@@ -131,11 +131,11 @@ export default function AuthFlowModalClient({
 
   const onSubmitSignup = async (e: Event) => {
     e.preventDefault();
-    if (password !== confirm) {
-      setError("Senhas não coincidem");
+    if (!password || password !== confirm) {
+      setError("As senhas devem coincidir");
       return;
     }
-    const data = await submit({ action: "sign-up", email, password });
+    const data = await submitTo("/api/auth/sign-up", { email, password });
     if (!data) return;
     const next = (data as Record<string, unknown>).next;
     const ok = Boolean((data as Record<string, unknown>).ok);
@@ -145,7 +145,7 @@ export default function AuthFlowModalClient({
 
   const onSubmitOtp = async (e: Event) => {
     e.preventDefault();
-    const data = await submit({ action: "verify-otp", email, token: otp });
+    const data = await submitTo("/api/auth/verify-otp", { email, token: otp });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
     if (ok) globalThis.location.replace("/chat");

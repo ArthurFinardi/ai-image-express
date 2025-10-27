@@ -58,6 +58,21 @@ export default function Sidebar(
   });
   const initials = (user?.email || "?").slice(0, 2).toUpperCase();
 
+  const navigate = (href: string) => {
+    try {
+      const url = new URL(href, globalThis.location.origin);
+      if (url.pathname === "/home") {
+        const section = url.searchParams.get("section") ?? "dashboard";
+        globalThis.history.pushState({}, "", `/home?section=${section}`);
+        globalThis.dispatchEvent(
+          new CustomEvent("home:section", { detail: { section } }),
+        );
+        return true;
+      }
+    } catch (_e) { /* noop */ }
+    return false;
+  };
+
   return (
     <aside
       class={`relative h-screen ${widthClass} overflow-hidden border-r border-base-200 bg-base-100 transition-[width] duration-200`}
@@ -83,6 +98,10 @@ export default function Sidebar(
             href={it.href}
             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-base-content hover:bg-base-200"
             title={it.label}
+            onClick={(e) => {
+              // Evita refresh completo quando for navegação interna de /home
+              if (navigate(it.href)) e.preventDefault();
+            }}
           >
             <span class={`${it.iconClass} text-lg`} aria-hidden="true" />
             {!collapsed && <span class="truncate">{it.label}</span>}
@@ -100,6 +119,9 @@ export default function Sidebar(
           }}
           title={user?.email ?? "Conta"}
           aria-label="Conta"
+          onClick={(e) => {
+            if (navigate("/home?section=settings")) e.preventDefault();
+          }}
         >
           <span class="text-sm font-semibold">{initials}</span>
         </a>

@@ -1,6 +1,6 @@
 import { MarketingFooter } from "../../../../shared/components/MarketingFooter.tsx";
 import { LoginModal } from "../components/login.modal.tsx";
-import { ResponsiveNavbar } from "../../../../islands/navbar/ResponsiveNavbar.tsx";
+import ResponsiveNavbar from "../../../../islands/navbar/ResponsiveNavbar.client.tsx";
 import type { NavbarAction } from "../../../../islands/navbar/types.ts";
 import type { LoginViewModel } from "../model/login.model.ts";
 

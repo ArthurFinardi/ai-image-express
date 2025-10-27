@@ -11,8 +11,16 @@ import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
 import * as $api_admin_dashboard from "./routes/api/admin/dashboard.ts";
+import * as $api_admin_products from "./routes/api/admin/products.ts";
+import * as $api_admin_products_id_ from "./routes/api/admin/products/[id].ts";
+import * as $api_admin_products_id_toggle from "./routes/api/admin/products/[id]/toggle.ts";
 import * as $api_admin_user from "./routes/api/admin/user.ts";
 import * as $api_admin_users from "./routes/api/admin/users.ts";
+import * as $api_auth_check_email from "./routes/api/auth/check-email.ts";
+import * as $api_auth_set_session from "./routes/api/auth/set-session.ts";
+import * as $api_auth_sign_in from "./routes/api/auth/sign-in.ts";
+import * as $api_auth_sign_up from "./routes/api/auth/sign-up.ts";
+import * as $api_auth_verify_otp from "./routes/api/auth/verify-otp.ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
 import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
@@ -38,9 +46,9 @@ import * as $chat_ChatMessages_client from "./islands/chat/ChatMessages.client.t
 import * as $chat_ChatPanel_client from "./islands/chat/ChatPanel.client.tsx";
 import * as $chat_ChatSidebar_client from "./islands/chat/ChatSidebar.client.tsx";
 import * as $home_DashboardPanel_client from "./islands/home/DashboardPanel.client.tsx";
+import * as $home_HomeShell_client from "./islands/home/HomeShell.client.tsx";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
-import * as $navbar_ResponsiveNavbar from "./islands/navbar/ResponsiveNavbar.tsx";
 import * as $navbar_types from "./islands/navbar/types.ts";
 import * as $products_ProductDetailsPanel_client from "./islands/products/ProductDetailsPanel.client.tsx";
 import * as $products_ProductsTablePanel_client from "./islands/products/ProductsTablePanel.client.tsx";
@@ -59,8 +67,16 @@ const manifest = {
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
     "./routes/api/admin/dashboard.ts": $api_admin_dashboard,
+    "./routes/api/admin/products.ts": $api_admin_products,
+    "./routes/api/admin/products/[id].ts": $api_admin_products_id_,
+    "./routes/api/admin/products/[id]/toggle.ts": $api_admin_products_id_toggle,
     "./routes/api/admin/user.ts": $api_admin_user,
     "./routes/api/admin/users.ts": $api_admin_users,
+    "./routes/api/auth/check-email.ts": $api_auth_check_email,
+    "./routes/api/auth/set-session.ts": $api_auth_set_session,
+    "./routes/api/auth/sign-in.ts": $api_auth_sign_in,
+    "./routes/api/auth/sign-up.ts": $api_auth_sign_up,
+    "./routes/api/auth/verify-otp.ts": $api_auth_verify_otp,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
     "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
@@ -88,10 +104,10 @@ const manifest = {
     "./islands/chat/ChatPanel.client.tsx": $chat_ChatPanel_client,
     "./islands/chat/ChatSidebar.client.tsx": $chat_ChatSidebar_client,
     "./islands/home/DashboardPanel.client.tsx": $home_DashboardPanel_client,
+    "./islands/home/HomeShell.client.tsx": $home_HomeShell_client,
     "./islands/layout/Sidebar.client.tsx": $layout_Sidebar_client,
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
-    "./islands/navbar/ResponsiveNavbar.tsx": $navbar_ResponsiveNavbar,
     "./islands/navbar/types.ts": $navbar_types,
     "./islands/products/ProductDetailsPanel.client.tsx":
       $products_ProductDetailsPanel_client,

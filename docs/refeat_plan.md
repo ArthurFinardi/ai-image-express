@@ -126,7 +126,73 @@ Validação:
 
 ---
 
-## Fase 4 — Opcional: Afinar `/login` movendo POSTs para `/api/auth/*`
+## Fase 4 — Dashboard como Feature Independente (DDD)
+
+Escopo:
+
+- Transformar o Dashboard em uma feature própria em
+  `src/web/features/dashboard/` seguindo DDD (domain/data/presenter) e rotas
+  finas.
+- Extrair toda a lógica da rota `src/web/routes/api/admin/dashboard.ts` para
+  serviços/repos da feature.
+- Manter o consumo via `/home?section=dashboard` sem alterar comportamento da
+  UI.
+
+Estrutura proposta:
+
+- `src/web/features/dashboard/domain/`
+  - `entities/dashboard.entity.ts` — tipos de domínio (Orders, Products,
+    Customers, Service, AI KPIs).
+  - `services/admin.dashboard.service.ts` — interface do serviço (método
+    `getOverview(params)` com período, etc.).
+  - `services/admin.dashboard.service.impl.ts` — implementação que orquestra
+    múltiplas fontes (Edge Functions + REST Supabase) usando
+    `core/infra/api/config.ts`.
+  - (opcional) `repository/dashboard.repository.ts` — interfaces de acesso a
+    dados por agregado (orders, products, customers, chat/ai), se quisermos
+    granularidade.
+- `src/web/features/dashboard/data/`
+  - `repository/admin.dashboard.repository.ts` — implementações de consultas
+    HTTP (Edge Functions, PostgREST) consumindo `resolveFunctionsAuth` e
+    `resolveSupabaseRest`.
+- `src/web/features/dashboard/presenter/`
+  - `model/dashboard.model.ts` — modelo serializável para a UI.
+  - `viewmodel/dashboard.viewmodel.ts` — mapeia o domínio → modelo.
+  - `components/` — componentes SSR presentacionais para cards/tiles (mantendo a
+    island atual para interações se necessário).
+  - `page/dashboard.page.tsx` (opcional) — caso queiramos uma página
+    `/dashboard` dedicada no futuro.
+- `src/web/features/dashboard/index.ts`
+  - `loadDashboardFeature()` — compõe repo → service → viewmodel; exporta
+    `{ vm, (DashboardPage|components) }`.
+
+Mudanças nas Rotas:
+
+- `src/web/routes/api/admin/dashboard.ts` passa a apenas delegar:
+  - Importa o serviço `AdminDashboardService` e chama `getOverview(params)`.
+  - Remove leitura direta de `Deno.env`; usa helpers de config do core.
+
+Integração com `/home`:
+
+- Substituir dependência direta da rota por `loadDashboardFeature()` no GET de
+  `/home` quando `section=dashboard` (ou manter island atual consumindo
+  `/api/admin/dashboard` e usar somente o service na rota API).
+
+Validação:
+
+- `/home?section=dashboard` deve exibir os mesmos dados.
+- `GET /api/admin/dashboard` retorna o mesmo payload, porém delegado ao service.
+
+Riscos e Mitigações:
+
+- Variações de schema/colunas nas tabelas (fallback já previsto no código
+  atual). Manter fallback na implementação do repo.
+- Performance de agregações: manter limites e ordenações atuais; se necessário,
+  paginar/limitar listas top-N.
+
+---
+
+## Fase 5 — Opcional: Afinar `/login` movendo POSTs para `/api/auth/*`
 
 Escopo:
 
@@ -141,7 +207,40 @@ Validação:
 
 ---
 
-## Fase 5 — Finalização e Documentação
+## Fase 6 — Navegação Cliente no /home (SPA leve)
+
+Escopo:
+
+- Evitar full refresh ao trocar de seção em `/home` (dashboard, products, users,
+  etc.).
+- Implementar um shell cliente para trocar a seção via `pushState` + eventos,
+  consumindo endpoints JSON existentes.
+
+Abordagem:
+
+- Criar `HomeShell.client.tsx` (island) para orquestrar cabeçalho e conteúdo.
+- Interceptar cliques do Sidebar: `preventDefault` + `history.pushState` +
+  `dispatchEvent('home:section', { detail: section })`.
+- O Shell escuta `popstate`/`home:section` e troca o painel; cada painel consome
+  seus endpoints (`/api/admin/dashboard`, `/api/admin/products`, etc.).
+- Sidebar mantém persistência de `collapsed` via localStorage (já existe).
+
+Mudanças por arquivo (previstas):
+
+- `src/web/islands/layout/Sidebar.client.tsx` — aceitar
+  `onNavigate?: (href: string) => void` e usá-la quando presente.
+- `src/web/features/home/presenter/page/home.page.tsx` — trocar contêiner para
+  `HomeShell.client.tsx` e passar seção inicial.
+- `src/web/features/home/presenter/components/*` — garantir que recebam dados
+  via props ou busquem via endpoints.
+
+Validação:
+
+- Troca de seção no cliente sem refresh; URL atualizada; reload mantém seção.
+
+---
+
+## Fase 7 — Finalização e Documentação
 
 - Rodar build Fresh + Tailwind; verificar `fresh.gen.ts` e assets em `static`.
 - Atualizar um README/AGENTS com as decisões e rotas de API criadas.
@@ -178,7 +277,22 @@ Fase 3 (proposta):
 - Editar islands de produtos para usar os novos endpoints.
 - Manter temporariamente handlers em `routes/home.tsx`.
 
-Fase 4 (opcional):
+Fase 4 (nova):
+
+- Criar:
+  - `src/web/features/dashboard/domain/entities/dashboard.entity.ts`
+  - `src/web/features/dashboard/domain/services/admin.dashboard.service.ts`
+  - `src/web/features/dashboard/domain/services/admin.dashboard.service.impl.ts`
+  - `src/web/features/dashboard/data/repository/admin.dashboard.repository.ts`
+  - `src/web/features/dashboard/presenter/model/dashboard.model.ts`
+  - `src/web/features/dashboard/presenter/viewmodel/dashboard.viewmodel.ts`
+  - `src/web/features/dashboard/presenter/components/*`
+  - `src/web/features/dashboard/index.ts`
+- Editar:
+  - `src/web/routes/api/admin/dashboard.ts` (delegar para service)
+  - (opcional) `src/web/routes/home.tsx` para usar `loadDashboardFeature()`
+
+Fase 5 (opcional):
 
 - Criar: `routes/api/auth/*` (ações do login).
 - Editar: `islands/auth/LoginModal.client.tsx` para novos endpoints.

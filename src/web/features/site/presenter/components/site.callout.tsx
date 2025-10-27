@@ -1,12 +1,9 @@
-import { type SiteCallout } from "../site.model.ts";
+import { type SiteCallout } from "../model/site.model.ts";
 
 interface SiteCalloutSectionProps {
   callout: SiteCallout;
 }
 
-/**
- * Seção destacando diferencial do produto.
- */
 export const SiteCalloutSection = ({ callout }: SiteCalloutSectionProps) => (
   <section class="w-full bg-secondary/10 py-20">
     <div class="mx-auto max-w-4xl space-y-4 px-6 text-center">

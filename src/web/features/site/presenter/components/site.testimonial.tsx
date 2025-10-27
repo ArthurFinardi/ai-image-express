@@ -1,12 +1,9 @@
-import { type SiteTestimonial } from "../site.model.ts";
+import { type SiteTestimonial } from "../model/site.model.ts";
 
 interface SiteTestimonialSectionProps {
   testimonial: SiteTestimonial;
 }
 
-/**
- * Depoimento de cliente com destaque tipográfico.
- */
 export const SiteTestimonialSection = (
   { testimonial }: SiteTestimonialSectionProps,
 ) => (

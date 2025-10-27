@@ -1,12 +1,9 @@
-import { type SiteFeature } from "../site.model.ts";
+import { type SiteFeature } from "../model/site.model.ts";
 
 interface SiteFeaturesGridProps {
   features: SiteFeature[];
 }
 
-/**
- * Grid de features com ícones e descrições.
- */
 export const SiteFeaturesGrid = ({ features }: SiteFeaturesGridProps) => (
   <section class="w-full bg-base-100 py-20">
     <div class="mx-auto max-w-5xl px-6">

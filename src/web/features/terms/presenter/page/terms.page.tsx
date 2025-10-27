@@ -1,4 +1,4 @@
-import { ResponsiveNavbar } from "../../../../islands/navbar/ResponsiveNavbar.tsx";
+import ResponsiveNavbar from "../../../../islands/navbar/ResponsiveNavbar.client.tsx";
 import { MarketingFooter } from "../../../../shared/components/MarketingFooter.tsx";
 import { LoginModal } from "../../../auth/presenter/components/login.modal.tsx";
 import type { TermsViewModel } from "../model/terms.model.ts";

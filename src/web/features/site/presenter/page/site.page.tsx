@@ -1,17 +1,14 @@
-import { SiteBanner } from "./components/site.banner.tsx";
-import { SiteHeroSection } from "./components/site.hero.tsx";
-import { SiteFeaturesGrid } from "./components/site.features.tsx";
-import { SiteCalloutSection } from "./components/site.callout.tsx";
-import { SiteTestimonialSection } from "./components/site.testimonial.tsx";
-import { SiteFooter } from "./components/site.footer.tsx";
-import { SiteHeroInfoSection } from "./components/site.hero.info.tsx";
-import { SiteWhatsappHero } from "./components/site.whatsapp.tsx";
-import { LoginModal } from "../../auth/presenter/components/login.modal.tsx";
-import type { SiteViewModel } from "./site.model.ts";
+import { SiteBanner } from "../components/site.banner.tsx";
+import { SiteHeroSection } from "../components/site.hero.tsx";
+import { SiteFeaturesGrid } from "../components/site.features.tsx";
+import { SiteCalloutSection } from "../components/site.callout.tsx";
+import { SiteTestimonialSection } from "../components/site.testimonial.tsx";
+import { SiteFooter } from "../components/site.footer.tsx";
+import { SiteHeroInfoSection } from "../components/site.hero.info.tsx";
+import { SiteWhatsappHero } from "../components/site.whatsapp.tsx";
+import { LoginModal } from "../../../auth/presenter/components/login.modal.tsx";
+import type { SiteViewModel } from "../model/site.model.ts";
 
-/**
- * Página SSR da Landing Page pública. Recebe o ViewModel serializável.
- */
 export const SitePage = ({
   hero,
   features,

@@ -1,4 +1,4 @@
-import { type SiteHero } from "../site.model.ts";
+import { type SiteHero } from "../model/site.model.ts";
 
 interface SiteHeroSectionProps {
   hero: SiteHero;
@@ -14,7 +14,7 @@ const headingStyles = {
   fontWeight: 800,
   fontSize: "60px",
   lineHeight: "1.1",
-};
+} as const;
 
 const primaryButtonStyles = {
   boxShadow: "0 18px 40px -15px rgba(15, 23, 42, 0.35)",
@@ -27,9 +27,6 @@ const secondaryButtonStyles = {
   boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
 };
 
-/**
- * Seção hero com navegação, CTA e vitrine da marca.
- */
 export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
   <section
     class="w-full overflow-hidden pt-10 pb-28 lg:pt-14 lg:pb-32"
@@ -40,8 +37,7 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
       style={{ color: "#333333" }}
     >
       <div class="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex items-center gap-3">
-        </div>
+        <div class="flex items-center gap-3"></div>
         <nav class="flex flex-wrap items-center justify-center gap-3 text-sm font-medium">
           <a href="/docs" class="btn btn-ghost btn-sm">Docs</a>
           <a href="/" class="btn btn-ghost btn-sm">Chat</a>
@@ -67,37 +63,11 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
             aria-label="Alternar tema"
           >
             <div class="swap-on flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <circle cx="12" cy="12" r="5" />
-                <line x1="12" y1="1" x2="12" y2="3" />
-                <line x1="12" y1="21" x2="12" y2="23" />
-                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                <line x1="1" y1="12" x2="3" y2="12" />
-                <line x1="21" y1="12" x2="23" y2="12" />
-                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-              </svg>
+              <i class="fa-solid fa-sun" />
               <span class="hidden sm:inline">Tema</span>
             </div>
             <div class="swap-off flex items-center gap-2">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-4 w-4"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-              >
-                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-              </svg>
+              <i class="fa-solid fa-moon" />
               <span class="hidden sm:inline">Tema</span>
             </div>
           </button>
@@ -145,3 +115,5 @@ export const SiteHeroSection = ({ hero }: SiteHeroSectionProps) => (
     </div>
   </section>
 );
+
+export default SiteHeroSection;

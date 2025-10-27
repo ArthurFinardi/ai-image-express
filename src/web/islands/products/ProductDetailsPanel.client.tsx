@@ -29,14 +29,14 @@ export default function ProductDetailsPanel(
       setLoading(true);
       setError(null);
       try {
-        const url = new URL(globalThis.location.href);
-        url.searchParams.set("section", "products");
-        url.searchParams.set("product", id);
-        const res = await fetch(url.toString(), {
-          method: "GET",
-          headers: { Accept: "application/json" },
-          credentials: "include",
-        });
+        const res = await fetch(
+          `/api/admin/products/${encodeURIComponent(id)}`,
+          {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            credentials: "include",
+          },
+        );
         const data = await res.json();
         if (!res.ok) {
           throw new Error(
@@ -85,17 +85,12 @@ export default function ProductDetailsPanel(
               Adicionar produto
             </h2>
             <FormCreate
-              action="/home?section=products"
+              action="/api/admin/products"
               headers={{ Accept: "application/json" }}
               submitLabel="Adicionar"
               successEvent="products:created"
+              encode="json"
               fields={[
-                {
-                  name: "action",
-                  label: "",
-                  type: "hidden",
-                  defaultValue: "products.create",
-                },
                 { name: "title", label: "Nome", type: "text", required: true },
                 { name: "description", label: "Descrição", type: "textarea" },
                 {
@@ -103,6 +98,7 @@ export default function ProductDetailsPanel(
                   label: "Preço (R$)",
                   type: "number",
                   required: true,
+                  parse: (v) => Number(v ?? 0),
                   inputProps: { step: "0.01" },
                 },
               ]}
@@ -116,11 +112,13 @@ export default function ProductDetailsPanel(
               Detalhes do produto
             </h2>
             <FormCreate
-              action={`/home?section=products&product=${product.id}`}
+              action={`/api/admin/products/${product.id}`}
+              method="PATCH"
               headers={{ Accept: "application/json" }}
               submitLabel="Salvar"
               resetOnSuccess={false}
               successEvent="products:updated"
+              encode="json"
               onSuccess={(data) => {
                 try {
                   const item =
@@ -140,16 +138,16 @@ export default function ProductDetailsPanel(
                     setLoading(true);
                     setError(null);
                     try {
-                      const fd = new FormData();
-                      fd.set("action", "products.toggle");
-                      fd.set("id", product.id);
                       const res = await fetch(
-                        `/home?section=products&product=${product.id}`,
+                        `/api/admin/products/${product.id}/toggle`,
                         {
-                          method: "POST",
+                          method: "PATCH",
                           credentials: "include",
-                          headers: { Accept: "application/json" },
-                          body: fd,
+                          headers: {
+                            Accept: "application/json",
+                            "content-type": "application/json",
+                          },
+                          body: JSON.stringify({ active: !product.active }),
                         },
                       );
                       const data = await res.json();
@@ -186,18 +184,6 @@ export default function ProductDetailsPanel(
               }
               fields={[
                 {
-                  name: "action",
-                  label: "",
-                  type: "hidden",
-                  defaultValue: "products.update",
-                },
-                {
-                  name: "id",
-                  label: "",
-                  type: "hidden",
-                  defaultValue: product.id,
-                },
-                {
                   name: "title",
                   label: "Nome",
                   type: "text",
@@ -216,6 +202,7 @@ export default function ProductDetailsPanel(
                   type: "number",
                   required: true,
                   defaultValue: priceToInput(product.priceCents),
+                  parse: (v) => Number(v ?? 0),
                   inputProps: { step: "0.01" },
                 },
               ]}

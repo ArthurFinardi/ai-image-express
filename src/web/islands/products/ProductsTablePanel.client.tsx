@@ -34,6 +34,30 @@ export default function ProductsTablePanel(
     setRows(items);
   }, [items]);
 
+  // Fetch inicial quando não houver items providos pelo SSR
+  useEffect(() => {
+    if ((items?.length ?? 0) === 0) {
+      (async () => {
+        setLoading(true);
+        try {
+          const res = await fetch(`/api/admin/products`, {
+            method: "GET",
+            headers: { Accept: "application/json" },
+            credentials: "include",
+          });
+          const data = await res.json().catch(() => ({}));
+          const list = (data?.items ?? []) as ProductListItem[];
+          setAllRows(list);
+          setPage(1);
+          setSelected(undefined);
+        } finally {
+          setLoading(false);
+        }
+      })();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   useEffect(() => {
     const handler = (e: Event) => {
       const ev = e as CustomEvent;
@@ -134,12 +158,9 @@ export default function ProductsTablePanel(
     setQ(value);
     setLoading(true);
     try {
-      const url = new URL(globalThis.location.href);
-      url.searchParams.set("section", "products");
-      if (value.trim()) url.searchParams.set("q", value.trim());
-      else url.searchParams.delete("q");
-      url.searchParams.delete("product");
-      const res = await fetch(url.toString(), {
+      const qp = new URLSearchParams();
+      if (value.trim()) qp.set("q", value.trim());
+      const res = await fetch(`/api/admin/products?${qp.toString()}`, {
         method: "GET",
         headers: { Accept: "application/json" },
         credentials: "include",

@@ -1,12 +1,9 @@
-import { type SiteCommunityLink } from "../site.model.ts";
+import { type SiteCommunityLink } from "../model/site.model.ts";
 
 interface SiteFooterProps {
   links: SiteCommunityLink[];
 }
 
-/**
- * Rodapé com links úteis e texto de direitos autorais.
- */
 export const SiteFooter = ({ links }: SiteFooterProps) => (
   <footer class="w-full border-t border-base-300 bg-base-100 py-10">
     <div class="mx-auto flex max-w-6xl flex-col gap-6 px-6 sm:flex-row sm:items-center sm:justify-between">
