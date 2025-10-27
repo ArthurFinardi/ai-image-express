@@ -58,9 +58,9 @@ export const handler: Handlers = {
             const s = await fetch('/session', { credentials: 'include' });
             const data = await s.json().catch(() => ({}));
             const roles = (data?.user?.roles || []);
-            globalThis.location.replace(Array.isArray(roles) && roles.includes('system') ? '/home' : '/');
+            globalThis.location.replace(Array.isArray(roles) && roles.includes('system') ? '/home' : '/chat');
           } catch (_) {
-            globalThis.location.replace('/');
+            globalThis.location.replace('/chat');
           }
         } catch (_) {
           globalThis.location.replace('/login');
@@ -122,7 +122,7 @@ export const handler: Handlers = {
           } catch (_) { /* noop */ }
         }
         const next = new URL(req.url);
-        next.pathname = goHome ? "/home" : "/";
+        next.pathname = goHome ? "/home" : "/chat";
         headers.set("location", next.toString());
       } catch (_) {
         const next = new URL(req.url);

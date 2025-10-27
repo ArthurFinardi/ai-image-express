@@ -135,9 +135,9 @@ const authHashScript = `(() => {
         const s = await fetch('/session', { credentials: 'include' });
         const data = await s.json().catch(() => ({}));
         const roles = (data?.user?.roles || []) as string[];
-        globalThis.location.replace(roles.includes('system') ? '/home' : '/');
+        globalThis.location.replace(roles.includes('system') ? '/home' : '/chat');
       } catch (_) {
-        globalThis.location.replace('/');
+        globalThis.location.replace('/chat');
       }
     }).catch(() => {});
   } catch (_) {}

@@ -20,6 +20,7 @@ export default function Sidebar(
   { items, initialCollapsed = false }: SidebarProps,
 ) {
   const [collapsed, setCollapsed] = useState(initialCollapsed);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -73,58 +74,142 @@ export default function Sidebar(
     return false;
   };
 
+  useEffect(() => {
+    const onDocClick = () => setProfileOpen(false);
+    globalThis.addEventListener("click", onDocClick);
+    return () => globalThis.removeEventListener("click", onDocClick);
+  }, []);
+
   return (
     <aside
       class={`relative h-screen ${widthClass} overflow-hidden border-r border-base-200 bg-base-100 transition-[width] duration-200`}
       aria-label="Menu lateral"
     >
-      <div class="flex h-16 items-center justify-between px-3">
-        {!collapsed
-          ? <span class="text-base font-semibold text-base-content">Menu</span>
-          : <span class="sr-only">Menu</span>}
-        <button
-          type="button"
-          class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
-          aria-label={collapsed ? "Expandir menu" : "Encolher menu"}
-          onClick={() => setCollapsed((v) => !v)}
-        >
-          <img src="/images/icon.png" alt="Logo" width={20} height={20} />
-        </button>
-      </div>
-      <nav class="mt-2 flex flex-col gap-1 px-2 pb-16">
-        {filteredItems.map((it) => (
-          <a
-            key={it.href + it.label}
-            href={it.href}
-            class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-base-content hover:bg-base-200"
-            title={it.label}
+      <div class="flex h-full flex-col overflow-hidden">
+        <div class="flex h-16 items-center justify-between px-3">
+          {!collapsed
+            ? (
+              <span class="text-base font-semibold text-base-content">
+                Menu
+              </span>
+            )
+            : <span class="sr-only">Menu</span>}
+          <button
+            type="button"
+            class="flex h-9 w-9 items-center justify-center rounded-lg text-base-content/70 hover:bg-base-200"
+            aria-label={collapsed ? "Expandir menu" : "Encolher menu"}
+            onClick={() => setCollapsed((v) => !v)}
+          >
+            <img src="/images/icon.png" alt="Logo" width={20} height={20} />
+          </button>
+        </div>
+        <nav class="mt-2 flex flex-col gap-1 px-2 pb-16">
+          {filteredItems.map((it) => (
+            <a
+              key={it.href + it.label}
+              href={it.href}
+              class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-base-content hover:bg-base-200"
+              title={it.label}
+              onClick={(e) => {
+                // Evita refresh completo quando for navegação interna de /home
+                if (navigate(it.href)) e.preventDefault();
+              }}
+            >
+              <span class={`${it.iconClass} text-lg`} aria-hidden="true" />
+              {!collapsed && <span class="truncate">{it.label}</span>}
+            </a>
+          ))}
+        </nav>
+        {/* Rodapé com perfil (mesmo comportamento visual do sidebar do chat) */}
+        <div class="absolute inset-x-0 bottom-0 border-t border-base-200 bg-base-100">
+          <div
+            class={`flex items-center ${
+              collapsed ? "justify-center" : ""
+            } gap-3 px-3 py-3 cursor-pointer`}
+            role="button"
+            aria-label="Abrir menu de perfil"
             onClick={(e) => {
-              // Evita refresh completo quando for navegação interna de /home
-              if (navigate(it.href)) e.preventDefault();
+              e.stopPropagation();
+              setProfileOpen((v) => !v);
             }}
           >
-            <span class={`${it.iconClass} text-lg`} aria-hidden="true" />
-            {!collapsed && <span class="truncate">{it.label}</span>}
-          </a>
-        ))}
-      </nav>
-      <div class="absolute bottom-3 left-0 right-0 flex items-center justify-center px-2">
-        <a
-          href="/home?section=settings"
-          class="flex h-11 w-11 items-center justify-center rounded-full"
-          style={{
-            backgroundColor: "#1D293D",
-            color: "#DCFCE7",
-            boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
-          }}
-          title={user?.email ?? "Conta"}
-          aria-label="Conta"
-          onClick={(e) => {
-            if (navigate("/home?section=settings")) e.preventDefault();
-          }}
-        >
-          <span class="text-sm font-semibold">{initials}</span>
-        </a>
+            <div class="relative">
+              <button
+                type="button"
+                class="flex h-11 w-11 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: "#1D293D",
+                  color: "#DCFCE7",
+                  boxShadow: "0 18px 40px -15px rgba(59, 59, 59, 0.3)",
+                }}
+                aria-label="Conta"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setProfileOpen((v) => !v);
+                }}
+              >
+                <span class="text-sm font-semibold">{initials}</span>
+              </button>
+              {profileOpen && (
+                <div
+                  class="absolute z-50 mt-2 min-w-[220px] rounded-xl border border-base-200 bg-base-100 p-2 shadow-xl"
+                  style={collapsed
+                    ? ({
+                      position: "fixed",
+                      left: "16px",
+                      bottom: "64px",
+                    } as const)
+                    : ({ left: 0, bottom: 48 } as const)}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div class="px-3 pb-2 text-sm font-bold text-base-content">
+                    {user?.email ?? "Conta"}
+                  </div>
+                  <a
+                    href="#help"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                  >
+                    <span
+                      class="fa-solid fa-circle-question"
+                      aria-hidden="true"
+                    />
+                    <span>Ajuda</span>
+                  </a>
+                  <a
+                    href="/home?section=settings"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                    onClick={(e) => {
+                      if (navigate("/home?section=settings")) {
+                        e.preventDefault();
+                      }
+                    }}
+                  >
+                    <span class="fa-solid fa-gear" aria-hidden="true" />
+                    <span>Configurações</span>
+                  </a>
+                  <a
+                    href="/logout"
+                    class="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-base-content/80 hover:bg-base-200 hover:text-base-content"
+                  >
+                    <span
+                      class="fa-solid fa-right-from-bracket"
+                      aria-hidden="true"
+                    />
+                    <span>Sair</span>
+                  </a>
+                </div>
+              )}
+            </div>
+            {!collapsed && (
+              <div class="min-w-0">
+                <div class="line-clamp-1 text-sm font-semibold text-base-content">
+                  {user?.email ?? "Conta"}
+                </div>
+                <div class="text-xs text-base-content/60">Free</div>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </aside>
   );

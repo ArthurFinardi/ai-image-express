@@ -126,7 +126,18 @@ export default function AuthFlowModalClient({
     const data = await submitTo("/api/auth/sign-in", { email, password });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
-    if (ok) globalThis.location.replace("/chat");
+    if (ok) {
+      try {
+        const s = await fetch("/session", { credentials: "include" });
+        const d = await s.json().catch(() => ({}));
+        const roles = (d?.user?.roles || []) as string[];
+        globalThis.location.replace(
+          Array.isArray(roles) && roles.includes("system") ? "/home" : "/chat",
+        );
+      } catch (_) {
+        globalThis.location.replace("/chat");
+      }
+    }
   };
 
   const onSubmitSignup = async (e: Event) => {
@@ -140,7 +151,18 @@ export default function AuthFlowModalClient({
     const next = (data as Record<string, unknown>).next;
     const ok = Boolean((data as Record<string, unknown>).ok);
     if (next === "otp") setStep("otp");
-    else if (ok) globalThis.location.replace("/chat");
+    else if (ok) {
+      try {
+        const s = await fetch("/session", { credentials: "include" });
+        const d = await s.json().catch(() => ({}));
+        const roles = (d?.user?.roles || []) as string[];
+        globalThis.location.replace(
+          Array.isArray(roles) && roles.includes("system") ? "/home" : "/chat",
+        );
+      } catch (_) {
+        globalThis.location.replace("/chat");
+      }
+    }
   };
 
   const onSubmitOtp = async (e: Event) => {
@@ -148,7 +170,18 @@ export default function AuthFlowModalClient({
     const data = await submitTo("/api/auth/verify-otp", { email, token: otp });
     if (!data) return;
     const ok = Boolean((data as Record<string, unknown>).ok);
-    if (ok) globalThis.location.replace("/chat");
+    if (ok) {
+      try {
+        const s = await fetch("/session", { credentials: "include" });
+        const d = await s.json().catch(() => ({}));
+        const roles = (d?.user?.roles || []) as string[];
+        globalThis.location.replace(
+          Array.isArray(roles) && roles.includes("system") ? "/home" : "/chat",
+        );
+      } catch (_) {
+        globalThis.location.replace("/chat");
+      }
+    }
   };
 
   const handleDialogClick = (

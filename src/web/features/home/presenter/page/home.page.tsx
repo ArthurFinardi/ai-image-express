@@ -39,11 +39,6 @@ export const HomePage = (
       label: "Configurações",
       href: "/home?section=settings",
     },
-    {
-      iconClass: "fa-solid fa-right-from-bracket",
-      label: "Sair",
-      href: "/logout",
-    },
   ] as const;
 
   return (
