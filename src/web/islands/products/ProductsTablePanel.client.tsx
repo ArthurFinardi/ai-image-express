@@ -5,6 +5,7 @@ import type { ColumnDef } from "../ui/table/DataTable.client.tsx";
 export interface ProductListItem {
   id: string;
   title: string;
+  description?: string | null;
   priceCents: number;
   active: boolean;
   createdAt?: string;
@@ -13,18 +14,21 @@ export interface ProductListItem {
 export interface ProductsTablePanelProps {
   items: ProductListItem[];
   selectedId?: string;
+  filterActive?: boolean;
+  filterInactive?: boolean;
 }
 
 export default function ProductsTablePanel(
-  { items, selectedId }: ProductsTablePanelProps,
+  { items, selectedId, filterActive = false, filterInactive = false }:
+    ProductsTablePanelProps,
 ) {
   const [allRows, setAllRows] = useState<ProductListItem[]>(items);
   const [rows, setRows] = useState<ProductListItem[]>(items);
   const [selected, setSelected] = useState<string | undefined>(selectedId);
   const [loading, setLoading] = useState(false);
-  const [q, setQ] = useState("");
-  const [sortKey, setSortKey] = useState<string | undefined>(undefined);
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [refreshing, setRefreshing] = useState(false);
+  const [sortKey, setSortKey] = useState<string | undefined>("createdAt");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc");
   const [page, setPage] = useState(1);
   const pageSize = 50;
 
@@ -56,6 +60,14 @@ export default function ProductsTablePanel(
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Controla estado do botão de refresh via evento global
+  useEffect(() => {
+    const onRefreshed = () => setRefreshing(false);
+    globalThis.addEventListener("products:refreshed", onRefreshed);
+    return () =>
+      globalThis.removeEventListener("products:refreshed", onRefreshed);
   }, []);
 
   useEffect(() => {
@@ -154,35 +166,26 @@ export default function ProductsTablePanel(
     setSortOrder(nextOrder);
   };
 
-  const onSearch = async (value: string) => {
-    setQ(value);
-    setLoading(true);
+  const onRefreshClick = () => {
+    setRefreshing(true);
     try {
-      const qp = new URLSearchParams();
-      if (value.trim()) qp.set("q", value.trim());
-      const res = await fetch(`/api/admin/products?${qp.toString()}`, {
-        method: "GET",
-        headers: { Accept: "application/json" },
-        credentials: "include",
-      });
-      const data = await res.json();
-      const items = (data?.items ?? []) as ProductListItem[];
-      setAllRows(items);
-      setPage(1);
-      setSelected(undefined);
-      globalThis.dispatchEvent(
-        new CustomEvent("products:created", { detail: {} }),
-      ); // limpa form
-    } catch (_) {
-      // ignore
-    } finally {
-      setLoading(false);
-    }
+      globalThis.dispatchEvent(new CustomEvent("products:refresh"));
+    } catch { /* noop */ }
   };
 
   // Ordenação + paginação derivadas
-  const sorted = useMemo(() => sortRows(allRows, sortKey ?? "id", sortOrder), [
-    allRows,
+  const baseRows = useMemo(() => {
+    if (
+      (filterActive && filterInactive) || (!filterActive && !filterInactive)
+    ) {
+      return allRows;
+    }
+    return allRows.filter((it) =>
+      filterActive ? it.active : filterInactive ? !it.active : true
+    );
+  }, [allRows, filterActive, filterInactive]);
+  const sorted = useMemo(() => sortRows(baseRows, sortKey ?? "id", sortOrder), [
+    baseRows,
     sortKey,
     sortOrder,
   ]);
@@ -192,66 +195,69 @@ export default function ProductsTablePanel(
   useEffect(() => setRows(paged), [paged]);
 
   return (
-    <div class="space-y-3">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-base-content/70">
-          Produtos ativos {rows.length}
-        </h2>
-        <label class="input input-bordered flex items-center gap-2">
+    <div class="flex h-full min-h-0 flex-col">
+      {/* Header (sticky) */}
+      <div class="sticky top-0 z-10 flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
+        <div class="text-sm font-semibold text-base-content/70">Produtos</div>
+        <button
+          type="button"
+          class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+          title="Recarregar"
+          onClick={onRefreshClick}
+        >
           <span
-            class="fa-solid fa-magnifying-glass text-base-content/60"
+            class={`fa-solid fa-rotate-right ${refreshing ? "fa-spin" : ""}`}
             aria-hidden="true"
           />
-          <input
-            type="text"
-            class="grow"
-            placeholder="Buscar produto"
-            value={q}
-            onInput={(e) => onSearch((e.target as HTMLInputElement).value)}
-          />
-        </label>
+        </button>
       </div>
-      <DataTable<ProductListItem>
-        rows={rows}
-        rowKey={(r) => r.id}
-        columns={columns}
-        selectedId={selected}
-        onRowClick={(row) => select(row.id)}
-        class="w-full"
-        loading={loading}
-        sortKey={sortKey}
-        sortOrder={sortOrder}
-        onSortChange={onSortChange}
-      />
-      <div class="pt-1 text-right text-xs text-base-content/60">
-        Produtos encontrados {sorted.length}
-      </div>
-      {pageCount > 1 && (
-        <div class="flex items-center justify-center gap-2">
-          <button
-            type="button"
-            class="btn btn-square"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            aria-label="Página anterior"
-            title="Página anterior"
-          >
-            <span class="fa-solid fa-chevron-left" aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            class="btn btn-square"
-            disabled={page >= pageCount}
-            onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
-            aria-label="Próxima página"
-            title="Próxima página"
-          >
-            <span class="fa-solid fa-chevron-right" aria-hidden="true" />
-          </button>
+      {/* Content */}
+      <div class="flex-1 min-h-0 overflow-auto px-3 pb-3">
+        <DataTable<ProductListItem>
+          rows={rows}
+          rowKey={(r) => r.id}
+          columns={columns}
+          selectedId={selected}
+          onRowClick={(row) => select(row.id)}
+          class="w-full"
+          loading={loading}
+          sortKey={sortKey}
+          sortOrder={sortOrder}
+          onSortChange={onSortChange}
+        />
+        {pageCount > 1 && (
+          <div class="mt-2 flex items-center justify-center gap-2">
+            <button
+              type="button"
+              class="btn btn-square"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              aria-label="Página anterior"
+              title="Página anterior"
+            >
+              <span class="fa-solid fa-chevron-left" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              class="btn btn-square"
+              disabled={page >= pageCount}
+              onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
+              aria-label="Próxima página"
+              title="Próxima página"
+            >
+              <span class="fa-solid fa-chevron-right" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+        <div class="pt-1 text-center text-xs text-base-content/60">
+          Página {page} de {pageCount}
         </div>
-      )}
-      <div class="pt-1 text-center text-xs text-base-content/60">
-        Página {page} de {pageCount}
+      </div>
+      {/* Footer (sticky) */}
+      <div class="sticky bottom-0 z-10 flex items-center justify-end border-t border-base-200 bg-base-100 p-3 text-xs">
+        <div class="text-base-content/70">
+          Produtos encontrados {sorted.length}
+        </div>
       </div>
     </div>
   );

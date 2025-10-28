@@ -351,7 +351,7 @@ export default function UsersPanel() {
           </div>
         </div>
         {/* Filtros */}
-        <div class="px-3 pb-2">
+        <div class="px-3 pb-2 mt-4 md:mt-6">
           <div class="mb-2 text-sm font-semibold text-base-content/70">
             Filtros
           </div>

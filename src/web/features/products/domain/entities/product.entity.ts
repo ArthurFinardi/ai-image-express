@@ -11,6 +11,7 @@ export interface Product {
 export interface ProductListItem {
   id: string;
   title: string;
+  description?: string | null;
   priceCents: number;
   active: boolean;
   createdAt?: string;

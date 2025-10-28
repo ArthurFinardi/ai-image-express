@@ -45,6 +45,7 @@ export interface FormCreateProps {
   class?: string;
   successEvent?: string; // dispara evento global com payload
   actionsInline?: boolean; // renderiza ações em linha
+  actionsClass?: string; // classes extras no container de ações
   extraActions?: JSX.Element; // ações adicionais ao lado do submit
 }
 
@@ -64,6 +65,7 @@ export default function FormCreate({
   class: className = "space-y-3",
   successEvent,
   actionsInline = false,
+  actionsClass,
   extraActions,
 }: FormCreateProps) {
   const initial = useMemo(() => {
@@ -205,7 +207,11 @@ export default function FormCreate({
           )}
         </div>
       ))}
-      <div class={actionsInline ? "flex items-center gap-3" : ""}>
+      <div
+        class={`${actionsInline ? "flex items-center gap-3" : ""} ${
+          actionsClass ?? ""
+        }`}
+      >
         <button type="submit" class="btn btn-primary" disabled={loading}>
           {loading ? "Enviando..." : submitLabel}
         </button>

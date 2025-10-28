@@ -93,11 +93,15 @@ export default function HomeShell(
 
       {section === "products" && (
         <div class="flex-1 min-h-0">
-          <AdminProductsPanel
-            initialItems={productsVm?.items ?? []}
-            initialSelectedId={productsVm?.selected?.id}
-            initialProduct={productsVm?.selected ?? null}
-          />
+          <section class="h-full rounded-2xl border border-base-200 bg-base-100 p-0 shadow-sm">
+            <div class="flex h-full w-full overflow-hidden">
+              <AdminProductsPanel
+                initialItems={productsVm?.items ?? []}
+                initialSelectedId={productsVm?.selected?.id}
+                initialProduct={productsVm?.selected ?? null}
+              />
+            </div>
+          </section>
         </div>
       )}
 

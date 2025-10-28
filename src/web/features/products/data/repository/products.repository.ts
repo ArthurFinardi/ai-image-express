@@ -22,11 +22,15 @@ export class ProductsRepository implements IProductsRepository {
     const o = item as Record<string, unknown>;
     const id = String(o.id ?? o.productId ?? o.uuid ?? "");
     const title = String(o.title ?? o.name ?? "");
+    const description = (o.description as string | null | undefined) ?? null;
     const priceCents = Number(o.priceCents ?? o.price_cents ?? 0);
     const active = Boolean(o.active ?? true);
     const createdAt = (o.createdAt as string | undefined) ??
       (o.created_at as string | undefined);
     const out: ProductListItem = { id, title, priceCents, active };
+    if (description !== undefined) {
+      (out as { description?: string | null }).description = description;
+    }
     if (createdAt) (out as { createdAt?: string }).createdAt = createdAt;
     return out;
   }

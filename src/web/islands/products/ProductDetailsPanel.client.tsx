@@ -1,5 +1,4 @@
 import { useEffect, useState } from "preact/hooks";
-import FormCreate from "../ui/form/FormCreate.client.tsx";
 
 export interface ProductDetail {
   id: string;
@@ -7,6 +6,8 @@ export interface ProductDetail {
   description?: string | null;
   priceCents: number;
   active: boolean;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ProductDetailsPanelProps {
@@ -61,155 +62,78 @@ export default function ProductDetailsPanel(
     return () => globalThis.removeEventListener("products:created", onCreated);
   }, []);
 
-  const priceToInput = (cents: number) => (cents / 100).toFixed(2);
+  // no helpers needed for now
 
   return (
-    <div class="rounded-2xl border border-base-200 bg-base-100 p-5 shadow-sm">
-      {loading && (
-        <div class="flex min-h-[240px] items-center justify-center">
-          <span
-            class="fa-solid fa-spinner fa-spin text-2xl text-base-content/60"
-            aria-hidden="true"
-          />
-        </div>
-      )}
-      {error && (
-        <div class="mb-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
-          {error}
-        </div>
-      )}
-      {!loading && !product
-        ? (
-          <div class="space-y-4">
-            <h2 class="text-sm font-semibold text-base-content/70">
-              Adicionar produto
-            </h2>
-            <FormCreate
-              action="/api/admin/products"
-              headers={{ Accept: "application/json" }}
-              submitLabel="Adicionar"
-              successEvent="products:created"
-              encode="json"
-              fields={[
-                { name: "title", label: "Nome", type: "text", required: true },
-                { name: "description", label: "Descrição", type: "textarea" },
-                {
-                  name: "price",
-                  label: "Preço (R$)",
-                  type: "number",
-                  required: true,
-                  parse: (v) => Number(v ?? 0),
-                  inputProps: { step: "0.01" },
-                },
-              ]}
+    <div class="flex-1 min-h-0 px-4 py-3">
+      <div class="mx-auto max-w-3xl h-full flex flex-col">
+        {loading && (
+          <div class="flex min-h-[240px] items-center justify-center">
+            <span
+              class="fa-solid fa-spinner fa-spin text-2xl text-base-content/60"
+              aria-hidden="true"
             />
           </div>
-        )
-        : (!loading && product)
-        ? (
-          <div class="space-y-4">
-            <h2 class="text-sm font-semibold text-base-content/70">
-              Detalhes do produto
-            </h2>
-            <FormCreate
-              action={`/api/admin/products/${product.id}`}
-              method="PATCH"
-              headers={{ Accept: "application/json" }}
-              submitLabel="Salvar"
-              resetOnSuccess={false}
-              successEvent="products:updated"
-              encode="json"
-              onSuccess={(data) => {
-                try {
-                  const item =
-                    (data as { item?: ProductDetail | null })?.item ??
-                      undefined;
-                  if (item) setProduct(item);
-                } catch {
-                  /* noop */
-                }
-              }}
-              actionsInline
-              extraActions={
-                <button
-                  type="button"
-                  class="btn"
-                  onClick={async () => {
-                    setLoading(true);
-                    setError(null);
-                    try {
-                      const res = await fetch(
-                        `/api/admin/products/${product.id}/toggle`,
-                        {
-                          method: "PATCH",
-                          credentials: "include",
-                          headers: {
-                            Accept: "application/json",
-                            "content-type": "application/json",
-                          },
-                          body: JSON.stringify({ active: !product.active }),
-                        },
-                      );
-                      const data = await res.json();
-                      if (!res.ok) {
-                        throw new Error(
-                          String(data?.message || data?.error || "Falha"),
-                        );
-                      }
-                      const item = (data as { item?: ProductDetail | null })
-                        ?.item ?? undefined;
-                      if (item) {
-                        setProduct(item);
-                        try {
-                          globalThis.dispatchEvent(
-                            new CustomEvent("products:updated", {
-                              detail: { item },
-                            }),
-                          );
-                        } catch {
-                          /* noop */
-                        }
-                      }
-                    } catch (err) {
-                      setError(
-                        err instanceof Error ? err.message : "Falha inesperada",
-                      );
-                    } finally {
-                      setLoading(false);
-                    }
-                  }}
-                >
-                  {product.active ? "Desativar" : "Ativar"}
-                </button>
-              }
-              fields={[
-                {
-                  name: "title",
-                  label: "Nome",
-                  type: "text",
-                  required: true,
-                  defaultValue: product.title,
-                },
-                {
-                  name: "description",
-                  label: "Descrição",
-                  type: "textarea",
-                  defaultValue: product.description ?? "",
-                },
-                {
-                  name: "price",
-                  label: "Preço (R$)",
-                  type: "number",
-                  required: true,
-                  defaultValue: priceToInput(product.priceCents),
-                  parse: (v) => Number(v ?? 0),
-                  inputProps: { step: "0.01" },
-                },
-              ]}
-            />
+        )}
+        {!loading && error && (
+          <div class="mb-3 rounded-xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
+            {error}
           </div>
-        )
-        : null}
+        )}
+        {!loading && !product && (
+          <div class="m-auto text-base-content/60">Selecione um produto</div>
+        )}
+        {!loading && product && (
+          <>
+            {/* Header sticky */}
+            <div class="sticky top-0 z-10 bg-base-100 border-b border-base-200 pb-2">
+              <div class="flex items-center justify-between">
+                <div class="text-lg font-semibold">{product.title}</div>
+                <div class="text-xs text-base-content/60">
+                  {product.createdAt
+                    ? new Date(product.createdAt).toLocaleString()
+                    : ""}
+                </div>
+              </div>
+            </div>
+            {/* Body with portlets */}
+            <div class="flex-1 overflow-auto">
+              <div class="grid grid-cols-2 gap-3 py-3 text-sm">
+                <div class="rounded-lg border border-base-200 p-3">
+                  <div class="text-base-content/60">Preço</div>
+                  <div class="text-base-content">
+                    R$ {(product.priceCents / 100).toFixed(2)}
+                  </div>
+                </div>
+                <div class="rounded-lg border border-base-200 p-3">
+                  <div class="text-base-content/60">Status</div>
+                  <div class="flex items-center gap-2 text-base-content">
+                    <span
+                      class={`inline-block h-2.5 w-2.5 rounded-full ${
+                        product.active ? "bg-green-500" : "bg-red-500"
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{product.active ? "Ativo" : "Inativo"}</span>
+                  </div>
+                </div>
+                <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                  <div class="mb-1 text-sm font-semibold text-base-content/70">
+                    Descrição
+                  </div>
+                  <div class="text-base-content whitespace-pre-wrap">
+                    {product.description ?? "—"}
+                  </div>
+                </div>
+                <div class="rounded-lg border border-base-200 p-3 col-span-2">
+                  <div class="text-base-content/60">ID</div>
+                  <div class="text-base-content break-all">{product.id}</div>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
     </div>
   );
 }
