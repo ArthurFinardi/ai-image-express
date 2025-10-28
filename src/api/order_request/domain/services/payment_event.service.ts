@@ -1,0 +1,165 @@
+import type { SupabaseClientProvider } from "../../../../core/infra/index.ts";
+import { createRemoteLogger } from "../../../../core/logger/log.remote.ts";
+import type { LogEntry } from "../../../../core/logger/logger.types.ts";
+import { result } from "../../../../core/index.ts";
+import type { IOrderRequestRepository } from "../repositories/index.ts";
+import type {
+  FulfillmentStatus,
+  OrderRequest,
+  OrderRequestStatus,
+  UpdateOrderRequest,
+} from "../entities/index.ts";
+import { OrderFulfillmentService } from "./order_fulfillment.service.ts";
+
+type PaymentStatus = "paid" | "canceled" | "failed" | "refunded";
+
+export interface PaymentStatusEventPayload {
+  orderRequestId: string;
+  chargeId: string;
+  newStatus: PaymentStatus;
+  invoiceUrl?: string | null;
+  occurredAt?: string | null;
+}
+
+export class PaymentEventService {
+  constructor(
+    private readonly provider: SupabaseClientProvider,
+    private readonly orders: IOrderRequestRepository,
+    private readonly fulfillment: OrderFulfillmentService,
+  ) {}
+
+  private toOrderStatus(s: PaymentStatus): OrderRequestStatus {
+    return s as OrderRequestStatus;
+  }
+
+  async handleStatusEvent(
+    payload: PaymentStatusEventPayload,
+  ): Promise<{ ok: true } | { error: string }> {
+    try {
+      const logger = createRemoteLogger();
+      const recvEntry: LogEntry = {
+        level: "info",
+        message: "payments.event.received",
+        metadata: { source: "orders", ...payload },
+      };
+      await logger.log(recvEntry);
+
+      // Carrega estado atual
+      const current = result.from(
+        await this.orders.findById(payload.orderRequestId),
+      );
+      if (current.isError()) {
+        return {
+          error: current.ErrorValue().message ?? "Pedido não encontrado",
+        };
+      }
+      const entity: OrderRequest = current.SuccessValue();
+      // já no status? então apenas garantir itens e counters
+      const currentStatus: string = entity.status ?? "";
+
+      const update: UpdateOrderRequest = {
+        id: payload.orderRequestId,
+        status: this.toOrderStatus(payload.newStatus),
+        asaasInvoiceUrl: payload.invoiceUrl ?? null,
+      } as UpdateOrderRequest;
+
+      // Se pago, mover fulfillment para queued inicialmente
+      const becamePaid = payload.newStatus === "paid";
+      if (becamePaid) {
+        update.fulfillmentStatus = "queued" as FulfillmentStatus;
+      }
+
+      // Se já está no status desejado, ainda assim prosseguir para consolidar itens se pago
+      if (currentStatus !== payload.newStatus) {
+        const outcome = result.from(await this.orders.update(update));
+        if (outcome.isError()) {
+          return {
+            error: outcome.ErrorValue().message ?? "Falha ao atualizar pedido",
+          };
+        }
+      }
+
+      // Consolidar itens quando pago (idempotente)
+      if (becamePaid) {
+        await this.consolidateItemsIfMissing(payload.orderRequestId, entity);
+      }
+
+      // Atualiza counters de pagamento mínimos (status antigos/novos)
+      await this.recomputePaymentCounters([currentStatus, payload.newStatus]);
+
+      // Atualiza counters de fulfillment quando aplicável
+      if (becamePaid) {
+        await this.fulfillment.afterStatusChange(
+          payload.orderRequestId,
+          entity.fulfillmentStatus ?? null,
+          "queued",
+        );
+      }
+
+      const appliedEntry: LogEntry = {
+        level: "info",
+        message: "payments.event.applied",
+        metadata: {
+          source: "orders",
+          orderRequestId: payload.orderRequestId,
+          newStatus: payload.newStatus,
+        },
+      };
+      await logger.log(appliedEntry);
+
+      return { ok: true };
+    } catch (e) {
+      return { error: e instanceof Error ? e.message : "Erro inesperado" };
+    }
+  }
+
+  private async consolidateItemsIfMissing(
+    orderId: string,
+    entity: OrderRequest,
+  ) {
+    const client = this.provider.getClient();
+    try {
+      const existing = await client
+        .from("order_items")
+        .select("id", { count: "exact", head: true })
+        .eq("order_id", orderId);
+      const count = existing.count ?? 0;
+      if (count > 0) return; // já consolidado
+    } catch {
+      // continua tentando inserir
+    }
+    const items = Array.isArray(entity.items) ? entity.items : [];
+    if (items.length === 0) return;
+    const now = new Date().toISOString();
+    const rows = items.map((it) => ({
+      id: crypto.randomUUID(),
+      order_id: orderId,
+      product_id: it.productId,
+      title: it.title ?? "",
+      quantity: it.quantity ?? 0,
+      unit_price_cents: it.unitPriceCents ?? 0,
+      total_price_cents: it.totalPriceCents ?? 0,
+      active: true,
+      created_at: now,
+      updated_at: now,
+    }));
+    await client.from("order_items").insert(rows);
+  }
+
+  private async recomputePaymentCounters(statuses: string[]) {
+    const client = this.provider.getClient();
+    for (const s of Array.from(new Set(statuses.filter(Boolean)))) {
+      const countRes = await client
+        .from("order_requests")
+        .select("id", { count: "exact", head: true })
+        .eq("active", true)
+        .eq("status", s);
+      const total = countRes.count ?? 0;
+      await client.from("order_counters").upsert({
+        status: s,
+        total_orders: total,
+        updated_at: new Date().toISOString(),
+      }, { onConflict: "status" });
+    }
+  }
+}

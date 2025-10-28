@@ -6,7 +6,7 @@ import HomeShell from "../../../../islands/home/HomeShell.client.tsx";
 import { MarketingFooter } from "../../../../shared/components/MarketingFooter.tsx";
 
 export const HomePage = (
-  { projectName, section = "dashboard", productsVm }: HomeViewModel,
+  { projectName, section = "dashboard", productsVm, ordersVm }: HomeViewModel,
 ) => {
   const items: SidebarItem[] = [
     {
@@ -68,6 +68,7 @@ export const HomePage = (
             <HomeShell
               initialSection={section}
               productsVm={productsVm ?? null}
+              ordersVm={ordersVm ?? null}
             />
           </main>
           <MarketingFooter

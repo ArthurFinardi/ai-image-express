@@ -70,6 +70,28 @@ export class OrderItemRepository implements IOrderItemRepository {
     return result.Success<OrderItem[], AppError>(entities).unwrap();
   }
 
+  async findByOrderId(orderId: string): Promise<Result<OrderItem[], AppError>> {
+    const listOutcome = result.from(
+      await this.datasource.findByOrderId(orderId),
+    );
+    if (listOutcome.isError()) {
+      return result.Error<OrderItem[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
+    }
+
+    const entities: OrderItem[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entity = result.from(model.toEntity());
+      if (entity.isError()) {
+        return result.Error<OrderItem[], AppError>(entity.ErrorValue())
+          .unwrap();
+      }
+      entities.push(entity.SuccessValue());
+    }
+
+    return result.Success<OrderItem[], AppError>(entities).unwrap();
+  }
+
   async create(
     payload: CreateOrderItemRequest,
   ): Promise<Result<OrderItem, AppError>> {

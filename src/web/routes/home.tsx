@@ -7,6 +7,7 @@ import type {
 import { HomePage } from "../features/home/index.ts";
 import { getUserFromRequest } from "../../core/infra/auth/session.server.ts";
 import { loadProductsFeature } from "../features/products/index.ts";
+import { loadOrdersFeature } from "../features/orders/index.ts";
 
 export const handler: Handlers<HomeViewModel> = {
   async GET(req, ctx) {
@@ -67,6 +68,24 @@ export const handler: Handlers<HomeViewModel> = {
         product: product ?? undefined,
       });
       return ctx.render({ ...vm, section, productsVm });
+    }
+    if (section === "orders") {
+      const q = url.searchParams.get("q") ?? undefined;
+      const status = url.searchParams.get("status") ?? undefined;
+      const fulfillmentStatus = url.searchParams.get("fulfillmentStatus") ??
+        undefined;
+      const orderId = url.searchParams.get("orderId") ?? undefined;
+      const page = url.searchParams.get("page") ?? undefined;
+      const pageSize = url.searchParams.get("pageSize") ?? undefined;
+      const { vm: ordersVm } = await loadOrdersFeature({
+        q: q ?? undefined,
+        status: status ?? undefined,
+        fulfillmentStatus: fulfillmentStatus ?? undefined,
+        orderId: orderId ?? undefined,
+        page: page ? Number(page) : undefined,
+        pageSize: pageSize ? Number(pageSize) : undefined,
+      });
+      return ctx.render({ ...vm, section, ordersVm });
     }
     return ctx.render({ ...vm, section });
   },

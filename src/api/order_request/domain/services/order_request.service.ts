@@ -23,6 +23,16 @@ export interface OrderRequestService {
   getById(id: string): Promise<Result<OrderRequest, AppError>>;
   getByName(term: string): Promise<Result<OrderRequest[], AppError>>;
   listAll(): Promise<Result<OrderRequest[], AppError>>;
+  listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>>;
   create(payload: CreateOrderRequest): Promise<Result<OrderRequest, AppError>>;
   update(payload: UpdateOrderRequest): Promise<Result<OrderRequest, AppError>>;
   deactivate(id: string): Promise<Result<OrderRequest, AppError>>;
@@ -54,6 +64,19 @@ export class OrderRequestServiceImpl implements OrderRequestService {
 
   async listAll(): Promise<Result<OrderRequest[], AppError>> {
     return await this.repository.list();
+  }
+
+  async listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>> {
+    return await this.repository.listFiltered(params);
   }
 
   async create(

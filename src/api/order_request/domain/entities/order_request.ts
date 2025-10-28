@@ -13,6 +13,15 @@ export type OrderRequestStatus =
   | "failed"
   | "refunded";
 
+export type FulfillmentStatus =
+  | "queued"
+  | "processing"
+  | "waiting_customer"
+  | "qa"
+  | "delivered"
+  | "completed"
+  | "canceled";
+
 /**
  * Dados de um item associado ao pedido.
  * Exemplo de uso:
@@ -64,6 +73,10 @@ export interface OrderRequestSnapshot {
   asaasInvoiceUrl: string | null;
   items: OrderRequestItem[];
   notes: string | null;
+  fulfillmentStatus?: FulfillmentStatus | null;
+  assignedAgentId?: string | null;
+  dueAt?: string | null;
+  progress?: number | null;
   active: boolean;
   createdAt: string;
   updatedAt: string;
@@ -92,6 +105,10 @@ export interface CreateOrderRequest {
   notes?: string | null;
   asaasChargeId?: string | null;
   asaasInvoiceUrl?: string | null;
+  fulfillmentStatus?: FulfillmentStatus | null;
+  assignedAgentId?: string | null;
+  dueAt?: string | null;
+  progress?: number | null;
 }
 
 /**
@@ -112,6 +129,10 @@ export interface UpdateOrderRequest {
   asaasInvoiceUrl?: string | null;
   notes?: string | null;
   active?: boolean;
+  fulfillmentStatus?: FulfillmentStatus | null;
+  assignedAgentId?: string | null;
+  dueAt?: string | null;
+  progress?: number | null;
 }
 
 /**
@@ -154,6 +175,22 @@ export class OrderRequest {
 
   get notes(): string | null {
     return this.snapshot.notes;
+  }
+
+  get fulfillmentStatus(): FulfillmentStatus | null | undefined {
+    return this.snapshot.fulfillmentStatus ?? null;
+  }
+
+  get assignedAgentId(): string | null | undefined {
+    return this.snapshot.assignedAgentId ?? null;
+  }
+
+  get dueAt(): string | null | undefined {
+    return this.snapshot.dueAt ?? null;
+  }
+
+  get progress(): number | null | undefined {
+    return this.snapshot.progress ?? null;
   }
 
   get active(): boolean {
@@ -208,6 +245,10 @@ export class OrderRequest {
         asaasInvoiceUrl: sanitizeString(payload.asaasInvoiceUrl),
         notes: sanitizeString(payload.notes),
         items: payload.items.map(normalizeItem),
+        fulfillmentStatus: payload.fulfillmentStatus ?? null,
+        assignedAgentId: sanitizeString(payload.assignedAgentId),
+        dueAt: sanitizeString(payload.dueAt),
+        progress: normalizeProgress(payload.progress),
         active: true,
         createdAt: nowIso,
         updatedAt: nowIso,
@@ -259,6 +300,15 @@ export class OrderRequest {
         changes.asaasInvoiceUrl ?? this.snapshot.asaasInvoiceUrl,
       ),
       notes: sanitizeString(changes.notes ?? this.snapshot.notes),
+      fulfillmentStatus:
+        (changes.fulfillmentStatus ?? this.snapshot.fulfillmentStatus) ?? null,
+      assignedAgentId: sanitizeString(
+        changes.assignedAgentId ?? this.snapshot.assignedAgentId,
+      ),
+      dueAt: sanitizeString(changes.dueAt ?? this.snapshot.dueAt),
+      progress: normalizeProgress(
+        changes.progress ?? this.snapshot.progress ?? undefined,
+      ),
       active: changes.active ?? this.snapshot.active,
       updatedAt: clock().toISOString(),
     };
@@ -310,6 +360,61 @@ const validateCreatePayload = (
     if (validation.isError()) {
       return validation;
     }
+  }
+
+  // fulfillment (opcional na criação)
+  if (
+    payload.fulfillmentStatus !== undefined &&
+    payload.fulfillmentStatus !== null
+  ) {
+    if (!VALID_FULFILLMENT.has(payload.fulfillmentStatus)) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_INVALID_FULFILLMENT",
+          "Fulfillment invalido",
+        ),
+      );
+    }
+  }
+  if (payload.dueAt !== undefined && payload.dueAt !== null) {
+    if (!isIsoDate(payload.dueAt)) {
+      return result.Error<void, AppError>(
+        createAppError("ORDER_REQUEST_INVALID_DUE_AT", "Data dueAt invalida"),
+      );
+    }
+  }
+  if (payload.progress !== undefined && payload.progress !== null) {
+    if (
+      !Number.isInteger(payload.progress) || payload.progress < 0 ||
+      payload.progress > 100
+    ) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_INVALID_PROGRESS",
+          "Progresso deve ser 0..100",
+        ),
+      );
+    }
+  }
+
+  // A soma dos itens deve bater com o amountCents informado
+  const totalFromItems = payload.items.reduce(
+    (acc, it) => acc + (it.totalPriceCents ?? 0),
+    0,
+  );
+  if (totalFromItems !== payload.amountCents) {
+    return result.Error<void, AppError>(
+      createAppError(
+        "ORDER_REQUEST_AMOUNT_MISMATCH",
+        "Soma dos itens difere do valor total",
+        {
+          details: {
+            expected: payload.amountCents,
+            calculated: totalFromItems,
+          },
+        },
+      ),
+    );
   }
 
   return result.Success<void, AppError>(undefined);
@@ -381,6 +486,71 @@ const validateUpdatePayload = (
         createAppError(
           "ORDER_REQUEST_INVALID_AMOUNT",
           "Valor deve ser inteiro positivo",
+        ),
+      );
+    }
+
+    // Quando amountCents for atualizado, verificar consistência com os itens atuais
+    const totalFromItems = snapshot.items.reduce(
+      (acc, it) => acc + (it.totalPriceCents ?? 0),
+      0,
+    );
+    if (totalFromItems !== changes.amountCents) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_AMOUNT_MISMATCH",
+          "Soma dos itens difere do valor total",
+          {
+            details: {
+              expected: changes.amountCents,
+              calculated: totalFromItems,
+            },
+          },
+        ),
+      );
+    }
+  }
+
+  // fulfillment transitions
+  if (
+    changes.fulfillmentStatus !== undefined &&
+    changes.fulfillmentStatus !== null
+  ) {
+    if (!VALID_FULFILLMENT.has(changes.fulfillmentStatus)) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_INVALID_FULFILLMENT",
+          "Fulfillment invalido",
+        ),
+      );
+    }
+    const cur = snapshot.fulfillmentStatus ?? null;
+    const next = changes.fulfillmentStatus;
+    if (!isTransitionAllowed(cur, next)) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_INVALID_FULFILLMENT_TRANSITION",
+          `Transicao nao permitida de '${cur}' para '${next}'`,
+        ),
+      );
+    }
+  }
+  if (changes.dueAt !== undefined && changes.dueAt !== null) {
+    if (!isIsoDate(changes.dueAt)) {
+      return result.Error<void, AppError>(
+        createAppError("ORDER_REQUEST_INVALID_DUE_AT", "Data dueAt invalida"),
+      );
+    }
+  }
+  if (changes.progress !== undefined && changes.progress !== null) {
+    if (
+      !Number.isInteger(changes.progress) || changes.progress < 0 ||
+      changes.progress > 100
+    ) {
+      return result.Error<void, AppError>(
+        createAppError(
+          "ORDER_REQUEST_INVALID_PROGRESS",
+          "Progresso deve ser 0..100",
         ),
       );
     }
@@ -461,6 +631,42 @@ const isIsoDate = (value: string): boolean => {
   }
   const parsed = Date.parse(value);
   return Number.isFinite(parsed);
+};
+
+const VALID_FULFILLMENT = new Set<FulfillmentStatus>([
+  "queued",
+  "processing",
+  "waiting_customer",
+  "qa",
+  "delivered",
+  "completed",
+  "canceled",
+]);
+
+const isTransitionAllowed = (
+  current: FulfillmentStatus | null,
+  next: FulfillmentStatus,
+): boolean => {
+  // Definição simples de transições permitidas
+  const map: Record<string, FulfillmentStatus[]> = {
+    null: ["queued", "processing", "canceled"],
+    queued: ["processing", "canceled"],
+    processing: ["waiting_customer", "qa", "delivered", "canceled"],
+    waiting_customer: ["processing", "canceled"],
+    qa: ["delivered", "processing", "canceled"],
+    delivered: ["completed", "processing"],
+    completed: [],
+    canceled: [],
+  } as const;
+  const key = (current ?? "null") as keyof typeof map;
+  const allowed = map[key] ?? [];
+  return allowed.includes(next);
+};
+
+const normalizeProgress = (value?: number | null): number | null => {
+  if (value === undefined || value === null) return null;
+  const v = Math.max(0, Math.min(100, Math.trunc(value)));
+  return v;
 };
 
 const VALID_STATUS = new Set<OrderRequestStatus>([

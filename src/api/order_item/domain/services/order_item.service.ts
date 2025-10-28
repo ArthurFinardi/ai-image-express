@@ -23,6 +23,7 @@ export interface OrderItemService {
   getById(id: string): Promise<Result<OrderItem, AppError>>;
   getByName(term: string): Promise<Result<OrderItem[], AppError>>;
   listAll(): Promise<Result<OrderItem[], AppError>>;
+  listByOrder(orderId: string): Promise<Result<OrderItem[], AppError>>;
   create(payload: CreateOrderItemRequest): Promise<Result<OrderItem, AppError>>;
   update(payload: UpdateOrderItemRequest): Promise<Result<OrderItem, AppError>>;
   deactivate(id: string): Promise<Result<OrderItem, AppError>>;
@@ -54,6 +55,15 @@ export class OrderItemServiceImpl implements OrderItemService {
 
   async listAll(): Promise<Result<OrderItem[], AppError>> {
     return await this.repository.list();
+  }
+
+  async listByOrder(orderId: string): Promise<Result<OrderItem[], AppError>> {
+    const validation = validateId(orderId);
+    if (validation.isError()) {
+      return result.Error<OrderItem[], AppError>(validation.ErrorValue())
+        .unwrap();
+    }
+    return await this.repository.findByOrderId(orderId);
   }
 
   async create(

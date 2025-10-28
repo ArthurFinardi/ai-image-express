@@ -15,6 +15,15 @@ export interface IOrderRequestDatasource {
   findById(id: string): Promise<Result<OrderRequestModel, AppError>>;
   findByName(term: string): Promise<Result<OrderRequestModel[], AppError>>;
   list(): Promise<Result<OrderRequestModel[], AppError>>;
+  listFiltered(params: {
+    status?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequestModel[], AppError>>;
   insert(
     model: OrderRequestModel,
   ): Promise<Result<OrderRequestModel, AppError>>;
@@ -95,6 +104,58 @@ export class OrderRequestDatasource implements IOrderRequestDatasource {
     return mapRecordsToModels(data as OrderRequestRecord[] | null);
   }
 
+  async listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequestModel[], AppError>> {
+    let query = this.client.from(TABLE).select("*").eq("active", true);
+
+    if (params.status) {
+      query = query.eq("status", params.status);
+    }
+    if (params.customerId) {
+      query = query.eq("customer_id", params.customerId);
+    }
+    if (params.fulfillmentStatus) {
+      query = query.eq("fulfillment_status", params.fulfillmentStatus);
+    }
+    if (params.from) {
+      query = query.gte("created_at", params.from);
+    }
+    if (params.to) {
+      query = query.lte("created_at", params.to);
+    }
+    if (params.q && params.q.trim()) {
+      const term = params.q.trim();
+      // Busca por id exato se parecer UUID; caso contrário busca por notes ilike
+      const looksUuid = /^[0-9a-fA-F-]{36}$/.test(term);
+      if (looksUuid) query = query.eq("id", term);
+      else query = query.ilike("notes", `%${escapeLikePattern(term)}%`);
+    }
+    query = query.order("created_at", { ascending: false });
+    if (typeof params.limit === "number") query = query.limit(params.limit);
+    if (typeof params.offset === "number") {
+      query = query.range(
+        params.offset,
+        (params.offset + (params.limit ?? 50)) - 1,
+      );
+    }
+
+    const { data, error } = await query;
+    if (error) {
+      return result.Error<OrderRequestModel[], AppError>(
+        mapPostgrestError(error),
+      ).unwrap();
+    }
+    return mapRecordsToModels(data as OrderRequestRecord[] | null);
+  }
+
   async insert(
     model: OrderRequestModel,
   ): Promise<Result<OrderRequestModel, AppError>> {
@@ -130,6 +191,10 @@ export class OrderRequestDatasource implements IOrderRequestDatasource {
         asaas_invoice_url: record.asaas_invoice_url,
         items: record.items,
         notes: record.notes,
+        fulfillment_status: record.fulfillment_status ?? null,
+        assigned_agent_id: record.assigned_agent_id ?? null,
+        due_at: record.due_at ?? null,
+        progress: record.progress ?? null,
         active: record.active,
         updated_at: record.updated_at,
       })

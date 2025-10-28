@@ -21,6 +21,16 @@ export type {
  */
 export interface IOrderRequestViewModel {
   list(): Promise<Result<OrderRequest[], AppError>>;
+  listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>>;
   get(id: string): Promise<Result<OrderRequest, AppError>>;
   findByName(term: string): Promise<Result<OrderRequest[], AppError>>;
   create(payload: CreateOrderRequest): Promise<Result<OrderRequest, AppError>>;
@@ -33,6 +43,19 @@ export class OrderRequestViewModel implements IOrderRequestViewModel {
 
   async list(): Promise<Result<OrderRequest[], AppError>> {
     return await this.service.listAll();
+  }
+
+  async listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>> {
+    return await this.service.listFiltered(params);
   }
 
   async get(id: string): Promise<Result<OrderRequest, AppError>> {

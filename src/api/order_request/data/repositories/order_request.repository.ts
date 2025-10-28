@@ -74,6 +74,34 @@ export class OrderRequestRepository implements IOrderRequestRepository {
     return result.Success<OrderRequest[], AppError>(entities).unwrap();
   }
 
+  async listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>> {
+    const listOutcome = result.from(await this.datasource.listFiltered(params));
+    if (listOutcome.isError()) {
+      return result.Error<OrderRequest[], AppError>(listOutcome.ErrorValue())
+        .unwrap();
+    }
+    const entities: OrderRequest[] = [];
+    for (const model of listOutcome.SuccessValue()) {
+      const entityOutcome = result.from(model.toEntity());
+      if (entityOutcome.isError()) {
+        return result.Error<OrderRequest[], AppError>(
+          entityOutcome.ErrorValue(),
+        ).unwrap();
+      }
+      entities.push(entityOutcome.SuccessValue());
+    }
+    return result.Success<OrderRequest[], AppError>(entities).unwrap();
+  }
+
   async create(
     payload: CreateOrderRequest,
   ): Promise<Result<OrderRequest, AppError>> {

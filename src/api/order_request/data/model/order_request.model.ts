@@ -28,6 +28,10 @@ export interface OrderRequestRecord {
   asaas_invoice_url: string | null;
   items: OrderRequestItemRecord[];
   notes: string | null;
+  fulfillment_status: string | null;
+  assigned_agent_id: string | null;
+  due_at: string | null;
+  progress: number | null;
   active: boolean;
   created_at: string;
   updated_at: string;
@@ -61,6 +65,10 @@ export class OrderRequestModel {
         asaas_invoice_url: snapshot.asaasInvoiceUrl,
         items: snapshot.items.map(toRecordItem),
         notes: snapshot.notes,
+        fulfillment_status: snapshot.fulfillmentStatus ?? null,
+        assigned_agent_id: snapshot.assignedAgentId ?? null,
+        due_at: snapshot.dueAt ?? null,
+        progress: snapshot.progress ?? null,
         active: snapshot.active,
         created_at: snapshot.createdAt,
         updated_at: snapshot.updatedAt,
@@ -89,6 +97,12 @@ export class OrderRequestModel {
         asaasInvoiceUrl: record.asaas_invoice_url,
         items: record.items.map(fromRecordItem),
         notes: record.notes,
+        fulfillmentStatus: (record.fulfillment_status ?? null) as
+          | OrderRequest["fulfillmentStatus"]
+          | null,
+        assignedAgentId: record.assigned_agent_id,
+        dueAt: record.due_at,
+        progress: record.progress ?? undefined,
         active: record.active,
         createdAt: record.created_at,
         updatedAt: record.updated_at,

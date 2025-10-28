@@ -5,6 +5,7 @@ type RealtimeEvent =
   | { type: "conversation.updated"; data: Record<string, unknown> }
   | { type: "conversation.deleted"; data: Record<string, unknown> }
   | { type: "message.created"; data: Record<string, unknown> }
+  | { type: "order.updated"; data: Record<string, unknown> }
   | {
     type: "typing";
     data: {
@@ -107,6 +108,20 @@ export class RealtimeHub {
         this.broadcast({ type: "message.created", data });
       },
     ).subscribe();
+
+    // Orders changes (updates/inserts/deletes)
+    client.channel("realtime:public:order_requests").on(
+      "postgres_changes",
+      { event: "*", schema: "public", table: "order_requests" },
+      (payload: Record<string, unknown>) => {
+        const row = (payload["new"] ?? payload["old"]) as
+          | Record<string, unknown>
+          | undefined;
+        if (!row) return;
+        const data = normalizeOrder(row);
+        this.broadcast({ type: "order.updated", data });
+      },
+    ).subscribe();
   }
 
   emitTyping(
@@ -174,4 +189,14 @@ const normalizeMessage = (r: Record<string, unknown>) => ({
   senderRole: r["sender_role"],
   content: r["content"],
   createdAt: r["created_at"],
+});
+
+const normalizeOrder = (r: Record<string, unknown>) => ({
+  id: r["id"],
+  status: r["status"],
+  fulfillmentStatus: r["fulfillment_status"],
+  amountCents: r["amount_cents"],
+  dueAt: r["due_at"],
+  progress: r["progress"],
+  updatedAt: r["updated_at"],
 });

@@ -1290,15 +1290,25 @@ html {
   display: inline-flex;
   align-items: center;
 }
+.progress {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  height: 0.5rem;
+  border-radius: var(--rounded-box, 1rem);
+  background-color: var(--fallback-bc, oklch(var(--bc)/0.2));
+}
+.progress, .select {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+}
 .select {
   display: inline-flex;
   cursor: pointer;
   -webkit-user-select: none;
   -moz-user-select: none;
   user-select: none;
-  -webkit-appearance: none;
-  -moz-appearance: none;
-  appearance: none;
   height: 3rem;
   min-height: 3rem;
   padding-left: 1rem;
@@ -1322,6 +1332,18 @@ html {
 }
 .select[multiple] {
   height: auto;
+}
+.stats {
+  display: inline-grid;
+  border-radius: var(--rounded-box, 1rem);
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-b1, oklch(var(--b1)/var(--tw-bg-opacity)));
+  --tw-text-opacity: 1;
+  color: var(--fallback-bc, oklch(var(--bc)/var(--tw-text-opacity)));
+}
+:where(.stats) {
+  grid-auto-flow: column;
+  overflow-x: auto;
 }
 .steps .step {
   display: grid;
@@ -2122,6 +2144,46 @@ html {
     opacity: 0;
   }
 }
+.progress::-moz-progress-bar {
+  border-radius: var(--rounded-box, 1rem);
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-bc, oklch(var(--bc)/var(--tw-bg-opacity)));
+}
+.progress:indeterminate {
+  --progress-color: var(--fallback-bc, oklch(var(--bc)/1));
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--progress-color) -1%,
+    var(--progress-color) 10%,
+    transparent 10%,
+    transparent 90%
+  );
+  background-size: 200%;
+  background-position-x: 15%;
+  animation: progress-loading 5s ease-in-out infinite;
+}
+.progress::-webkit-progress-bar {
+  border-radius: var(--rounded-box, 1rem);
+  background-color: transparent;
+}
+.progress::-webkit-progress-value {
+  border-radius: var(--rounded-box, 1rem);
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-bc, oklch(var(--bc)/var(--tw-bg-opacity)));
+}
+.progress:indeterminate::-moz-progress-bar {
+  background-color: transparent;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--progress-color) -1%,
+    var(--progress-color) 10%,
+    transparent 10%,
+    transparent 90%
+  );
+  background-size: 200%;
+  background-position-x: 15%;
+  animation: progress-loading 5s ease-in-out infinite;
+}
 @keyframes progress-loading {
   50% {
     background-position-x: -115%;
@@ -2199,6 +2261,17 @@ html {
   to {
     background-position: -50%;
   }
+}
+:where(.stats) > :not([hidden]) ~ :not([hidden]) {
+  --tw-divide-x-reverse: 0;
+  --tw-divide-y-reverse: 0;
+  border-width: calc(0px * (1 - var(--tw-divide-y-reverse)))
+    calc(1px * var(--tw-divide-x-reverse))
+    calc(0px * var(--tw-divide-y-reverse))
+    calc(1px * (1 - var(--tw-divide-x-reverse)));
+}
+:is([dir="rtl"] .stats > :not([hidden]) ~ :not([hidden])) {
+  --tw-divide-x-reverse: 1;
 }
 .steps .step:before {
   top: 0;
@@ -3199,6 +3272,9 @@ html {
 .min-w-\[220px\] {
   min-width: 220px;
 }
+.min-w-full {
+  min-width: 100%;
+}
 .max-w-2xl {
   max-width: 42rem;
 }
@@ -3360,6 +3436,9 @@ html {
 .break-all {
   word-break: break-all;
 }
+.rounded {
+  border-radius: 0.25rem;
+}
 .rounded-2xl {
   border-radius: 1rem;
 }
@@ -3439,6 +3518,9 @@ html {
   --tw-bg-opacity: 1;
   background-color: var(--fallback-b2, oklch(var(--b2)/var(--tw-bg-opacity)));
 }
+.bg-base-200\/40 {
+  background-color: var(--fallback-b2, oklch(var(--b2)/0.4));
+}
 .bg-base-200\/50 {
   background-color: var(--fallback-b2, oklch(var(--b2)/0.5));
 }
@@ -3458,6 +3540,10 @@ html {
 .bg-green-500 {
   --tw-bg-opacity: 1;
   background-color: rgb(34 197 94/var(--tw-bg-opacity));
+}
+.bg-primary {
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-p, oklch(var(--p)/var(--tw-bg-opacity)));
 }
 .bg-red-500 {
   --tw-bg-opacity: 1;
@@ -3642,6 +3728,11 @@ html {
 .text-right {
   text-align: right;
 }
+.font-mono {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono,
+    Courier New, monospace;
+}
 .font-sans {
   font-family:
     ui-sans-serif, system-ui, sans-serif, Apple Color Emoji, Segoe UI Emoji,
@@ -3761,6 +3852,10 @@ html {
 .text-primary {
   --tw-text-opacity: 1;
   color: var(--fallback-p, oklch(var(--p)/var(--tw-text-opacity)));
+}
+.text-red-600 {
+  --tw-text-opacity: 1;
+  color: rgb(220 38 38/var(--tw-text-opacity));
 }
 .text-secondary {
   --tw-text-opacity: 1;
@@ -3963,6 +4058,9 @@ html {
   --tw-bg-opacity: 1;
   background-color: var(--fallback-b2, oklch(var(--b2)/var(--tw-bg-opacity)));
 }
+.hover\:bg-base-200\/50:hover {
+  background-color: var(--fallback-b2, oklch(var(--b2)/0.5));
+}
 .hover\:bg-base-200\/60:hover {
   background-color: var(--fallback-b2, oklch(var(--b2)/0.6));
 }
@@ -4096,6 +4194,9 @@ html {
   .md\:hidden {
     display: none;
   }
+  .md\:w-64 {
+    width: 16rem;
+  }
 }
 @media (min-width: 1024px) {
   .lg\:col-span-1 {
@@ -4103,6 +4204,9 @@ html {
   }
   .lg\:col-span-2 {
     grid-column: span 2/span 2;
+  }
+  .lg\:col-span-3 {
+    grid-column: span 3/span 3;
   }
   .lg\:col-span-4 {
     grid-column: span 4/span 4;

@@ -1,5 +1,6 @@
 import type { HomeGreeting } from "../../domain/entities/home.entity.ts";
 import type { ProductsViewModel } from "../../../products/presenter/model/products.model.ts";
+import type { OrdersViewModel } from "../../../orders/presenter/model/orders.model.ts";
 
 export type HomeSection =
   | "dashboard"
@@ -22,4 +23,5 @@ export interface HomeViewModel {
   formLinks: HomeFormLinks;
   section?: HomeSection;
   productsVm?: ProductsViewModel;
+  ordersVm?: OrdersViewModel;
 }

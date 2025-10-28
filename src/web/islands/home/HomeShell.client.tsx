@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import type { HomeSection } from "../../features/home/presenter/model/home.model.ts";
 import DashboardPanel from "./DashboardPanel.client.tsx";
-import { HomeOrdersPanel } from "../../features/home/presenter/components/home.panel.orders.tsx";
+// import { HomeOrdersPanel } from "../../features/home/presenter/components/home.panel.orders.tsx";
+import OrdersPanel from "../orders/OrdersPanel.client.tsx";
 import { HomeChatPanel } from "../../features/home/presenter/components/home.panel.chat.tsx";
 import { HomeSettingsPanel } from "../../features/home/presenter/components/home.panel.settings.tsx";
 import AdminProductsPanel from "../products/AdminProductsPanel.client.tsx";
@@ -25,13 +26,54 @@ type ProductsVm = {
   selected?: ProductDetail | null;
 } | null;
 
+type OrdersVm = {
+  q?: string;
+  status?: string;
+  fulfillmentStatus?: string;
+  page: number;
+  pageSize: number;
+  counters: Array<{ status: string; total: number }>;
+  items: Array<{
+    id: string;
+    status: string;
+    fulfillmentStatus?: string | null;
+    amountCents: number;
+    notes?: string | null;
+    createdAt: string;
+    updatedAt: string;
+  }>;
+  selectedId?: string;
+  detail?: {
+    order: {
+      id: string;
+      status: string;
+      fulfillmentStatus?: string | null;
+      amountCents: number;
+      notes?: string | null;
+      createdAt: string;
+      updatedAt: string;
+    };
+    items: Array<{
+      id: string;
+      title: string;
+      quantity: number;
+      unitPriceCents: number;
+      totalPriceCents: number;
+      active: boolean;
+      createdAt: string;
+      updatedAt: string;
+    }>;
+  } | null;
+} | null;
+
 interface Props {
   initialSection: HomeSection;
   productsVm?: ProductsVm;
+  ordersVm?: OrdersVm;
 }
 
 export default function HomeShell(
-  { initialSection, productsVm = null }: Props,
+  { initialSection, productsVm = null, ordersVm = null }: Props,
 ) {
   const [section, setSection] = useState<HomeSection>(initialSection);
 
@@ -106,14 +148,23 @@ export default function HomeShell(
       )}
 
       {section === "orders" && (
-        <HomeColumns>
-          <HomeColumn span={4}>
-            <HomeOrdersPanel />
-          </HomeColumn>
-          <HomeColumn span={8}>
-            <div class="h-full" />
-          </HomeColumn>
-        </HomeColumns>
+        <div class="flex-1 min-h-0">
+          <section class="h-full rounded-2xl border border-base-200 bg-base-100 p-0 shadow-sm">
+            <div class="flex h-full w-full overflow-hidden">
+              <OrdersPanel
+                initialItems={ordersVm?.items ?? []}
+                initialCounters={ordersVm?.counters ?? []}
+                initialQ={ordersVm?.q ?? ""}
+                initialStatus={ordersVm?.status ?? ""}
+                initialFulfillmentStatus={ordersVm?.fulfillmentStatus ?? ""}
+                initialPage={ordersVm?.page ?? 1}
+                initialPageSize={ordersVm?.pageSize ?? 10}
+                initialSelectedId={ordersVm?.selectedId}
+                initialDetail={ordersVm?.detail ?? null}
+              />
+            </div>
+          </section>
+        </div>
       )}
 
       {section === "chat" && (

@@ -4,6 +4,8 @@
 
 import * as $_app from "./routes/_app.tsx";
 import * as $_middleware from "./routes/_middleware.ts";
+import * as $account_orders from "./routes/account/orders.tsx";
+import * as $account_orders_id_ from "./routes/account/orders/[id].tsx";
 import * as $api_admin_chat_conversations from "./routes/api/admin/chat/conversations.ts";
 import * as $api_admin_chat_presence from "./routes/api/admin/chat/presence.ts";
 import * as $api_admin_chat_reads from "./routes/api/admin/chat/reads.ts";
@@ -11,6 +13,7 @@ import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
 import * as $api_admin_dashboard from "./routes/api/admin/dashboard.ts";
+import * as $api_admin_orders_stream from "./routes/api/admin/orders/stream.ts";
 import * as $api_admin_products from "./routes/api/admin/products.ts";
 import * as $api_admin_products_id_ from "./routes/api/admin/products/[id].ts";
 import * as $api_admin_products_id_toggle from "./routes/api/admin/products/[id]/toggle.ts";
@@ -50,6 +53,7 @@ import * as $home_HomeShell_client from "./islands/home/HomeShell.client.tsx";
 import * as $layout_Sidebar_client from "./islands/layout/Sidebar.client.tsx";
 import * as $navbar_ResponsiveNavbar_client from "./islands/navbar/ResponsiveNavbar.client.tsx";
 import * as $navbar_types from "./islands/navbar/types.ts";
+import * as $orders_OrdersPanel_client from "./islands/orders/OrdersPanel.client.tsx";
 import * as $products_AdminProductsPanel_client from "./islands/products/AdminProductsPanel.client.tsx";
 import * as $products_ProductDetailsPanel_client from "./islands/products/ProductDetailsPanel.client.tsx";
 import * as $products_ProductsTablePanel_client from "./islands/products/ProductsTablePanel.client.tsx";
@@ -61,6 +65,8 @@ const manifest = {
   routes: {
     "./routes/_app.tsx": $_app,
     "./routes/_middleware.ts": $_middleware,
+    "./routes/account/orders.tsx": $account_orders,
+    "./routes/account/orders/[id].tsx": $account_orders_id_,
     "./routes/api/admin/chat/conversations.ts": $api_admin_chat_conversations,
     "./routes/api/admin/chat/presence.ts": $api_admin_chat_presence,
     "./routes/api/admin/chat/reads.ts": $api_admin_chat_reads,
@@ -68,6 +74,7 @@ const manifest = {
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
     "./routes/api/admin/dashboard.ts": $api_admin_dashboard,
+    "./routes/api/admin/orders/stream.ts": $api_admin_orders_stream,
     "./routes/api/admin/products.ts": $api_admin_products,
     "./routes/api/admin/products/[id].ts": $api_admin_products_id_,
     "./routes/api/admin/products/[id]/toggle.ts": $api_admin_products_id_toggle,
@@ -110,6 +117,7 @@ const manifest = {
     "./islands/navbar/ResponsiveNavbar.client.tsx":
       $navbar_ResponsiveNavbar_client,
     "./islands/navbar/types.ts": $navbar_types,
+    "./islands/orders/OrdersPanel.client.tsx": $orders_OrdersPanel_client,
     "./islands/products/AdminProductsPanel.client.tsx":
       $products_AdminProductsPanel_client,
     "./islands/products/ProductDetailsPanel.client.tsx":

@@ -46,6 +46,25 @@ export const createOrderItemApi = (
     );
   });
 
+  app.get("/by_order", async (c: Context) => {
+    const orderId = c.req.query("orderId") ?? "";
+    if (!orderId) {
+      return respondError(
+        c,
+        createAppError(
+          "ORDER_ITEM_INVALID_ORDER",
+          "Parâmetro orderId é obrigatório",
+        ),
+      );
+    }
+    const outcome = await viewModel.listByOrder(orderId);
+    return handleResult<OrderItem[]>(
+      c,
+      outcome,
+      (list) => list.map((item) => toOrderItemJson(item.toSnapshot())),
+    );
+  });
+
   app.get("/search", async (c: Context) => {
     const term = c.req.query("name") ?? c.req.query("q") ?? "";
     const outcome = await viewModel.findByName(term);

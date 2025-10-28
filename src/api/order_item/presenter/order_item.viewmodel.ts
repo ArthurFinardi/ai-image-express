@@ -21,6 +21,7 @@ export type {
  */
 export interface IOrderItemViewModel {
   list(): Promise<Result<OrderItem[], AppError>>;
+  listByOrder(orderId: string): Promise<Result<OrderItem[], AppError>>;
   get(id: string): Promise<Result<OrderItem, AppError>>;
   findByName(term: string): Promise<Result<OrderItem[], AppError>>;
   create(payload: CreateOrderItemRequest): Promise<Result<OrderItem, AppError>>;
@@ -33,6 +34,10 @@ export class OrderItemViewModel implements IOrderItemViewModel {
 
   async list(): Promise<Result<OrderItem[], AppError>> {
     return await this.service.listAll();
+  }
+
+  async listByOrder(orderId: string): Promise<Result<OrderItem[], AppError>> {
+    return await this.service.listByOrder(orderId);
   }
 
   async get(id: string): Promise<Result<OrderItem, AppError>> {

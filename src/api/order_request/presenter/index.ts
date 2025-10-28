@@ -13,6 +13,8 @@ import {
   OrderRequestViewModel,
 } from "./order_request.viewmodel.ts";
 import { createOrderRequestApi } from "./order_request.api.ts";
+import { OrderFulfillmentService } from "../domain/services/order_fulfillment.service.ts";
+import { PaymentEventService } from "../domain/services/payment_event.service.ts";
 
 export interface OrderRequestModuleBindings {
   datasource: OrderRequestDatasource;
@@ -31,7 +33,13 @@ export const createOrderRequestModule = (
   );
   const service: OrderRequestService = new OrderRequestServiceImpl(repository);
   const viewModel: IOrderRequestViewModel = new OrderRequestViewModel(service);
-  const api = createOrderRequestApi(viewModel);
+  const fulfillment = new OrderFulfillmentService(provider);
+  const paymentEvents = new PaymentEventService(
+    provider,
+    repository,
+    fulfillment,
+  );
+  const api = createOrderRequestApi(viewModel, fulfillment, paymentEvents);
 
   return {
     datasource,

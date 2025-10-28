@@ -17,6 +17,16 @@ export interface IOrderRequestRepository {
   findById(id: string): Promise<Result<OrderRequest, AppError>>;
   findByName(term: string): Promise<Result<OrderRequest[], AppError>>;
   list(): Promise<Result<OrderRequest[], AppError>>;
+  listFiltered(params: {
+    status?: string;
+    fulfillmentStatus?: string;
+    customerId?: string;
+    from?: string;
+    to?: string;
+    q?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<Result<OrderRequest[], AppError>>;
   create(payload: CreateOrderRequest): Promise<Result<OrderRequest, AppError>>;
   update(payload: UpdateOrderRequest): Promise<Result<OrderRequest, AppError>>;
   deactivate(id: string): Promise<Result<OrderRequest, AppError>>;

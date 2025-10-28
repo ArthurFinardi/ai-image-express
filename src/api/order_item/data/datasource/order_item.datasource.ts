@@ -11,6 +11,7 @@ export interface IOrderItemDatasource {
   findById(id: string): Promise<Result<OrderItemModel, AppError>>;
   findByName(term: string): Promise<Result<OrderItemModel[], AppError>>;
   list(): Promise<Result<OrderItemModel[], AppError>>;
+  findByOrderId(orderId: string): Promise<Result<OrderItemModel[], AppError>>;
   insert(model: OrderItemModel): Promise<Result<OrderItemModel, AppError>>;
   update(model: OrderItemModel): Promise<Result<OrderItemModel, AppError>>;
 }
@@ -68,6 +69,24 @@ export class OrderItemDatasource implements IOrderItemDatasource {
     const { data, error } = await this.client
       .from(TABLE)
       .select("*")
+      .eq("active", true)
+      .order("created_at", { ascending: true });
+
+    if (error) {
+      return result.Error<OrderItemModel[], AppError>(mapPostgrestError(error))
+        .unwrap();
+    }
+
+    return mapRecordsToModels(data as OrderItemRecord[]);
+  }
+
+  async findByOrderId(
+    orderId: string,
+  ): Promise<Result<OrderItemModel[], AppError>> {
+    const { data, error } = await this.client
+      .from(TABLE)
+      .select("*")
+      .eq("order_id", orderId)
       .eq("active", true)
       .order("created_at", { ascending: true });
 
