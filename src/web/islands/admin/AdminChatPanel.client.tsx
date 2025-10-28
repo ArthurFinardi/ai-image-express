@@ -11,6 +11,7 @@ type ConversationItem = {
   archived?: boolean;
   status?: Status;
   lastMessageAt?: string | null;
+  readAt?: string | null;
   createdAt?: string | null;
   createdByUserId?: string | null;
   assignedAgentId?: string | null;
@@ -97,6 +98,17 @@ export default function AdminChatPanel() {
           lastMessageAt: (d.lastMessageAt ?? d.last_message_at ?? null) as
             | string
             | null,
+          readAt: (() => {
+            const rr = (d as Record<string, unknown>)["reads"] as
+              | unknown[]
+              | undefined;
+            if (Array.isArray(rr) && rr.length > 0) {
+              const r0 = rr[0] as Record<string, unknown>;
+              const v = r0["last_seen_at"] ?? r0["lastSeenAt"];
+              return v ? String(v) : null;
+            }
+            return null;
+          })(),
           createdAt: (d.createdAt ?? d.created_at ?? null) as string | null,
           createdByUserId:
             (d.createdByUserId ?? d.created_by_user_id ?? null) as
@@ -430,20 +442,30 @@ export default function AdminChatPanel() {
   // Unread indicators
   const lastSeenKey = (id: string) => `admin.chat.lastSeen:${id}`;
   const markSeen = (id: string) => {
+    const nowIso = new Date().toISOString();
     try {
-      localStorage.setItem(lastSeenKey(id), new Date().toISOString());
+      localStorage.setItem(lastSeenKey(id), nowIso);
     } catch {
       /* noop */
     }
+    // Atualiza estado local com leitura do servidor (imediata)
+    setItems((arr) =>
+      arr.map((x) => x.id === id ? { ...x, readAt: nowIso } : x)
+    );
   };
   const hasUnread = (it: ConversationItem): boolean => {
+    if (!it.lastMessageAt) return false;
+    const lm = new Date(it.lastMessageAt).getTime();
+    if (it.readAt) {
+      const ra = new Date(it.readAt).getTime();
+      return lm > ra;
+    }
     try {
-      if (!it.lastMessageAt) return false;
       const v = localStorage.getItem(lastSeenKey(it.id));
       if (!v) return true;
-      return new Date(it.lastMessageAt).getTime() > new Date(v).getTime();
+      return lm > new Date(v).getTime();
     } catch {
-      return false;
+      return true;
     }
   };
 

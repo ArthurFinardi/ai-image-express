@@ -13,6 +13,7 @@ export interface ListParams {
   userEmail?: string;
   q?: string;
   currentUserEmail?: string | null;
+  currentUserId?: string | null;
   reqAuth?: string | null;
 }
 
@@ -26,7 +27,7 @@ export class AdminConversationsService {
     // Embed última mensagem (1) para cada conversa
     rest.searchParams.set(
       "select",
-      "*,messages:chat_conversation_messages(content,created_at,sender_role)",
+      "*,messages:chat_conversation_messages(content,created_at,sender_role),reads:chat_conversation_reads(last_seen_at,user_id)",
     );
     rest.searchParams.set("active", "eq.true");
     rest.searchParams.set("archived", `eq.${Boolean(params.archived)}`);
@@ -318,6 +319,12 @@ export class AdminConversationsService {
     rest.searchParams.append("order", "created_at.desc");
     rest.searchParams.set("messages.order", "created_at.desc");
     rest.searchParams.set("messages.limit", "1");
+    // Embed de leituras (read receipts) do agente atual
+    if (params.currentUserId) {
+      rest.searchParams.set("reads.user_id", `eq.${params.currentUserId}`);
+    }
+    rest.searchParams.set("reads.order", "last_seen_at.desc");
+    rest.searchParams.set("reads.limit", "1");
     rest.searchParams.set("limit", String(params.limit ?? 30));
 
     return await this.repo.listByUrl(rest, { serviceKey });

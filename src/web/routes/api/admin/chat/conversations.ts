@@ -33,6 +33,7 @@ export const handler: Handlers = {
       userEmail: url.searchParams.get("userEmail") ?? undefined,
       q: (url.searchParams.get("q") ?? undefined)?.trim(),
       currentUserEmail: user.email ?? null,
+      currentUserId: user.id,
       reqAuth: req.headers.get("authorization"),
     });
     return new Response(JSON.stringify(items), {

@@ -7,7 +7,7 @@ responsabilidades, alinhado ao Fresh (SSR + Islands) e ao Deno Deploy.
 
 - SSR por padrão (Fresh), com Islands apenas para interatividade pontual.
 - Módulos de domínio coesos (features), com separação clara entre domínio
-  (regras), data (adaptações) e view (UI SSR).
+  (regras), data (adaptações) e presenter (UI SSR).
 - Rotas finas (routes/) que apenas orquestram SSR e compõem pages/islands.
 - Assets estáticos e conteúdo importável (JSON) sem uso de FS em runtime.
 - Build e deploy reproduzíveis via CI/CD (GitHub Actions → Deno Deploy).
@@ -32,11 +32,11 @@ responsabilidades, alinhado ao Fresh (SSR + Islands) e ao Deno Deploy.
     - `data/` — implementações dos repositórios (adapters)
       - Consumem `src/core/infra` (ex.: HTTP) e/ou importam JSON estáticos
       - Não contêm código de UI
-    - `view/` — UI SSR do domínio
-      - `*.model.ts` — tipos das props (serializáveis) das views
-      - `*.viewmodel.ts` — mapeia domain/service → props serializáveis
-      - `*.page.tsx` — página SSR da feature (compõe UI e injeta islands quando
-        necessário)
+    - `presenter/` — UI SSR do domínio
+      - `model/` — tipos das props (serializáveis) das views (ex.: `*.model.ts`)
+      - `viewmodel/` — mapeia domain/service → props serializáveis
+      - `page/` — página SSR da feature (compõe UI e injeta islands quando
+        necessário) (ex.: `*.page.tsx`)
       - `components/` — componentes SSR presentacionais do domínio (sem hooks do
         cliente)
     - `index.ts` — fábricas de composição (repo → service → viewmodel) e
@@ -57,6 +57,11 @@ responsabilidades, alinhado ao Fresh (SSR + Islands) e ao Deno Deploy.
   - JSONs consumidos pelo web devem ser importados como módulo
     (`with { type: "json" }`).
 
+- `src/web/shared/`
+  - Componentes SSR compartilhados do módulo web, estilos fonte (Tailwind) e
+    configurações específicas de UI do web. Não conter lógica específica de
+    features.
+
 - `src/web/main.ts` e `src/web/main.tsx`
   - `main.ts`: entrypoint do servidor do Fresh (SSR) — usado no Deploy.
   - `main.tsx`: App Shell (HTML base — `<head>`, CSS, scripts de tema, etc.).
@@ -73,7 +78,7 @@ responsabilidades, alinhado ao Fresh (SSR + Islands) e ao Deno Deploy.
 ## Fluxo de Dados (SSR)
 
 1. A rota chama o loader da feature (ex.: `loadChatFeature()`), que compõe:
-   - repository (data) → service (domain) → viewmodel (view)
+   - repository (data) → service (domain) → viewmodel (presenter)
 2. A rota recebe `{ Page, vm }` e renderiza `<Page {...vm} />`.
 3. A `Page` (SSR) pode injetar islands conforme necessário (ex.: LoginModal).
 4. O HTML é servido pelo servidor do Fresh; as islands são hidratadas no cliente

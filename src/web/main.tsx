@@ -171,7 +171,30 @@ export const App = ({ children }: AppProps) => (
             Deno.env.get("GITHUB_SHA"))) ||
           Date.now().toString();
         const href = `/shared/tailwind.css?v=${ver}`;
-        return <link rel="stylesheet" href={href} />;
+        return (
+          <>
+            <link rel="stylesheet" href={href} />
+            {/* Favicons */}
+            <link rel="icon" href={`/favicon.ico?v=${ver}`} sizes="any" />
+            <link
+              rel="icon"
+              type="image/png"
+              sizes="32x32"
+              href={`/favicon-32x32.png?v=${ver}`}
+            />
+            <link
+              rel="icon"
+              type="image/png"
+              sizes="16x16"
+              href={`/favicon-16x16.png?v=${ver}`}
+            />
+            <link
+              rel="apple-touch-icon"
+              sizes="180x180"
+              href={`/apple-touch-icon.png?v=${ver}`}
+            />
+          </>
+        );
       })()}
       <link
         rel="stylesheet"
