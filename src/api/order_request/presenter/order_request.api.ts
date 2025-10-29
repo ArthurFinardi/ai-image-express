@@ -152,7 +152,26 @@ export const createOrderRequestApi = (
       // verificação simples de segredo compartilhado
       const secret = Deno.env.get("PAYMENT_EVENTS_SECRET") ?? "";
       const provided = c.req.header("x-payments-signature") ?? "";
-      if (!secret || provided !== secret) {
+      // Admin fallback via Authorization
+      const authHeader = c.req.header("authorization") ?? "";
+      const expectedAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ??
+        (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+          ? `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`
+          : "");
+      const authorized = (secret && provided === secret) ||
+        (!!expectedAuth && authHeader === expectedAuth);
+      try {
+        console.log("[edge][payments] auth", {
+          hasSecret: Boolean(secret),
+          provided: Boolean(provided),
+          hasAuthHeader: Boolean(authHeader),
+          hasExpectedAuth: Boolean(expectedAuth),
+          authorized,
+        });
+      } catch (_e) {
+        /* ignore log error */
+      }
+      if (!authorized) {
         return new Response("Unauthorized", { status: 401 });
       }
       const body = await c.req.json().catch(
@@ -182,6 +201,11 @@ export const createOrderRequestApi = (
         return c.json({ error: "newStatus inválido" }, { status: 400 });
       }
       const ns = newStatus as "paid" | "canceled" | "failed" | "refunded";
+      try {
+        console.log("[edge][payments] apply", { orderRequestId, chargeId, ns });
+      } catch (_e) {
+        /* ignore log error */
+      }
       const res = await payments.handleStatusEvent({
         orderRequestId,
         chargeId,
@@ -189,6 +213,11 @@ export const createOrderRequestApi = (
         invoiceUrl,
         occurredAt,
       });
+      try {
+        console.log("[edge][payments] outcome", res);
+      } catch (_e) {
+        /* ignore log error */
+      }
       if ("error" in res) return c.json(res, { status: 400 });
       return c.json(res, { status: 200 });
     } catch (e) {

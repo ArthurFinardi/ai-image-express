@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 const formatBRL = (cents: number): string =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -181,6 +181,37 @@ export default function OrdersPanel(
     void reloadOrdersList();
   };
 
+  const [payLoading, setPayLoading] = useState<string | null>(null);
+
+  const updatePayment = async (
+    status: "paid" | "canceled" | "failed" | "refunded",
+  ) => {
+    if (!selectedId) return;
+    try {
+      setPayLoading(status);
+      const res = await fetch(
+        `/api/admin/orders/${encodeURIComponent(selectedId)}/payment`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            Accept: "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ status }),
+        },
+      );
+      if (res.ok) {
+        await reloadOrdersList();
+        await selectOrder(selectedId);
+      }
+    } catch {
+      /* noop */
+    } finally {
+      setPayLoading(null);
+    }
+  };
+
   // Ferramentas → Exportar CSV
   const exportCsv = () => {
     const rows = [
@@ -276,6 +307,152 @@ export default function OrdersPanel(
   const [selectedUser, setSelectedUser] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [addError, setAddError] = useState<string>("");
+
+  // Editar pedido
+  const [editOpen, setEditOpen] = useState(false);
+  const [editSaving, setEditSaving] = useState(false);
+  const [editNotes, setEditNotes] = useState<string>("");
+  type EditBase = { id: string; quantity: number; unitPriceCents: number };
+  const editInitRef = useRef<EditBase[]>([]);
+  const [editItems, setEditItems] = useState<
+    Array<
+      { id: string; title: string; quantity: number; unitPriceCents: number }
+    >
+  >([]);
+  const [editNewProducts, setEditNewProducts] = useState<
+    Array<
+      { productId: string; title: string; priceCents: number; quantity: number }
+    >
+  >([]);
+  const initEditFromDetail = () => {
+    if (!detail) return;
+    setEditNotes(detail.order.notes ?? "");
+    const items = (detail.items ?? []).map((it) => ({
+      id: String(it.id),
+      title: String(it.title ?? ""),
+      quantity: Number(it.quantity ?? 1),
+      unitPriceCents: Number(it.unitPriceCents ?? 0),
+    }));
+    editInitRef.current = items.map((i) => ({
+      id: i.id,
+      quantity: i.quantity,
+      unitPriceCents: i.unitPriceCents,
+    }));
+    setEditItems(items);
+    setEditNewProducts([]);
+  };
+  useEffect(() => {
+    if (editOpen && detail && selectedId && detail.order.id === selectedId) {
+      initEditFromDetail();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editOpen, detail?.order?.id]);
+
+  const addNewProductToEdit = (
+    p: { id: string; title: string; priceCents: number },
+  ) => {
+    setEditNewProducts((arr) => {
+      const idx = arr.findIndex((x) => x.productId === p.id);
+      if (idx >= 0) {
+        const next = [...arr];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+        return next;
+      }
+      return [...arr, {
+        productId: p.id,
+        title: p.title,
+        priceCents: p.priceCents,
+        quantity: 1,
+      }];
+    });
+  };
+  const updateEditItemQty = (id: string, qty: number) => {
+    setEditItems((arr) =>
+      arr.map((x) =>
+        x.id === id ? { ...x, quantity: Math.max(1, Math.floor(qty)) } : x
+      )
+    );
+  };
+  const removeEditItem = (id: string) => {
+    setEditItems((arr) => arr.filter((x) => x.id !== id));
+  };
+  const updateEditNewQty = (pid: string, qty: number) => {
+    setEditNewProducts((arr) =>
+      arr.map((x) =>
+        x.productId === pid
+          ? { ...x, quantity: Math.max(1, Math.floor(qty)) }
+          : x
+      )
+    );
+  };
+  const removeEditNew = (pid: string) => {
+    setEditNewProducts((arr) => arr.filter((x) => x.productId !== pid));
+  };
+
+  const saveEdit = async () => {
+    if (!selectedId) return;
+    try {
+      setEditSaving(true);
+      // compute diffs
+      const initMap = new Map<string, EditBase>(
+        editInitRef.current.map((i: EditBase) => [i.id, i] as const),
+      );
+      const currentIds = new Set(editItems.map((i) => i.id));
+      const itemsRemove: string[] = [];
+      const itemsUpdate: Array<
+        { id: string; quantity?: number; unitPriceCents?: number }
+      > = [];
+      for (const init of editInitRef.current) {
+        if (!currentIds.has(init.id)) itemsRemove.push(init.id);
+      }
+      for (const it of editItems) {
+        const base = initMap.get(it.id);
+        if (
+          base &&
+          (base.quantity !== it.quantity ||
+            base.unitPriceCents !== it.unitPriceCents)
+        ) {
+          itemsUpdate.push({
+            id: it.id,
+            quantity: it.quantity,
+            unitPriceCents: it.unitPriceCents,
+          });
+        }
+      }
+      const itemsAdd = editNewProducts.map((p) => ({
+        productId: p.productId,
+        title: p.title,
+        quantity: p.quantity,
+        unitPriceCents: p.priceCents,
+      }));
+      const res = await fetch(
+        `/api/admin/orders/${encodeURIComponent(selectedId)}`,
+        {
+          method: "PATCH",
+          headers: {
+            "content-type": "application/json",
+            Accept: "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({
+            notes: editNotes,
+            itemsAdd,
+            itemsUpdate,
+            itemsRemove,
+          }),
+        },
+      );
+      if (res.ok) {
+        setEditOpen(false);
+        await selectOrder(selectedId);
+        await reloadOrdersList();
+      }
+    } catch {
+      /* noop */
+    } finally {
+      setEditSaving(false);
+    }
+  };
 
   // Linha do tempo — mapeamento semântico
   type LogEntry = {
@@ -772,6 +949,98 @@ export default function OrdersPanel(
               </button>
               <button
                 type="button"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                disabled={!selectedId}
+                onClick={() => {
+                  if (!selectedId) return;
+                  if (!detail || detail.order.id !== selectedId) {
+                    void selectOrder(selectedId);
+                  }
+                  setEditOpen(true);
+                }}
+              >
+                Editar
+              </button>
+              {/* Pagamento */}
+              <div class="ml-2 inline-flex items-center gap-1">
+                <span class="text-base-content/60">Pagamento:</span>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!selectedId || payLoading !== null}
+                  onClick={() => void updatePayment("paid")}
+                  title="Marcar como Pago"
+                >
+                  {payLoading === "paid"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-circle-check"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!selectedId || payLoading !== null}
+                  onClick={() => void updatePayment("canceled")}
+                  title="Cancelar pagamento"
+                >
+                  {payLoading === "canceled"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : <span class="fa-solid fa-ban" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!selectedId || payLoading !== null}
+                  onClick={() => void updatePayment("failed")}
+                  title="Marcar como Falhou"
+                >
+                  {payLoading === "failed"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : <span class="fa-solid fa-xmark" aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!selectedId || payLoading !== null}
+                  onClick={() => void updatePayment("refunded")}
+                  title="Marcar como Reembolsado"
+                >
+                  {payLoading === "refunded"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-rotate-left"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+              </div>
+              <button
+                type="button"
                 class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
                 onClick={() =>
                   setViewMode((m) => (m === "table" ? "list" : "table"))}
@@ -1070,15 +1339,15 @@ export default function OrdersPanel(
                       </>
                     )}
                   </section>
-                  <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-2">
-                    <div class="text-sm font-semibold text-base-content/70 mb-2">
+                  <section class="rounded-xl border border-base-200 bg-base-100 p-0 lg:col-span-2 flex min-h-0 flex-col">
+                    <div class="px-4 pt-4 pb-2 text-sm font-semibold text-base-content/70">
                       Itens do Pedido
                     </div>
-                    <div class="overflow-auto rounded-xl border border-base-200">
-                      <table class="min-w-full text-sm">
+                    <div class="flex-1 min-h-0 overflow-auto">
+                      <table class="w-full text-sm">
                         <thead class="bg-base-200 text-left">
                           <tr>
-                            <th class="px-3 py-2">Título</th>
+                            <th class="px-3 py-2">Nome</th>
                             <th class="px-3 py-2">Qtd</th>
                             <th class="px-3 py-2">Unitário</th>
                             <th class="px-3 py-2">Total</th>
@@ -1096,7 +1365,7 @@ export default function OrdersPanel(
                             </tr>
                           )}
                           {detail.items.map((it) => (
-                            <tr class="border-t border-base-200">
+                            <tr>
                               <td class="px-3 py-2">{it.title}</td>
                               <td class="px-3 py-2">{it.quantity}</td>
                               <td class="px-3 py-2">
@@ -1388,6 +1657,242 @@ export default function OrdersPanel(
             <button type="submit" aria-label="Fechar modal" />
           </form>
         </dialog>
+      )}
+
+      {/* Modal: Editar pedido */}
+      {editOpen && (
+        <div
+          class="fixed inset-0 z-50 flex items-start justify-center bg-black/40"
+          onClick={() => setEditOpen(false)}
+        >
+          <div
+            class="mt-20 w-full max-w-3xl rounded-xl border border-base-200 bg-base-100 p-4 text-base-content shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div class="flex items-center justify-between pb-2">
+              <div class="text-sm font-semibold">Editar pedido</div>
+              <button
+                type="button"
+                class="h-8 w-8 rounded-lg text-base-content/70 hover:bg-base-200 hover:text-base-content"
+                aria-label="Fechar"
+                onClick={() => setEditOpen(false)}
+              >
+                <span class="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+            {!detail && (
+              <div class="flex min-h-[200px] items-center justify-center">
+                <span
+                  class="fa-solid fa-spinner fa-spin text-xl text-base-content/60"
+                  aria-hidden="true"
+                />
+              </div>
+            )}
+            {detail && (
+              <>
+                <div class="py-2">
+                  <div class="text-sm font-semibold text-base-content/70 mb-1">
+                    Adicionar produtos
+                  </div>
+                  <div class="flex gap-2">
+                    <input
+                      type="text"
+                      class="flex-1 rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                      placeholder="Buscar por nome do produto"
+                      value={productQuery}
+                      onInput={(e) =>
+                        setProductQuery(
+                          (e.currentTarget as HTMLInputElement).value,
+                        )}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          void searchProducts();
+                        }
+                      }}
+                    />
+                    <button
+                      type="button"
+                      class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                      onClick={() => void searchProducts()}
+                    >
+                      Buscar
+                    </button>
+                  </div>
+                  {productResults.length > 0 && (
+                    <ul class="mt-2 max-h-40 overflow-auto divide-y divide-base-200 rounded-lg border border-base-200">
+                      {productResults.map((p) => (
+                        <li class="flex items-center justify-between px-3 py-2 text-sm">
+                          <div class="min-w-0">
+                            <div class="truncate font-medium">{p.title}</div>
+                            <div class="text-xs text-base-content/60">
+                              {formatBRL(p.priceCents)}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                            onClick={() => addNewProductToEdit(p)}
+                          >
+                            Adicionar
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {editNewProducts.length > 0 && (
+                    <div class="mt-3">
+                      <div class="text-xs text-base-content/70 mb-1">
+                        Produtos a adicionar
+                      </div>
+                      <div class="overflow-auto rounded-xl border border-base-200">
+                        <table class="min-w-full text-sm">
+                          <thead class="bg-base-200 text-left">
+                            <tr>
+                              <th class="px-3 py-2">Produto</th>
+                              <th class="px-3 py-2">Unitário</th>
+                              <th class="px-3 py-2">Qtd</th>
+                              <th class="px-3 py-2">Subtotal</th>
+                              <th class="px-3 py-2" />
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {editNewProducts.map((sp) => (
+                              <tr class="border-t border-base-200">
+                                <td class="px-3 py-2">{sp.title}</td>
+                                <td class="px-3 py-2">
+                                  {formatBRL(sp.priceCents)}
+                                </td>
+                                <td class="px-3 py-2">
+                                  <input
+                                    type="number"
+                                    min={1}
+                                    class="w-20 rounded-lg border border-base-300 bg-base-100 px-2 py-1 text-sm"
+                                    value={sp.quantity}
+                                    onInput={(e) =>
+                                      updateEditNewQty(
+                                        sp.productId,
+                                        Number(
+                                          (e.currentTarget as HTMLInputElement)
+                                            .value || 1,
+                                        ),
+                                      )}
+                                  />
+                                </td>
+                                <td class="px-3 py-2">
+                                  {formatBRL(sp.priceCents * sp.quantity)}
+                                </td>
+                                <td class="px-3 py-2 text-right">
+                                  <button
+                                    type="button"
+                                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                                    onClick={() => removeEditNew(sp.productId)}
+                                  >
+                                    Remover
+                                  </button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div class="grid grid-cols-1 gap-4 py-2">
+                  <section>
+                    <div class="text-sm font-semibold text-base-content/70 mb-2">
+                      Itens atuais
+                    </div>
+                    <div class="overflow-auto rounded-xl border border-base-200">
+                      <table class="min-w-full text-sm">
+                        <thead class="bg-base-200 text-left">
+                          <tr>
+                            <th class="px-3 py-2">Nome</th>
+                            <th class="px-3 py-2">Qtd</th>
+                            <th class="px-3 py-2">Unitário</th>
+                            <th class="px-3 py-2">Subtotal</th>
+                            <th class="px-3 py-2" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {editItems.map((it) => (
+                            <tr class="border-t border-base-200">
+                              <td class="px-3 py-2">{it.title}</td>
+                              <td class="px-3 py-2">
+                                <input
+                                  type="number"
+                                  min={1}
+                                  class="w-20 rounded-lg border border-base-300 bg-base-100 px-2 py-1 text-sm"
+                                  value={it.quantity}
+                                  onInput={(e) =>
+                                    updateEditItemQty(
+                                      it.id,
+                                      Number(
+                                        (e.currentTarget as HTMLInputElement)
+                                          .value || 1,
+                                      ),
+                                    )}
+                                />
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatBRL(it.unitPriceCents)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatBRL(it.unitPriceCents * it.quantity)}
+                              </td>
+                              <td class="px-3 py-2 text-right">
+                                <button
+                                  type="button"
+                                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                                  onClick={() => removeEditItem(it.id)}
+                                >
+                                  Remover
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                </div>
+                {/* Observações abaixo da lista de produtos */}
+                <div class="mt-3">
+                  <div class="text-sm font-semibold text-base-content/70 mb-1">
+                    Observações
+                  </div>
+                  <textarea
+                    class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                    rows={6}
+                    value={editNotes}
+                    onInput={(e) =>
+                      setEditNotes(
+                        (e.currentTarget as HTMLTextAreaElement).value,
+                      )}
+                  />
+                </div>
+              </>
+            )}
+            <div class="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                class="btn"
+                onClick={() => setEditOpen(false)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                disabled={editSaving}
+                onClick={() => void saveEdit()}
+              >
+                {editSaving ? "Salvando..." : "Salvar"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </>
   );

@@ -30,6 +30,7 @@
     "order_request": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_request/task.ts",
     "customer_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/customer_summary/task.ts",
     "order_counters": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_counters/task.ts",
+    "order_timeline": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/order_timeline/task.ts",
     "product_summary": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/product_summary/task.ts",
     "agent": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/agent/task.ts",
     "user": "deno run --allow-env --allow-net --allow-read --allow-run --env-file=.env ./src/api/user/task.ts",
