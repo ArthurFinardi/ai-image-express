@@ -71,6 +71,7 @@ interface Props {
       source: string;
       message: string;
       createdAt: string;
+      meta?: Record<string, unknown> | null;
     }>;
   } | null;
 }
@@ -97,8 +98,12 @@ export default function OrdersPanel(
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [items, setItems] = useState<Item[]>(initialItems);
   const [_counters] = useState<Counter[]>(initialCounters);
-  const [selectedId] = useState<string | undefined>(initialSelectedId);
-  const detail = initialDetail;
+  const [selectedId, setSelectedId] = useState<string | undefined>(
+    initialSelectedId,
+  );
+  type OrderDetail = Props["initialDetail"];
+  const [detail, setDetail] = useState<OrderDetail>(initialDetail);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [userCache, setUserCache] = useState<
     Record<string, { name: string | null; email: string | null }>
   >({});
@@ -183,6 +188,57 @@ export default function OrdersPanel(
     setTimeout(() => URL.revokeObjectURL(url), 1500);
   };
 
+  const selectOrder = async (id: string) => {
+    if (!id) return;
+    setSelectedId(id);
+    setDetail(null);
+    setDetailLoading(true);
+    try {
+      const res = await fetch(`/api/admin/orders/${encodeURIComponent(id)}`, {
+        headers: { Accept: "application/json" },
+        credentials: "include",
+      });
+      const data = await res.json().catch(
+        () => ({} as Record<string, unknown>),
+      );
+      if (res.ok && (data as Record<string, unknown>)["order"]) {
+        const order = (data as {
+          order: Item & { dueAt?: string | null; progress?: number | null };
+        }).order;
+        const detItems = (data as {
+          items?: Array<
+            {
+              id: string;
+              title: string;
+              quantity: number;
+              unitPriceCents: number;
+              totalPriceCents: number;
+              active: boolean;
+              createdAt: string;
+              updatedAt: string;
+            }
+          >;
+        }).items ?? [];
+        const logs = (data as {
+          logs?: Array<
+            {
+              id: string;
+              level: string;
+              source: string;
+              message: string;
+              createdAt: string;
+            }
+          >;
+        }).logs ?? [];
+        setDetail({ order, items: detItems, logs });
+      }
+    } catch {
+      /* noop */
+    } finally {
+      setDetailLoading(false);
+    }
+  };
+
   // Ferramentas → Adicionar novo pedido (modal)
   const [addOpen, setAddOpen] = useState(false);
   const [addLoading, setAddLoading] = useState(false);
@@ -193,6 +249,106 @@ export default function OrdersPanel(
   const [selectedUser, setSelectedUser] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
   const [addError, setAddError] = useState<string>("");
+
+  // Linha do tempo — mapeamento semântico
+  type LogEntry = {
+    id: string;
+    level: string;
+    source: string;
+    message: string;
+    createdAt: string;
+    meta?: Record<string, unknown> | null;
+  };
+  type TimelineEvent = {
+    label: string;
+    detail?: string;
+    icon: string; // fa-solid classes
+    tone: string; // color classes
+  };
+
+  const mapLogToEvent = (log: LogEntry): TimelineEvent => {
+    const level = (log.level || "info").toLowerCase();
+    const meta = (log.meta ?? {}) as Record<string, unknown>;
+
+    const from =
+      (meta["from"] ?? meta["statusFrom"] ?? meta["fulfillmentFrom"]) as
+        | string
+        | undefined;
+    const to = (meta["to"] ?? meta["statusTo"] ?? meta["fulfillmentTo"]) as
+      | string
+      | undefined;
+    const paymentFrom = meta["paymentFrom"] as string | undefined;
+    const paymentTo = meta["paymentTo"] as string | undefined;
+    const fulfillFrom = meta["fulfillmentFrom"] as string | undefined;
+    const fulfillTo = meta["fulfillmentTo"] as string | undefined;
+    const dueAt = meta["dueAt"] as string | undefined;
+    const dueAtFrom = meta["dueAtFrom"] as string | undefined;
+    const dueAtTo = meta["dueAtTo"] as string | undefined;
+    const action = meta["action"] as string | undefined;
+
+    let label = log.message?.trim() || "Evento";
+    let detail: string | undefined = undefined;
+
+    // Pagamento alterado
+    if (paymentFrom || paymentTo || meta["paymentStatus"]) {
+      const pf = paymentFrom ?? from ?? "";
+      const pt = paymentTo ?? to ??
+        (meta["paymentStatus"] as string | undefined) ?? "";
+      label = "Pagamento";
+      detail = `${pf || "—"} → ${pt || "—"}`;
+    }
+
+    // Execução alterada
+    if (fulfillFrom || fulfillTo || meta["fulfillmentStatus"]) {
+      const ff = fulfillFrom ?? from ?? "";
+      const ft = fulfillTo ?? to ??
+        (meta["fulfillmentStatus"] as string | undefined) ?? "";
+      label = "Execução";
+      detail = `${ff || "—"} → ${ft || "—"}`;
+    }
+
+    // SLA definido/ajustado
+    if (dueAt || dueAtFrom || dueAtTo) {
+      const fromStr = dueAtFrom
+        ? formatDateTimeBR(String(dueAtFrom))
+        : undefined;
+      const toStr = dueAtTo
+        ? formatDateTimeBR(String(dueAtTo))
+        : (dueAt ? formatDateTimeBR(String(dueAt)) : undefined);
+      label = fromStr ? "SLA ajustado" : "SLA definido";
+      detail = fromStr ? `${fromStr} → ${toStr}` : `${toStr ?? "—"}`;
+    }
+
+    // Ações específicas
+    if (action === "paused") {
+      label = "Execução pausada";
+    }
+    if (action === "resumed") {
+      label = "Execução retomada";
+    }
+
+    // Icones/cores por nível
+    let icon = "fa-circle-info";
+    let tone = "text-base-content/60";
+    if (level === "error") {
+      icon = "fa-circle-xmark";
+      tone = "text-error";
+    } else if (level === "warn" || level === "warning") {
+      icon = "fa-triangle-exclamation";
+      tone = "text-warning";
+    } else {
+      const msg = `${label} ${detail ?? ""}`.toLowerCase();
+      if (
+        msg.includes("pago") || msg.includes("completed") ||
+        msg.includes("entregue")
+      ) {
+        icon = "fa-circle-check";
+        tone = "text-success";
+      }
+    }
+
+    return { label, detail, icon, tone } as const;
+  };
 
   // Produtos para compor o pedido
   const [productQuery, setProductQuery] = useState("");
@@ -452,8 +608,8 @@ export default function OrdersPanel(
   return (
     <>
       <div class="flex h-full w-full">
-        <aside class="hidden md:flex md:w-64 shrink-0 flex-col border-r border-base-200 p-4 gap-4">
-          <div>
+        <aside class="hidden md:flex md:w-64 shrink-0 h-full flex-col border-r border-base-200">
+          <div class="px-3 pb-3">
             <div class="text-sm font-semibold text-base-content/70">
               Estatísticas
             </div>
@@ -474,7 +630,7 @@ export default function OrdersPanel(
               </div>
             </div>
           </div>
-          <div>
+          <div class="px-3 pb-2 mt-4 md:mt-6">
             <div class="text-sm font-semibold text-base-content/70">
               Filtros
             </div>
@@ -521,14 +677,14 @@ export default function OrdersPanel(
               <div class="flex gap-2">
                 <button
                   type="button"
-                  class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                  class="rounded-md border border-base-300 px-2 py-1 text-sm hover:bg-base-200"
                   onClick={() => applyFilters({ q, status, fstatus, page: 1 })}
                 >
                   Aplicar
                 </button>
                 <button
                   type="button"
-                  class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                  class="rounded-md border border-base-300 px-2 py-1 text-sm hover:bg-base-200"
                   onClick={() => {
                     setQ("");
                     setStatus("");
@@ -542,28 +698,28 @@ export default function OrdersPanel(
             </div>
           </div>
           {/* Ferramentas */}
-          <div>
+          <div class="px-3 pb-3 mt-4 md:mt-6">
             <div class="text-sm font-semibold text-base-content/70">
               Ferramentas
             </div>
-            <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
               <button
                 type="button"
-                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
                 onClick={exportCsv}
               >
                 Exportar CSV
               </button>
               <button
                 type="button"
-                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
                 onClick={() => setAddOpen(true)}
               >
                 Adicionar
               </button>
               <button
                 type="button"
-                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
                 onClick={() =>
                   setViewMode((m) => (m === "table" ? "list" : "table"))}
                 title="Alternar entre Tabela/Lista"
@@ -574,12 +730,12 @@ export default function OrdersPanel(
           </div>
         </aside>
 
-        <main class="flex-1 min-w-0 p-4">
-          <div class="grid grid-cols-12 gap-4">
-            <aside class="col-span-12 md:col-span-4 min-w-0 min-h-0 flex flex-col border-r border-base-200">
+        <main class="flex-1 min-w-0 p-4 h-full min-h-0">
+          <div class="grid grid-cols-12 gap-4 h-full min-h-0">
+            <aside class="col-span-12 md:col-span-4 min-w-0 min-h-0 h-full flex flex-col border-r border-base-200">
               {viewMode === "table" && (
                 <div class="flex h-full min-h-0 flex-col">
-                  <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
+                  <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-2">
                     <div class="text-sm font-semibold text-base-content/70">
                       Pedidos
                     </div>
@@ -601,7 +757,7 @@ export default function OrdersPanel(
                       </select>
                       <button
                         type="button"
-                        class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+                        class="h-8 w-8 rounded-lg text-base-content/70 hover:bg-base-200"
                         title="Recarregar"
                         onClick={() => refreshList()}
                       >
@@ -612,24 +768,22 @@ export default function OrdersPanel(
                       </button>
                     </div>
                   </div>
-                  <div class="flex-1 min-h-0 overflow-auto px-3 pb-3">
-                    <div class="overflow-auto rounded-xl border border-base-200">
-                      <table class="min-w-full text-sm">
-                        <thead class="bg-base-200 text-left">
+                  <div class="flex-1 min-h-0 overflow-auto px-0 pt-0 pb-3">
+                    <div class="overflow-auto">
+                      <table class="table w-full text-sm">
+                        <thead class="text-left sticky top-0 z-10 bg-base-200 border-b border-base-200">
                           <tr>
-                            <th class="px-3 py-2">ID</th>
-                            <th class="px-3 py-2">Pagamento</th>
-                            <th class="px-3 py-2">Execução</th>
-                            <th class="px-3 py-2">Valor</th>
-                            <th class="px-3 py-2">Criado</th>
-                            <th class="px-3 py-2">Atualizado</th>
+                            <th class="px-4 py-2">Cliente</th>
+                            <th class="px-4 py-2">Status</th>
+                            <th class="px-4 py-2">Criado</th>
+                            <th class="px-4 py-2 text-right">Valor</th>
                           </tr>
                         </thead>
                         <tbody>
                           {items.length === 0 && (
                             <tr>
                               <td
-                                colSpan={6}
+                                colSpan={4}
                                 class="px-3 py-4 text-center text-base-content/60"
                               >
                                 Nenhum pedido encontrado
@@ -638,33 +792,32 @@ export default function OrdersPanel(
                           )}
                           {items.map((it) => (
                             <tr
-                              class={`border-t border-base-200 hover:bg-base-200/50 cursor-pointer ${
-                                selectedId === it.id ? "bg-base-200/40" : ""
-                              }`}
-                              onClick={() => {
-                                const url = new URL(globalThis.location.href);
-                                url.searchParams.set("section", "orders");
-                                url.searchParams.set("orderId", it.id);
-                                globalThis.location.assign(url);
-                              }}
+                              class={`border-t border-base-200 cursor-pointer`}
+                              onClick={() => void selectOrder(it.id)}
                             >
-                              <td class="px-3 py-2 font-mono text-xs">
-                                {it.id}
+                              <td class="px-4 py-2">
+                                {(() => {
+                                  const cid = it.customerId ?? "";
+                                  const u = cid ? userCache[cid] : undefined;
+                                  const name = u?.name ?? null;
+                                  const email = u?.email ?? null;
+                                  return name ?? email ??
+                                    (cid ? `Cliente ${cid}` : "Cliente —");
+                                })()}
                               </td>
-                              <td class="px-3 py-2">
+                              <td class="px-4 py-2 whitespace-nowrap">
                                 {paymentStatusPt(it.status)}
+                                {it.fulfillmentStatus
+                                  ? ` · ${
+                                    fulfillmentStatusPt(it.fulfillmentStatus)
+                                  }`
+                                  : ""}
                               </td>
-                              <td class="px-3 py-2">
-                                {fulfillmentStatusPt(it.fulfillmentStatus)}
-                              </td>
-                              <td class="px-3 py-2">
-                                {formatBRL(it.amountCents)}
-                              </td>
-                              <td class="px-3 py-2">
+                              <td class="px-4 py-2 whitespace-nowrap">
                                 {formatDateTimeBR(it.createdAt)}
                               </td>
-                              <td class="px-3 py-2">
-                                {formatDateTimeBR(it.updatedAt)}
+                              <td class="px-4 py-2 text-right whitespace-nowrap">
+                                {formatBRL(it.amountCents)}
                               </td>
                             </tr>
                           ))}
@@ -682,13 +835,13 @@ export default function OrdersPanel(
 
               {viewMode === "list" && (
                 <div class="flex h-full min-h-0 flex-col">
-                  <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
+                  <div class="sticky top-0 z-10 flex items-center justify-between border-b border-base-200 bg-base-100 p-2">
                     <div class="text-sm font-semibold text-base-content/70">
                       Pedidos
                     </div>
                     <button
                       type="button"
-                      class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+                      class="h-8 w-8 rounded-lg text-base-content/70 hover:bg-base-200"
                       title="Recarregar"
                       onClick={() => refreshList()}
                     >
@@ -712,12 +865,7 @@ export default function OrdersPanel(
                                 ? "border-base-300 bg-base-200/60"
                                 : "border-base-200 bg-base-100"
                             }`}
-                            onClick={() => {
-                              const url = new URL(globalThis.location.href);
-                              url.searchParams.set("section", "orders");
-                              url.searchParams.set("orderId", it.id);
-                              globalThis.location.assign(url);
-                            }}
+                            onClick={() => void selectOrder(it.id)}
                           >
                             <div class="flex items-start justify-between gap-3">
                               <div class="min-w-0">
@@ -776,6 +924,26 @@ export default function OrdersPanel(
               )}
             </aside>
             <section class="col-span-12 md:col-span-8 flex min-w-0 min-h-0 flex-col">
+              {!detail && (
+                <div class="flex-1 min-h-0 px-4 py-3">
+                  <div class="mx-auto max-w-3xl h-full flex">
+                    {detailLoading
+                      ? (
+                        <div class="m-auto">
+                          <span
+                            class="fa-solid fa-spinner fa-spin text-xl text-base-content/60"
+                            aria-hidden="true"
+                          />
+                        </div>
+                      )
+                      : (
+                        <div class="m-auto text-base-content/60">
+                          Selecione um pedido
+                        </div>
+                      )}
+                  </div>
+                </div>
+              )}
               {detail && (
                 <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
                   <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-1">
@@ -895,19 +1063,39 @@ export default function OrdersPanel(
                         <li class="text-base-content/60">Sem eventos</li>
                       )}
                       {detail.logs &&
-                        detail.logs.map((log) => (
-                          <li class="rounded-lg border border-base-200 p-2">
-                            <div class="flex items-center justify-between">
-                              <div class="font-mono text-xs text-base-content/70">
-                                {formatDateTimeBR(log.createdAt)}
-                              </div>
-                              <span class="text-xs uppercase text-base-content/60">
-                                {log.level}
-                              </span>
-                            </div>
-                            <div class="mt-1 font-medium">{log.message}</div>
-                          </li>
-                        ))}
+                        [...detail.logs]
+                          .sort((a, b) =>
+                            new Date(b.createdAt).getTime() -
+                            new Date(a.createdAt).getTime()
+                          )
+                          .map((log) => {
+                            const ev = mapLogToEvent(
+                              log as unknown as LogEntry,
+                            );
+                            return (
+                              <li class="rounded-lg border border-base-200 p-2">
+                                <div class="flex items-center justify-between gap-3">
+                                  <div class="flex items-center gap-2 min-w-0">
+                                    <span
+                                      class={`fa-solid ${ev.icon} ${ev.tone}`}
+                                      aria-hidden="true"
+                                    />
+                                    <div class="font-medium truncate">
+                                      {ev.label}
+                                    </div>
+                                  </div>
+                                  <div class="font-mono text-[11px] text-base-content/60 whitespace-nowrap">
+                                    {formatDateTimeBR(log.createdAt)}
+                                  </div>
+                                </div>
+                                {ev.detail && (
+                                  <div class="mt-1 text-xs text-base-content/70 break-words">
+                                    {ev.detail}
+                                  </div>
+                                )}
+                              </li>
+                            );
+                          })}
                     </ul>
                   </section>
                 </div>
