@@ -214,6 +214,52 @@ export const handler: Handlers = {
         },
       );
     }
+    // Registrar timeline inicial (não bloqueante)
+    try {
+      const orderId = String((data as Record<string, unknown>)["id"] ?? "");
+      if (orderId) {
+        const tHeaders = {
+          authorization: authHeader,
+          accept: "application/json",
+          "content-type": "application/json",
+        };
+        const createdAt = new Date().toISOString();
+        // Evento: pedido criado
+        await fetch(`${baseUrl}/order_timeline`, {
+          method: "POST",
+          headers: tHeaders,
+          body: JSON.stringify({
+            orderId,
+            category: "order",
+            eventType: "order.created",
+            message: "Pedido criado",
+            meta: {
+              amountCents: (data as Record<string, unknown>)["amountCents"] ??
+                null,
+              itemsCount:
+                Array.isArray((data as Record<string, unknown>)["items"])
+                  ? ((data as { items: unknown[] }).items.length)
+                  : undefined,
+            },
+            createdAt,
+          }),
+        });
+        // Evento: pagamento pendente
+        await fetch(`${baseUrl}/order_timeline`, {
+          method: "POST",
+          headers: tHeaders,
+          body: JSON.stringify({
+            orderId,
+            category: "payment",
+            eventType: "payment.pending",
+            message: "Pagamento pendente",
+            meta: { paymentFrom: null, paymentTo: "pending_payment" },
+            createdAt,
+          }),
+        });
+      }
+    } catch { /* noop */ }
+
     return new Response(JSON.stringify({ ok: true, order: data }), {
       status: 201,
       headers: { "content-type": "application/json" },

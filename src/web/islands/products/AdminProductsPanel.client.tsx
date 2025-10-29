@@ -84,6 +84,7 @@ export default function AdminProductsPanel(
   useEffect(() => {
     // initial auto-fetch when no SSR items
     if (!initialItems || initialItems.length === 0) {
+      setListRefreshing(true);
       void fetchList({ silent: true });
     }
   }, []);
@@ -98,7 +99,10 @@ export default function AdminProductsPanel(
 
   // refresh externo da listagem (sem limpar seleção)
   useEffect(() => {
-    const onRefresh = () => void fetchList({ silent: true });
+    const onRefresh = () => {
+      setListRefreshing(true);
+      void fetchList({ silent: true });
+    };
     globalThis.addEventListener("products:refresh", onRefresh);
     return () => globalThis.removeEventListener("products:refresh", onRefresh);
   }, []);

@@ -10,6 +10,11 @@ import type {
   UpdateOrderRequest,
 } from "../entities/index.ts";
 import { OrderFulfillmentService } from "./order_fulfillment.service.ts";
+import {
+  OrderTimelineDatasource,
+  OrderTimelineRepository,
+} from "../../../order_timeline/data/index.ts";
+import { type CreateOrderTimelineRequest } from "../../../order_timeline/domain/index.ts";
 
 type PaymentStatus = "paid" | "canceled" | "failed" | "refunded";
 
@@ -26,7 +31,13 @@ export class PaymentEventService {
     private readonly provider: SupabaseClientProvider,
     private readonly orders: IOrderRequestRepository,
     private readonly fulfillment: OrderFulfillmentService,
-  ) {}
+  ) {
+    this.timeline = new OrderTimelineRepository(
+      new OrderTimelineDatasource(provider),
+    );
+  }
+
+  private readonly timeline: OrderTimelineRepository;
 
   private toOrderStatus(s: PaymentStatus): OrderRequestStatus {
     return s as OrderRequestStatus;
@@ -106,6 +117,60 @@ export class PaymentEventService {
         },
       };
       await logger.log(appliedEntry);
+
+      // Timeline: pagamento aplicado
+      try {
+        const payEvent: CreateOrderTimelineRequest = {
+          orderId: payload.orderRequestId,
+          category: "payment",
+          eventType: `payment.${payload.newStatus}`,
+          message: payload.newStatus === "paid"
+            ? "Pagamento confirmado"
+            : payload.newStatus === "canceled"
+            ? "Pagamento cancelado"
+            : payload.newStatus === "failed"
+            ? "Pagamento falhou"
+            : "Pagamento estornado",
+          meta: {
+            paymentFrom: currentStatus || null,
+            paymentTo: payload.newStatus,
+          },
+        };
+        await this.timeline.create(payEvent);
+      } catch { /* noop */ }
+
+      // Timeline: fulfillment entrou na fila quando pago
+      if (becamePaid) {
+        try {
+          const fulfillEvent: CreateOrderTimelineRequest = {
+            orderId: payload.orderRequestId,
+            category: "fulfillment",
+            eventType: "fulfillment.queued",
+            message: "Execução na fila",
+            meta: { from: entity.fulfillmentStatus ?? null, to: "queued" },
+          };
+          await this.timeline.create(fulfillEvent);
+          // Caso haja due_at já definido, registrar SLA definido
+          const client = this.provider.getClient();
+          const { data } = await client
+            .from("order_requests")
+            .select("due_at")
+            .eq("id", payload.orderRequestId)
+            .maybeSingle();
+          const dueAt = (data as { due_at?: string } | null)?.due_at ??
+            undefined;
+          if (dueAt) {
+            const slaEvt: CreateOrderTimelineRequest = {
+              orderId: payload.orderRequestId,
+              category: "sla",
+              eventType: "sla.defined",
+              message: "SLA definido",
+              meta: { dueAt },
+            };
+            await this.timeline.create(slaEvt);
+          }
+        } catch { /* noop */ }
+      }
 
       return { ok: true };
     } catch (e) {

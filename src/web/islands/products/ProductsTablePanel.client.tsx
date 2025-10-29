@@ -43,6 +43,7 @@ export default function ProductsTablePanel(
     if ((items?.length ?? 0) === 0) {
       (async () => {
         setLoading(true);
+        setRefreshing(true);
         try {
           const res = await fetch(`/api/admin/products`, {
             method: "GET",
@@ -56,10 +57,19 @@ export default function ProductsTablePanel(
           setSelected(undefined);
         } finally {
           setLoading(false);
+          setRefreshing(false);
         }
       })();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // também observar evento global de refresh para encerrar spin
+  useEffect(() => {
+    const onRefreshed = () => setRefreshing(false);
+    globalThis.addEventListener("products:refreshed", onRefreshed);
+    return () =>
+      globalThis.removeEventListener("products:refreshed", onRefreshed);
   }, []);
 
   // Controla estado do botão de refresh via evento global

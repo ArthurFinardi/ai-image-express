@@ -142,31 +142,67 @@ export class OrdersRepository implements IOrdersRepository {
   async logsForOrder(orderId: string): Promise<OrderLogItem[]> {
     const { baseUrl, authHeader } = resolveFunctionsAuth(null);
     if (!baseUrl || !authHeader) return [];
-    const url = `${baseUrl}/system_log/filter?source=orders`;
-    const r = await fetch(url, {
-      headers: { authorization: authHeader, accept: "application/json" },
-    });
-    const list = await r.json().catch(() => []);
-    if (!Array.isArray(list)) return [];
-    return list
-      .filter((it) => {
-        const meta = it?.meta as Record<string, unknown> | null;
-        const oid = meta && (meta["orderRequestId"] ?? meta["order_id"]);
-        return String(oid ?? "") === orderId;
-      })
-      .map((it) => ({
-        id: String(it.id ?? ""),
-        level: String(it.level ?? "info"),
-        source: String(it.source ?? ""),
-        message: String(it.message ?? ""),
-        meta: (it.meta ?? null) as Record<string, unknown> | null,
-        createdAt: String(
-          it.createdAt ?? it.created_at ?? new Date().toISOString(),
-        ),
-      }))
-      .sort((a, b) =>
-        new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-      );
+
+    // 1) Prefer new dedicated timeline API
+    try {
+      const turl = `${baseUrl}/order_timeline/by_order?orderId=${
+        encodeURIComponent(orderId)
+      }&limit=200`;
+      const tr = await fetch(turl, {
+        headers: { authorization: authHeader, accept: "application/json" },
+      });
+      const tlist = await tr.json().catch(() => []);
+      if (Array.isArray(tlist) && tlist.length) {
+        return tlist.map((e) => ({
+          id: String(e.id ?? ""),
+          level: String(e.level ?? "info"),
+          source: String(
+            (e.category ?? "orders") + (e.eventType ? `:${e.eventType}` : ""),
+          ),
+          message: String(e.message ?? ""),
+          meta: (e.meta ?? null) as Record<string, unknown> | null,
+          createdAt: String(
+            e.createdAt ?? e.created_at ?? new Date().toISOString(),
+          ),
+        })).filter((x) => x.id)
+          .sort((a, b) =>
+            new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+          );
+      }
+    } catch {
+      // fallback below
+    }
+
+    // 2) Fallback: legacy system_log (source=orders)
+    try {
+      const url = `${baseUrl}/system_log/filter?source=orders`;
+      const r = await fetch(url, {
+        headers: { authorization: authHeader, accept: "application/json" },
+      });
+      const list = await r.json().catch(() => []);
+      if (!Array.isArray(list)) return [];
+      return list
+        .filter((it) => {
+          const meta = it?.meta as Record<string, unknown> | null;
+          const oid = meta && (meta["orderRequestId"] ?? meta["order_id"]);
+          return String(oid ?? "") === orderId;
+        })
+        .map((it) => ({
+          id: String(it.id ?? ""),
+          level: String(it.level ?? "info"),
+          source: String(it.source ?? ""),
+          message: String(it.message ?? ""),
+          meta: (it.meta ?? null) as Record<string, unknown> | null,
+          createdAt: String(
+            it.createdAt ?? it.created_at ?? new Date().toISOString(),
+          ),
+        }))
+        .sort((a, b) =>
+          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+        );
+    } catch {
+      return [];
+    }
   }
 }
 

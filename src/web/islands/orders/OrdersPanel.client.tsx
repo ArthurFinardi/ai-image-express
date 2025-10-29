@@ -97,6 +97,7 @@ export default function OrdersPanel(
   const [page] = useState(initialPage);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [items, setItems] = useState<Item[]>(initialItems);
+  const [listRefreshing, setListRefreshing] = useState(false);
   const [_counters] = useState<Counter[]>(initialCounters);
   const [selectedId, setSelectedId] = useState<string | undefined>(
     initialSelectedId,
@@ -148,10 +149,36 @@ export default function OrdersPanel(
     url.searchParams.set("pageSize", String(nps));
     globalThis.location.assign(url);
   };
-  const refreshList = () => {
+  // Reload apenas a lista (sem navegar)
+  const reloadOrdersList = async () => {
     try {
-      applyFilters();
-    } catch { /* noop */ }
+      setListRefreshing(true);
+      const qp = new URLSearchParams();
+      if (q) qp.set("q", q);
+      if (status) qp.set("status", status);
+      if (fstatus) qp.set("fulfillmentStatus", fstatus);
+      qp.set("page", String(page));
+      qp.set("pageSize", String(pageSize));
+      const res = await fetch(`/api/admin/orders?${qp.toString()}`, {
+        headers: { Accept: "application/json" },
+        credentials: "include",
+      });
+      const data = await res.json().catch(
+        () => ({} as Record<string, unknown>),
+      );
+      const list = Array.isArray((data as Record<string, unknown>).items)
+        ? (data as { items: Item[] }).items
+        : [];
+      if (list.length || res.ok) setItems(list);
+    } catch {
+      /* noop */
+    } finally {
+      setListRefreshing(false);
+    }
+  };
+
+  const refreshList = () => {
+    void reloadOrdersList();
   };
 
   // Ferramentas → Exportar CSV
@@ -487,11 +514,29 @@ export default function OrdersPanel(
       const es = new EventSource("/api/admin/orders/stream");
       es.onmessage = (ev) => {
         try {
-          const data = JSON.parse(ev.data) as { type?: string };
-          if (
-            typeof data?.type === "string" && data.type.startsWith("order.")
-          ) {
-            applyFilters();
+          const payload = JSON.parse(ev.data) as {
+            type?: string;
+            data?: Record<string, unknown>;
+          };
+          const t = String(payload?.type ?? "");
+          if (!t.startsWith("order.")) return;
+
+          // order.updated → recarrega lista; se for do selecionado, recarrega detalhe
+          if (t === "order.updated") {
+            void reloadOrdersList();
+            const id = String(payload?.data?.id ?? "");
+            if (selectedId && id && id === selectedId) {
+              void selectOrder(selectedId);
+            }
+            return;
+          }
+
+          // order.timeline → apenas se corresponder ao selecionado
+          if (t === "order.timeline") {
+            const orderId = String(payload?.data?.orderId ?? "");
+            if (selectedId && orderId && orderId === selectedId) {
+              void selectOrder(selectedId);
+            }
           }
         } catch { /* noop */ }
       };
@@ -499,7 +544,7 @@ export default function OrdersPanel(
     } catch {
       // noop
     }
-  }, []);
+  }, [selectedId]);
 
   // Se a lista inicial vier sem customerId, buscar versão enriquecida
   useEffect(() => {
@@ -507,6 +552,7 @@ export default function OrdersPanel(
       try {
         if ((items?.length ?? 0) === 0) return; // já há fallback para vazio
         if (!items.some((it) => !it.customerId)) return;
+        setListRefreshing(true);
         const qp = new URLSearchParams();
         if (q) qp.set("q", q);
         if (status) qp.set("status", status);
@@ -524,7 +570,11 @@ export default function OrdersPanel(
           ? (data as { items: Item[] }).items
           : [];
         if (list.length) setItems(list);
-      } catch { /* noop */ }
+      } catch {
+        /* noop */
+      } finally {
+        setListRefreshing(false);
+      }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -581,6 +631,7 @@ export default function OrdersPanel(
     if ((items?.length ?? 0) > 0) return;
     (async () => {
       try {
+        setListRefreshing(true);
         const qp = new URLSearchParams();
         if (q) qp.set("q", q);
         if (status) qp.set("status", status);
@@ -600,6 +651,8 @@ export default function OrdersPanel(
         if (list.length) setItems(list);
       } catch {
         // noop
+      } finally {
+        setListRefreshing(false);
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -762,7 +815,9 @@ export default function OrdersPanel(
                         onClick={() => refreshList()}
                       >
                         <span
-                          class="fa-solid fa-rotate-right"
+                          class={`fa-solid fa-rotate-right ${
+                            listRefreshing ? "fa-spin" : ""
+                          }`}
                           aria-hidden="true"
                         />
                       </button>
@@ -846,7 +901,9 @@ export default function OrdersPanel(
                       onClick={() => refreshList()}
                     >
                       <span
-                        class="fa-solid fa-rotate-right"
+                        class={`fa-solid fa-rotate-right ${
+                          listRefreshing ? "fa-spin" : ""
+                        }`}
                         aria-hidden="true"
                       />
                     </button>

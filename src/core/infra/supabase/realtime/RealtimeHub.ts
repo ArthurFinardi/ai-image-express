@@ -6,6 +6,7 @@ type RealtimeEvent =
   | { type: "conversation.deleted"; data: Record<string, unknown> }
   | { type: "message.created"; data: Record<string, unknown> }
   | { type: "order.updated"; data: Record<string, unknown> }
+  | { type: "order.timeline"; data: Record<string, unknown> }
   | {
     type: "typing";
     data: {
@@ -122,6 +123,18 @@ export class RealtimeHub {
         this.broadcast({ type: "order.updated", data });
       },
     ).subscribe();
+
+    // Order timeline (append-only)
+    client.channel("realtime:public:order_timeline").on(
+      "postgres_changes",
+      { event: "INSERT", schema: "public", table: "order_timeline" },
+      (payload: Record<string, unknown>) => {
+        const row = payload["new"] as Record<string, unknown> | undefined;
+        if (!row) return;
+        const data = normalizeOrderTimeline(row);
+        this.broadcast({ type: "order.timeline", data });
+      },
+    ).subscribe();
   }
 
   emitTyping(
@@ -199,4 +212,15 @@ const normalizeOrder = (r: Record<string, unknown>) => ({
   dueAt: r["due_at"],
   progress: r["progress"],
   updatedAt: r["updated_at"],
+});
+
+const normalizeOrderTimeline = (r: Record<string, unknown>) => ({
+  id: r["id"],
+  orderId: r["order_id"],
+  category: r["category"],
+  eventType: r["event_type"],
+  level: r["level"],
+  message: r["message"],
+  meta: r["meta"] ?? null,
+  createdAt: r["created_at"],
 });
