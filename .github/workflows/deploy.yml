@@ -33,6 +33,7 @@ jobs:
               "order_counters-deploy.yml",
               "order_item-deploy.yml",
               "order_request-deploy.yml",
+              "order_timeline-deploy.yml",
               "product_summary-deploy.yml",
               "products-deploy.yml",
               "system_log-deploy.yml",

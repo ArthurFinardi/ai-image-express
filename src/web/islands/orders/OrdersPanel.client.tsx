@@ -182,12 +182,14 @@ export default function OrdersPanel(
   };
 
   const [payLoading, setPayLoading] = useState<string | null>(null);
+  const [payError, setPayError] = useState<string>("");
 
   const updatePayment = async (
     status: "paid" | "canceled" | "failed" | "refunded",
   ) => {
     if (!selectedId) return;
     try {
+      setPayError("");
       setPayLoading(status);
       const res = await fetch(
         `/api/admin/orders/${encodeURIComponent(selectedId)}/payment`,
@@ -204,9 +206,18 @@ export default function OrdersPanel(
       if (res.ok) {
         await reloadOrdersList();
         await selectOrder(selectedId);
+      } else {
+        const data = await res.json().catch(
+          () => ({} as Record<string, unknown>),
+        );
+        const msg = String(
+          (data as Record<string, unknown>)["error"] ??
+            "Falha ao atualizar pagamento",
+        );
+        setPayError(msg);
       }
     } catch {
-      /* noop */
+      setPayError("Falha de rede ao atualizar pagamento");
     } finally {
       setPayLoading(null);
     }
@@ -369,7 +380,7 @@ export default function OrdersPanel(
   const updateEditItemQty = (id: string, qty: number) => {
     setEditItems((arr) =>
       arr.map((x) =>
-        x.id === id ? { ...x, quantity: Math.max(1, Math.floor(qty)) } : x
+        x.id === id ? { ...x, quantity: Math.max(0, Math.floor(qty)) } : x
       )
     );
   };
@@ -407,10 +418,15 @@ export default function OrdersPanel(
       }
       for (const it of editItems) {
         const base = initMap.get(it.id);
+        if (!base) continue;
+        // Se quantidade 0, tratar como remoção
+        if (it.quantity === 0) {
+          if (!itemsRemove.includes(it.id)) itemsRemove.push(it.id);
+          continue;
+        }
         if (
-          base &&
-          (base.quantity !== it.quantity ||
-            base.unitPriceCents !== it.unitPriceCents)
+          base.quantity !== it.quantity ||
+          base.unitPriceCents !== it.unitPriceCents
         ) {
           itemsUpdate.push({
             id: it.id,
@@ -1039,6 +1055,11 @@ export default function OrdersPanel(
                     )}
                 </button>
               </div>
+              {payError && (
+                <div class="text-xs text-error ml-2">
+                  {payError}
+                </div>
+              )}
               <button
                 type="button"
                 class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
@@ -1804,7 +1825,7 @@ export default function OrdersPanel(
                     <div class="text-sm font-semibold text-base-content/70 mb-2">
                       Itens atuais
                     </div>
-                    <div class="overflow-auto rounded-xl border border-base-200">
+                    <div class="overflow-auto">
                       <table class="min-w-full text-sm">
                         <thead class="bg-base-200 text-left">
                           <tr>
@@ -1822,7 +1843,7 @@ export default function OrdersPanel(
                               <td class="px-3 py-2">
                                 <input
                                   type="number"
-                                  min={1}
+                                  min={0}
                                   class="w-20 rounded-lg border border-base-300 bg-base-100 px-2 py-1 text-sm"
                                   value={it.quantity}
                                   onInput={(e) =>
@@ -1830,7 +1851,7 @@ export default function OrdersPanel(
                                       it.id,
                                       Number(
                                         (e.currentTarget as HTMLInputElement)
-                                          .value || 1,
+                                          .value || 0,
                                       ),
                                     )}
                                 />
