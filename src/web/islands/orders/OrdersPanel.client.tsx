@@ -1,10 +1,43 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 
+const formatBRL = (cents: number): string =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const formatDateTimeBR = (iso: string): string =>
+  new Date(iso).toLocaleString("pt-BR");
+
+const paymentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    pending_payment: "Pagamento pendente",
+    paid: "Pago",
+    canceled: "Cancelado",
+    failed: "Falhou",
+    refunded: "Reembolsado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
+const fulfillmentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    queued: "Na fila",
+    processing: "Em processamento",
+    waiting_customer: "Aguardando cliente",
+    qa: "Qualidade",
+    delivered: "Entregue",
+    completed: "Concluído",
+    canceled: "Cancelado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
 type Counter = { status: string; total: number };
 type Item = {
   id: string;
   status: string;
   fulfillmentStatus?: string | null;
+  customerId?: string | null;
   amountCents: number;
   notes?: string | null;
   createdAt: string;
@@ -55,15 +88,20 @@ export default function OrdersPanel(
     initialDetail = null,
   }: Props,
 ) {
+  // Filtros e lista
   const [q, setQ] = useState(initialQ);
   const [status, setStatus] = useState(initialStatus);
   const [fstatus, setFstatus] = useState(initialFulfillmentStatus);
+  const [viewMode, setViewMode] = useState<"table" | "list">("list");
   const [page] = useState(initialPage);
   const [pageSize, setPageSize] = useState(initialPageSize);
-  const [items] = useState<Item[]>(initialItems);
+  const [items, setItems] = useState<Item[]>(initialItems);
   const [_counters] = useState<Counter[]>(initialCounters);
   const [selectedId] = useState<string | undefined>(initialSelectedId);
   const detail = initialDetail;
+  const [userCache, setUserCache] = useState<
+    Record<string, { name: string | null; email: string | null }>
+  >({});
 
   const stats = useMemo(() => {
     const total = items.length;
@@ -75,7 +113,7 @@ export default function OrdersPanel(
     return { total, paid, pending };
   }, [items]);
 
-  const totalShown = items.length;
+  // totalShown removed; using items.length directly in UI
 
   const applyFilters = (
     next?: Partial<
@@ -105,6 +143,187 @@ export default function OrdersPanel(
     url.searchParams.set("pageSize", String(nps));
     globalThis.location.assign(url);
   };
+  const refreshList = () => {
+    try {
+      applyFilters();
+    } catch { /* noop */ }
+  };
+
+  // Ferramentas → Exportar CSV
+  const exportCsv = () => {
+    const rows = [
+      [
+        "id",
+        "status",
+        "fulfillmentStatus",
+        "amountCents",
+        "createdAt",
+        "updatedAt",
+        "notes",
+      ],
+      ...items.map((it) => [
+        it.id,
+        it.status,
+        it.fulfillmentStatus ?? "",
+        String(it.amountCents),
+        it.createdAt,
+        it.updatedAt,
+        it.notes ?? "",
+      ]),
+    ];
+    const csv = rows.map((r) =>
+      r.map((c) => `"${String(c).replaceAll('"', '""')}"`).join(",")
+    ).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `orders-${Date.now()}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  };
+
+  // Ferramentas → Adicionar novo pedido (modal)
+  const [addOpen, setAddOpen] = useState(false);
+  const [addLoading, setAddLoading] = useState(false);
+  const [userQuery, setUserQuery] = useState("");
+  const [userResults, setUserResults] = useState<
+    Array<{ id: string; name: string | null; email: string | null }>
+  >([]);
+  const [selectedUser, setSelectedUser] = useState<string>("");
+  const [notes, setNotes] = useState<string>("");
+  const [addError, setAddError] = useState<string>("");
+
+  // Produtos para compor o pedido
+  const [productQuery, setProductQuery] = useState("");
+  const [productResults, setProductResults] = useState<
+    Array<{ id: string; title: string; priceCents: number }>
+  >([]);
+  const [selectedProducts, setSelectedProducts] = useState<
+    Array<{ id: string; title: string; priceCents: number; quantity: number }>
+  >([]);
+  const selectedTotalCents = useMemo(
+    () =>
+      selectedProducts.reduce((acc, p) => acc + p.priceCents * p.quantity, 0),
+    [selectedProducts],
+  );
+
+  const searchUsers = async () => {
+    try {
+      setAddError("");
+      const qp = new URLSearchParams();
+      if (userQuery.trim()) qp.set("q", userQuery.trim());
+      qp.set("limit", "20");
+      const res = await fetch(`/api/admin/users?${qp.toString()}`, {
+        headers: { Accept: "application/json" },
+      });
+      const list = await res.json().catch(() => [] as unknown);
+      if (Array.isArray(list)) {
+        const mapped = list.map((u) => ({
+          id: String(u?.id ?? ""),
+          name: (u?.name ?? null) as string | null,
+          email: (u?.email ?? null) as string | null,
+        })).filter((u) => u.id);
+        setUserResults(mapped);
+        if (mapped.length && !selectedUser) setSelectedUser(mapped[0].id);
+      }
+    } catch {
+      setUserResults([]);
+    }
+  };
+
+  const searchProducts = async () => {
+    try {
+      const qp = new URLSearchParams();
+      if (productQuery.trim()) qp.set("q", productQuery.trim());
+      const res = await fetch(`/api/admin/orders/products?${qp.toString()}`, {
+        headers: { Accept: "application/json" },
+      });
+      const data = await res.json().catch(() => ({}));
+      const items = Array.isArray(data?.items)
+        ? (data.items as Array<
+          { id: string; title: string; priceCents: number }
+        >)
+        : [];
+      setProductResults(items);
+    } catch {
+      setProductResults([]);
+    }
+  };
+
+  const addProduct = (p: { id: string; title: string; priceCents: number }) => {
+    setSelectedProducts((arr) => {
+      const idx = arr.findIndex((x) => x.id === p.id);
+      if (idx >= 0) {
+        const next = [...arr];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+        return next;
+      }
+      return [...arr, {
+        id: p.id,
+        title: p.title,
+        priceCents: p.priceCents,
+        quantity: 1,
+      }];
+    });
+  };
+
+  const updateQuantity = (id: string, qty: number) => {
+    setSelectedProducts((arr) =>
+      arr.map((x) =>
+        x.id === id ? { ...x, quantity: Math.max(1, Math.floor(qty)) } : x
+      )
+    );
+  };
+
+  const removeProduct = (id: string) => {
+    setSelectedProducts((arr) => arr.filter((x) => x.id !== id));
+  };
+
+  const createOrder = async () => {
+    try {
+      setAddError("");
+      if (!selectedUser) {
+        setAddError("Selecione um usuário");
+        return;
+      }
+      if (selectedProducts.length === 0) {
+        setAddError("Adicione pelo menos 1 produto");
+        return;
+      }
+      setAddLoading(true);
+      const items = selectedProducts.map((p) => ({
+        productId: p.id,
+        title: p.title,
+        quantity: p.quantity,
+        unitPriceCents: p.priceCents,
+      }));
+      const res = await fetch("/api/admin/orders", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          customerId: selectedUser,
+          items,
+          notes: notes.trim() || undefined,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setAddError(String(data?.error ?? "Falha ao criar pedido"));
+        return;
+      }
+      setAddOpen(false);
+      // Recarregar mantendo filtros
+      applyFilters();
+    } catch {
+      setAddError("Falha inesperada");
+    } finally {
+      setAddLoading(false);
+    }
+  };
 
   // Realtime updates via SSE: refresh list on order.updated
   useEffect(() => {
@@ -126,314 +345,805 @@ export default function OrdersPanel(
     }
   }, []);
 
+  // Se a lista inicial vier sem customerId, buscar versão enriquecida
+  useEffect(() => {
+    (async () => {
+      try {
+        if ((items?.length ?? 0) === 0) return; // já há fallback para vazio
+        if (!items.some((it) => !it.customerId)) return;
+        const qp = new URLSearchParams();
+        if (q) qp.set("q", q);
+        if (status) qp.set("status", status);
+        if (fstatus) qp.set("fulfillmentStatus", fstatus);
+        qp.set("page", String(page));
+        qp.set("pageSize", String(pageSize));
+        const res = await fetch(`/api/admin/orders?${qp.toString()}`, {
+          headers: { Accept: "application/json" },
+          credentials: "include",
+        });
+        const data = await res.json().catch(
+          () => ({} as Record<string, unknown>),
+        );
+        const list = Array.isArray((data as Record<string, unknown>).items)
+          ? (data as { items: Item[] }).items
+          : [];
+        if (list.length) setItems(list);
+      } catch { /* noop */ }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Buscar nome/email dos clientes visíveis e preencher cache
+  useEffect(() => {
+    const need = Array.from(
+      new Set(
+        items
+          .map((it) => it.customerId ?? null)
+          .filter((id): id is string =>
+            Boolean(id) && !(id as string in userCache)
+          ),
+      ),
+    );
+    if (need.length === 0) return;
+    (async () => {
+      try {
+        const chunk = need.slice(0, 20);
+        const results = await Promise.all(
+          chunk.map(async (id) => {
+            try {
+              const r = await fetch(
+                `/api/admin/user?id=${encodeURIComponent(id)}`,
+                {
+                  headers: { Accept: "application/json" },
+                  credentials: "include",
+                },
+              );
+              const d = await r.json().catch(
+                () => ({} as Record<string, unknown>),
+              );
+              const nv = (d as Record<string, unknown>)["name"];
+              const ev = (d as Record<string, unknown>)["email"];
+              const name = typeof nv === "string" ? nv : null;
+              const email = typeof ev === "string" ? ev : null;
+              return [id, { name, email }] as const;
+            } catch {
+              return [id, { name: null, email: null }] as const;
+            }
+          }),
+        );
+        setUserCache((prev) => {
+          const next = { ...prev };
+          for (const [id, info] of results) next[id] = info;
+          return next;
+        });
+      } catch { /* noop */ }
+    })();
+  }, [items, userCache, q, status, fstatus, page, pageSize]);
+
+  // Fallback: carregar lista quando inicial vier vazia
+  useEffect(() => {
+    if ((items?.length ?? 0) > 0) return;
+    (async () => {
+      try {
+        const qp = new URLSearchParams();
+        if (q) qp.set("q", q);
+        if (status) qp.set("status", status);
+        if (fstatus) qp.set("fulfillmentStatus", fstatus);
+        qp.set("page", String(page));
+        qp.set("pageSize", String(pageSize));
+        const res = await fetch(`/api/admin/orders?${qp.toString()}`, {
+          headers: { Accept: "application/json" },
+          credentials: "include",
+        });
+        const data = await res.json().catch(
+          () => ({} as Record<string, unknown>),
+        );
+        const list = Array.isArray((data as Record<string, unknown>).items)
+          ? (data as { items: Item[] }).items
+          : [];
+        if (list.length) setItems(list);
+      } catch {
+        // noop
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
-    <div class="flex h-full w-full">
-      <aside class="hidden md:flex md:w-64 shrink-0 flex-col border-r border-base-200 p-4 gap-4">
-        <div>
-          <div class="text-sm font-semibold text-base-content/70">
-            Estatísticas
+    <>
+      <div class="flex h-full w-full">
+        <aside class="hidden md:flex md:w-64 shrink-0 flex-col border-r border-base-200 p-4 gap-4">
+          <div>
+            <div class="text-sm font-semibold text-base-content/70">
+              Estatísticas
+            </div>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
+              <div class="rounded-lg border border-base-200 p-2">
+                <div class="text-base-content/60">Total</div>
+                <div class="text-base-content font-semibold">{stats.total}</div>
+              </div>
+              <div class="rounded-lg border border-base-200 p-2">
+                <div class="text-base-content/60">Pagos</div>
+                <div class="text-base-content font-semibold">{stats.paid}</div>
+              </div>
+              <div class="col-span-2 rounded-lg border border-base-200 p-2">
+                <div class="text-base-content/60">Pendentes</div>
+                <div class="text-base-content font-semibold">
+                  {stats.pending}
+                </div>
+              </div>
+            </div>
           </div>
-          <div class="mt-2 grid grid-cols-2 gap-2 text-xs">
-            <div class="rounded-lg border border-base-200 p-2">
-              <div class="text-base-content/60">Total</div>
-              <div class="text-base-content font-semibold">{stats.total}</div>
+          <div>
+            <div class="text-sm font-semibold text-base-content/70">
+              Filtros
             </div>
-            <div class="rounded-lg border border-base-200 p-2">
-              <div class="text-base-content/60">Pagos</div>
-              <div class="text-base-content font-semibold">{stats.paid}</div>
-            </div>
-            <div class="col-span-2 rounded-lg border border-base-200 p-2">
-              <div class="text-base-content/60">Pendentes</div>
-              <div class="text-base-content font-semibold">{stats.pending}</div>
-            </div>
-          </div>
-        </div>
-        <div>
-          <div class="text-sm font-semibold text-base-content/70">Filtros</div>
-          <div class="mt-2 flex flex-col gap-2 text-sm">
-            <input
-              type="text"
-              class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
-              placeholder="Buscar por ID ou notas"
-              value={q}
-              onInput={(e) => setQ((e.currentTarget as HTMLInputElement).value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") applyFilters({ q });
-              }}
-            />
-            <select
-              class="rounded-md border border-base-300 bg-base-100 px-2 py-2"
-              value={status}
-              onChange={(e) =>
-                setStatus((e.currentTarget as HTMLSelectElement).value)}
-            >
-              <option value="">Status (pagamento)</option>
-              <option value="pending_payment">pending_payment</option>
-              <option value="paid">paid</option>
-              <option value="canceled">canceled</option>
-              <option value="failed">failed</option>
-              <option value="refunded">refunded</option>
-            </select>
-            <select
-              class="rounded-md border border-base-300 bg-base-100 px-2 py-2"
-              value={fstatus}
-              onChange={(e) =>
-                setFstatus((e.currentTarget as HTMLSelectElement).value)}
-            >
-              <option value="">Fulfillment</option>
-              <option value="queued">queued</option>
-              <option value="processing">processing</option>
-              <option value="waiting_customer">waiting_customer</option>
-              <option value="qa">qa</option>
-              <option value="delivered">delivered</option>
-              <option value="completed">completed</option>
-              <option value="canceled">canceled</option>
-            </select>
-            <div class="flex gap-2">
-              <button
-                type="button"
-                class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
-                onClick={() => applyFilters({ q, status, fstatus, page: 1 })}
-              >
-                Aplicar
-              </button>
-              <button
-                type="button"
-                class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
-                onClick={() => {
-                  setQ("");
-                  setStatus("");
-                  setFstatus("");
-                  applyFilters({ q: "", status: "", fstatus: "", page: 1 });
+            <div class="mt-2 flex flex-col gap-2 text-sm">
+              <input
+                type="text"
+                class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                placeholder="Buscar por ID ou notas"
+                value={q}
+                onInput={(e) =>
+                  setQ((e.currentTarget as HTMLInputElement).value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") applyFilters({ q });
                 }}
+              />
+              <select
+                class="rounded-md border border-base-300 bg-base-100 px-2 py-2"
+                value={status}
+                onChange={(e) =>
+                  setStatus((e.currentTarget as HTMLSelectElement).value)}
               >
-                Limpar
-              </button>
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <main class="flex-1 min-w-0 p-4">
-        <div class="mb-3 flex items-center justify-between">
-          <div class="text-sm text-base-content/60">
-            Mostrando {totalShown} itens
-          </div>
-          <div class="flex items-center gap-2">
-            <select
-              class="rounded-md border border-base-300 bg-base-100 px-2 py-2 text-sm"
-              value={String(pageSize)}
-              onChange={(e) => {
-                const v = Number((e.currentTarget as HTMLSelectElement).value);
-                setPageSize(v);
-                applyFilters({ pageSize: v, page: 1 });
-              }}
-            >
-              {[10, 20, 50, 100].map((n) => (
-                <option value={n}>{n}/página</option>
-              ))}
-            </select>
-            <button
-              type="button"
-              class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
-              onClick={() => applyFilters()}
-              title="Recarregar"
-            >
-              Recarregar
-            </button>
-          </div>
-        </div>
-
-        <div class="overflow-auto rounded-xl border border-base-200">
-          <table class="min-w-full text-sm">
-            <thead class="bg-base-200 text-left">
-              <tr>
-                <th class="px-3 py-2">ID</th>
-                <th class="px-3 py-2">Pagamento</th>
-                <th class="px-3 py-2">Fulfillment</th>
-                <th class="px-3 py-2">Valor (R$)</th>
-                <th class="px-3 py-2">Criado</th>
-                <th class="px-3 py-2">Atualizado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 && (
-                <tr>
-                  <td
-                    colSpan={6}
-                    class="px-3 py-4 text-center text-base-content/60"
-                  >
-                    Nenhum pedido encontrado
-                  </td>
-                </tr>
-              )}
-              {items.map((it) => (
-                <tr
-                  class={`border-t border-base-200 hover:bg-base-200/50 cursor-pointer ${
-                    selectedId === it.id ? "bg-base-200/40" : ""
-                  }`}
+                <option value="">Status (pagamento)</option>
+                <option value="pending_payment">Pagamento pendente</option>
+                <option value="paid">Pago</option>
+                <option value="canceled">Cancelado</option>
+                <option value="failed">Falhou</option>
+                <option value="refunded">Reembolsado</option>
+              </select>
+              <select
+                class="rounded-md border border-base-300 bg-base-100 px-2 py-2"
+                value={fstatus}
+                onChange={(e) =>
+                  setFstatus((e.currentTarget as HTMLSelectElement).value)}
+              >
+                <option value="">Execução</option>
+                <option value="queued">Na fila</option>
+                <option value="processing">Em processamento</option>
+                <option value="waiting_customer">Aguardando cliente</option>
+                <option value="qa">Qualidade</option>
+                <option value="delivered">Entregue</option>
+                <option value="completed">Concluído</option>
+                <option value="canceled">Cancelado</option>
+              </select>
+              <div class="flex gap-2">
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                  onClick={() => applyFilters({ q, status, fstatus, page: 1 })}
+                >
+                  Aplicar
+                </button>
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
                   onClick={() => {
-                    const url = new URL(globalThis.location.href);
-                    url.searchParams.set("section", "orders");
-                    url.searchParams.set("orderId", it.id);
-                    globalThis.location.assign(url);
+                    setQ("");
+                    setStatus("");
+                    setFstatus("");
+                    applyFilters({ q: "", status: "", fstatus: "", page: 1 });
                   }}
                 >
-                  <td class="px-3 py-2 font-mono text-xs">{it.id}</td>
-                  <td class="px-3 py-2">{it.status}</td>
-                  <td class="px-3 py-2">{it.fulfillmentStatus ?? "-"}</td>
-                  <td class="px-3 py-2">{(it.amountCents / 100).toFixed(2)}</td>
-                  <td class="px-3 py-2">
-                    {new Date(it.createdAt).toLocaleString()}
-                  </td>
-                  <td class="px-3 py-2">
-                    {new Date(it.updatedAt).toLocaleString()}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        {detail && (
-          <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-1">
-              <div class="text-sm font-semibold text-base-content/70 mb-2">
-                Detalhes do Pedido
+                  Limpar
+                </button>
               </div>
-              <div class="text-xs text-base-content/70">ID</div>
-              <div class="font-mono text-xs">{detail.order.id}</div>
-              <div class="mt-2 text-xs text-base-content/70">Pagamento</div>
-              <div>{detail.order.status}</div>
-              <div class="mt-2 text-xs text-base-content/70">Fulfillment</div>
-              <div>{detail.order.fulfillmentStatus ?? "-"}</div>
-              <div class="mt-2 text-xs text-base-content/70">SLA (dueAt)</div>
-              <div
-                class={`${
-                  detail.order.dueAt &&
-                    new Date(detail.order.dueAt).getTime() < Date.now() &&
-                    detail.order.fulfillmentStatus !== "completed"
-                    ? "text-red-600"
-                    : ""
-                }`}
+            </div>
+          </div>
+          {/* Ferramentas */}
+          <div>
+            <div class="text-sm font-semibold text-base-content/70">
+              Ferramentas
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-2 text-sm">
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                onClick={exportCsv}
               >
-                {detail.order.dueAt
-                  ? new Date(detail.order.dueAt).toLocaleString()
-                  : "-"}
-              </div>
-              <div class="mt-2 text-xs text-base-content/70">Progresso</div>
-              <div class="w-full h-2 bg-base-200 rounded">
-                <div
-                  class="h-2 bg-primary rounded"
-                  style={{
-                    width: `${
-                      Math.max(0, Math.min(100, detail.order.progress ?? 0))
-                    }%`,
-                  }}
-                />
-              </div>
-              <div class="mt-2 text-xs text-base-content/70">Valor</div>
-              <div>R$ {(detail.order.amountCents / 100).toFixed(2)}</div>
-              <div class="mt-2 text-xs text-base-content/70">Criado</div>
-              <div>{new Date(detail.order.createdAt).toLocaleString()}</div>
-              <div class="mt-2 text-xs text-base-content/70">Atualizado</div>
-              <div>{new Date(detail.order.updatedAt).toLocaleString()}</div>
-              {detail.order.notes && (
-                <>
-                  <div class="mt-2 text-xs text-base-content/70">Notas</div>
-                  <div class="whitespace-pre-wrap text-sm">
-                    {detail.order.notes}
+                Exportar CSV
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                onClick={() => setAddOpen(true)}
+              >
+                Adicionar
+              </button>
+              <button
+                type="button"
+                class="rounded-md border border-base-300 px-3 py-2 hover:bg-base-200"
+                onClick={() =>
+                  setViewMode((m) => (m === "table" ? "list" : "table"))}
+                title="Alternar entre Tabela/Lista"
+              >
+                {viewMode === "table" ? "Lista" : "Tabela"}
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        <main class="flex-1 min-w-0 p-4">
+          <div class="grid grid-cols-12 gap-4">
+            <aside class="col-span-12 md:col-span-4 min-w-0 min-h-0 flex flex-col border-r border-base-200">
+              {viewMode === "table" && (
+                <div class="flex h-full min-h-0 flex-col">
+                  <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
+                    <div class="text-sm font-semibold text-base-content/70">
+                      Pedidos
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <select
+                        class="rounded-md border border-base-300 bg-base-100 px-2 py-2 text-sm"
+                        value={String(pageSize)}
+                        onChange={(e) => {
+                          const v = Number(
+                            (e.currentTarget as HTMLSelectElement).value,
+                          );
+                          setPageSize(v);
+                          applyFilters({ pageSize: v, page: 1 });
+                        }}
+                      >
+                        {[10, 20, 50, 100].map((n) => (
+                          <option value={n}>{n}/página</option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+                        title="Recarregar"
+                        onClick={() => refreshList()}
+                      >
+                        <span
+                          class="fa-solid fa-rotate-right"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    </div>
                   </div>
-                </>
+                  <div class="flex-1 min-h-0 overflow-auto px-3 pb-3">
+                    <div class="overflow-auto rounded-xl border border-base-200">
+                      <table class="min-w-full text-sm">
+                        <thead class="bg-base-200 text-left">
+                          <tr>
+                            <th class="px-3 py-2">ID</th>
+                            <th class="px-3 py-2">Pagamento</th>
+                            <th class="px-3 py-2">Execução</th>
+                            <th class="px-3 py-2">Valor</th>
+                            <th class="px-3 py-2">Criado</th>
+                            <th class="px-3 py-2">Atualizado</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {items.length === 0 && (
+                            <tr>
+                              <td
+                                colSpan={6}
+                                class="px-3 py-4 text-center text-base-content/60"
+                              >
+                                Nenhum pedido encontrado
+                              </td>
+                            </tr>
+                          )}
+                          {items.map((it) => (
+                            <tr
+                              class={`border-t border-base-200 hover:bg-base-200/50 cursor-pointer ${
+                                selectedId === it.id ? "bg-base-200/40" : ""
+                              }`}
+                              onClick={() => {
+                                const url = new URL(globalThis.location.href);
+                                url.searchParams.set("section", "orders");
+                                url.searchParams.set("orderId", it.id);
+                                globalThis.location.assign(url);
+                              }}
+                            >
+                              <td class="px-3 py-2 font-mono text-xs">
+                                {it.id}
+                              </td>
+                              <td class="px-3 py-2">
+                                {paymentStatusPt(it.status)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {fulfillmentStatusPt(it.fulfillmentStatus)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatBRL(it.amountCents)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatDateTimeBR(it.createdAt)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatDateTimeBR(it.updatedAt)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  <div class="flex items-center justify-end border-t border-base-200 bg-base-100 p-3 text-xs">
+                    <div class="text-base-content/70">
+                      Pedidos encontrados {items.length}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {viewMode === "list" && (
+                <div class="flex h-full min-h-0 flex-col">
+                  <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-3">
+                    <div class="text-sm font-semibold text-base-content/70">
+                      Pedidos
+                    </div>
+                    <button
+                      type="button"
+                      class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+                      title="Recarregar"
+                      onClick={() => refreshList()}
+                    >
+                      <span
+                        class="fa-solid fa-rotate-right"
+                        aria-hidden="true"
+                      />
+                    </button>
+                  </div>
+                  <div class="flex-1 min-h-0 overflow-auto p-3">
+                    {items.length === 0 && (
+                      <div class="px-2 py-2 text-sm">Nenhum pedido</div>
+                    )}
+                    <ul class="space-y-2">
+                      {items.map((it) => (
+                        <li>
+                          <button
+                            type="button"
+                            class={`w-full rounded-lg border px-3 py-2 text-left hover:bg-base-200 ${
+                              selectedId === it.id
+                                ? "border-base-300 bg-base-200/60"
+                                : "border-base-200 bg-base-100"
+                            }`}
+                            onClick={() => {
+                              const url = new URL(globalThis.location.href);
+                              url.searchParams.set("section", "orders");
+                              url.searchParams.set("orderId", it.id);
+                              globalThis.location.assign(url);
+                            }}
+                          >
+                            <div class="flex items-start justify-between gap-3">
+                              <div class="min-w-0">
+                                {(() => {
+                                  const cid = it.customerId ?? "";
+                                  const u = cid ? userCache[cid] : undefined;
+                                  const name = u?.name ?? null;
+                                  const email = u?.email ?? null;
+                                  const primary = name ?? email ??
+                                    (cid ? `Cliente ${cid}` : "Cliente —");
+                                  return (
+                                    <>
+                                      <div class="line-clamp-1 text-[15px] font-medium">
+                                        {primary}
+                                      </div>
+                                      {name && email && (
+                                        <div class="line-clamp-1 text-xs text-base-content/70">
+                                          {email}
+                                        </div>
+                                      )}
+                                    </>
+                                  );
+                                })()}
+                                <div class="mt-0.5 font-mono text-[11px] text-base-content/50">
+                                  ID: {it.id}
+                                </div>
+                              </div>
+                              <div class="ml-2 text-right">
+                                <div class="whitespace-nowrap text-xs text-base-content/60">
+                                  {formatDateTimeBR(it.createdAt)}
+                                </div>
+                                <div class="mt-1 whitespace-nowrap text-xs text-base-content/60">
+                                  {paymentStatusPt(it.status)}
+                                  {it.fulfillmentStatus
+                                    ? ` · ${
+                                      fulfillmentStatusPt(it.fulfillmentStatus)
+                                    }`
+                                    : ""}
+                                </div>
+                                <div class="mt-2 whitespace-nowrap text-xs font-medium text-base-content">
+                                  {formatBRL(it.amountCents)}
+                                </div>
+                              </div>
+                            </div>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div class="flex items-center justify-end border-t border-base-200 bg-base-100 p-3 text-xs">
+                    <div class="text-base-content/70">
+                      Pedidos encontrados {items.length}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </aside>
+            <section class="col-span-12 md:col-span-8 flex min-w-0 min-h-0 flex-col">
+              {detail && (
+                <div class="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+                  <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-1">
+                    <div class="text-sm font-semibold text-base-content/70 mb-2">
+                      Detalhes do Pedido
+                    </div>
+                    <div class="text-xs text-base-content/70">ID</div>
+                    <div class="font-mono text-xs">{detail.order.id}</div>
+                    <div class="mt-2 text-xs text-base-content/70">
+                      Pagamento
+                    </div>
+                    <div>{paymentStatusPt(detail.order.status)}</div>
+                    <div class="mt-2 text-xs text-base-content/70">
+                      Execução
+                    </div>
+                    <div>
+                      {fulfillmentStatusPt(detail.order.fulfillmentStatus)}
+                    </div>
+                    <div class="mt-2 text-xs text-base-content/70">
+                      SLA (entrega)
+                    </div>
+                    <div
+                      class={`${
+                        detail.order.dueAt &&
+                          new Date(detail.order.dueAt).getTime() < Date.now() &&
+                          detail.order.fulfillmentStatus !== "completed"
+                          ? "text-red-600"
+                          : ""
+                      }`}
+                    >
+                      {detail.order.dueAt
+                        ? formatDateTimeBR(detail.order.dueAt)
+                        : "-"}
+                    </div>
+                    <div class="mt-2 text-xs text-base-content/70">
+                      Progresso
+                    </div>
+                    <div class="w-full h-2 bg-base-200 rounded">
+                      <div
+                        class="h-2 bg-primary rounded"
+                        style={{
+                          width: `${
+                            Math.max(
+                              0,
+                              Math.min(100, detail.order.progress ?? 0),
+                            )
+                          }%`,
+                        }}
+                      />
+                    </div>
+                    <div class="mt-2 text-xs text-base-content/70">Valor</div>
+                    <div>{formatBRL(detail.order.amountCents)}</div>
+                    <div class="mt-2 text-xs text-base-content/70">Criado</div>
+                    <div>{formatDateTimeBR(detail.order.createdAt)}</div>
+                    <div class="mt-2 text-xs text-base-content/70">
+                      Atualizado
+                    </div>
+                    <div>{formatDateTimeBR(detail.order.updatedAt)}</div>
+                    {detail.order.notes && (
+                      <>
+                        <div class="mt-2 text-xs text-base-content/70">
+                          Notas
+                        </div>
+                        <div class="whitespace-pre-wrap text-sm">
+                          {detail.order.notes}
+                        </div>
+                      </>
+                    )}
+                  </section>
+                  <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-2">
+                    <div class="text-sm font-semibold text-base-content/70 mb-2">
+                      Itens do Pedido
+                    </div>
+                    <div class="overflow-auto rounded-xl border border-base-200">
+                      <table class="min-w-full text-sm">
+                        <thead class="bg-base-200 text-left">
+                          <tr>
+                            <th class="px-3 py-2">Título</th>
+                            <th class="px-3 py-2">Qtd</th>
+                            <th class="px-3 py-2">Unitário</th>
+                            <th class="px-3 py-2">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {detail.items.length === 0 && (
+                            <tr>
+                              <td
+                                colSpan={4}
+                                class="px-3 py-4 text-center text-base-content/60"
+                              >
+                                Nenhum item
+                              </td>
+                            </tr>
+                          )}
+                          {detail.items.map((it) => (
+                            <tr class="border-t border-base-200">
+                              <td class="px-3 py-2">{it.title}</td>
+                              <td class="px-3 py-2">{it.quantity}</td>
+                              <td class="px-3 py-2">
+                                {formatBRL(it.unitPriceCents)}
+                              </td>
+                              <td class="px-3 py-2">
+                                {formatBRL(it.totalPriceCents)}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </section>
+                  <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-3">
+                    <div class="text-sm font-semibold text-base-content/70 mb-2">
+                      Linha do Tempo
+                    </div>
+                    <ul class="space-y-2 text-sm">
+                      {(!detail.logs || detail.logs.length === 0) && (
+                        <li class="text-base-content/60">Sem eventos</li>
+                      )}
+                      {detail.logs &&
+                        detail.logs.map((log) => (
+                          <li class="rounded-lg border border-base-200 p-2">
+                            <div class="flex items-center justify-between">
+                              <div class="font-mono text-xs text-base-content/70">
+                                {formatDateTimeBR(log.createdAt)}
+                              </div>
+                              <span class="text-xs uppercase text-base-content/60">
+                                {log.level}
+                              </span>
+                            </div>
+                            <div class="mt-1 font-medium">{log.message}</div>
+                          </li>
+                        ))}
+                    </ul>
+                  </section>
+                </div>
               )}
             </section>
-            <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-2">
-              <div class="text-sm font-semibold text-base-content/70 mb-2">
-                Itens do Pedido
-              </div>
-              <div class="overflow-auto rounded-xl border border-base-200">
-                <table class="min-w-full text-sm">
-                  <thead class="bg-base-200 text-left">
-                    <tr>
-                      <th class="px-3 py-2">Título</th>
-                      <th class="px-3 py-2">Qtd</th>
-                      <th class="px-3 py-2">Unitário</th>
-                      <th class="px-3 py-2">Total</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {detail.items.length === 0 && (
-                      <tr>
-                        <td
-                          colSpan={4}
-                          class="px-3 py-4 text-center text-base-content/60"
-                        >
-                          Nenhum item
-                        </td>
-                      </tr>
-                    )}
-                    {detail.items.map((it) => (
-                      <tr class="border-t border-base-200">
-                        <td class="px-3 py-2">{it.title}</td>
-                        <td class="px-3 py-2">{it.quantity}</td>
-                        <td class="px-3 py-2">
-                          {(it.unitPriceCents / 100).toFixed(2)}
-                        </td>
-                        <td class="px-3 py-2">
-                          {(it.totalPriceCents / 100).toFixed(2)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </section>
-            <section class="rounded-xl border border-base-200 bg-base-100 p-4 lg:col-span-3">
-              <div class="text-sm font-semibold text-base-content/70 mb-2">
-                Timeline
-              </div>
-              <ul class="space-y-2 text-sm">
-                {(!detail.logs || detail.logs.length === 0) && (
-                  <li class="text-base-content/60">Sem eventos</li>
-                )}
-                {detail.logs &&
-                  detail.logs.map((log) => (
-                    <li class="rounded-lg border border-base-200 p-2">
-                      <div class="flex items-center justify-between">
-                        <div class="font-mono text-xs text-base-content/70">
-                          {new Date(log.createdAt).toLocaleString()}
-                        </div>
-                        <span class="text-xs uppercase text-base-content/60">
-                          {log.level}
-                        </span>
-                      </div>
-                      <div class="mt-1 font-medium">{log.message}</div>
-                    </li>
-                  ))}
-              </ul>
-            </section>
           </div>
-        )}
 
-        <div class="mt-3 flex items-center justify-end gap-2 text-sm">
-          <button
-            type="button"
-            class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-            disabled={page <= 1}
-            onClick={() => applyFilters({ page: Math.max(1, page - 1) })}
-          >
-            Página anterior
-          </button>
-          <div class="px-2">Página {page}</div>
-          <button
-            type="button"
-            class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
-            onClick={() => applyFilters({ page: page + 1 })}
-          >
-            Próxima página
-          </button>
-        </div>
-      </main>
-    </div>
+          <div class="mt-3 flex items-center justify-end gap-2 text-sm">
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+              disabled={page <= 1}
+              onClick={() => applyFilters({ page: Math.max(1, page - 1) })}
+            >
+              Página anterior
+            </button>
+            <div class="px-2">Página {page}</div>
+            <button
+              type="button"
+              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+              onClick={() => applyFilters({ page: page + 1 })}
+            >
+              Próxima página
+            </button>
+          </div>
+        </main>
+      </div>
+      {addOpen && (
+        <dialog
+          open
+          class="modal modal-bottom sm:modal-middle"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setAddOpen(false);
+          }}
+        >
+          <div class="modal-box rounded-2xl bg-base-100">
+            <div class="flex items-center justify-between">
+              <h3 class="text-lg font-semibold">Novo Pedido</h3>
+              <button
+                type="button"
+                class="h-9 w-9 rounded-lg text-base-content/70 hover:bg-base-200"
+                onClick={() => setAddOpen(false)}
+                aria-label="Fechar"
+              >
+                <span class="fa-solid fa-xmark" aria-hidden="true" />
+              </button>
+            </div>
+            <div class="mt-4 space-y-3">
+              <div>
+                <div class="text-xs text-base-content/70 mb-1">
+                  Selecionar usuário
+                </div>
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    class="flex-1 rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                    placeholder="Buscar por nome ou email"
+                    value={userQuery}
+                    onInput={(e) =>
+                      setUserQuery((e.currentTarget as HTMLInputElement).value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void searchUsers();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                    onClick={() => void searchUsers()}
+                  >
+                    Buscar
+                  </button>
+                </div>
+                {userResults.length > 0 && (
+                  <select
+                    class="mt-2 w-full rounded-lg border border-base-300 bg-base-100 px-2 py-2 text-sm"
+                    value={selectedUser}
+                    onChange={(e) =>
+                      setSelectedUser(
+                        (e.currentTarget as HTMLSelectElement).value,
+                      )}
+                  >
+                    {userResults.map((u) => (
+                      <option value={u.id} key={u.id}>
+                        {(u.name ?? u.email ?? u.id) +
+                          (u.email ? ` (${u.email})` : "")}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+              <div>
+                <div class="text-xs text-base-content/70 mb-1">
+                  Selecionar produtos
+                </div>
+                <div class="flex gap-2">
+                  <input
+                    type="text"
+                    class="flex-1 rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                    placeholder="Buscar por nome do produto"
+                    value={productQuery}
+                    onInput={(e) =>
+                      setProductQuery(
+                        (e.currentTarget as HTMLInputElement).value,
+                      )}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        void searchProducts();
+                      }
+                    }}
+                  />
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-3 py-2 text-sm hover:bg-base-200"
+                    onClick={() => void searchProducts()}
+                  >
+                    Buscar
+                  </button>
+                </div>
+                {productResults.length > 0 && (
+                  <ul class="mt-2 max-h-40 overflow-auto divide-y divide-base-200 rounded-lg border border-base-200">
+                    {productResults.map((p) => (
+                      <li class="flex items-center justify-between px-3 py-2 text-sm">
+                        <div class="min-w-0">
+                          <div class="truncate font-medium">{p.title}</div>
+                          <div class="text-xs text-base-content/60">
+                            {formatBRL(p.priceCents)}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                          onClick={() => addProduct(p)}
+                        >
+                          Adicionar
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              {selectedProducts.length > 0 && (
+                <div>
+                  <div class="text-xs text-base-content/70 mb-1">
+                    Produtos selecionados
+                  </div>
+                  <div class="overflow-auto rounded-xl border border-base-200">
+                    <table class="min-w-full text-sm">
+                      <thead class="bg-base-200 text-left">
+                        <tr>
+                          <th class="px-3 py-2">Produto</th>
+                          <th class="px-3 py-2">Unitário</th>
+                          <th class="px-3 py-2">Qtd</th>
+                          <th class="px-3 py-2">Subtotal</th>
+                          <th class="px-3 py-2" />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {selectedProducts.map((sp) => (
+                          <tr class="border-t border-base-200">
+                            <td class="px-3 py-2">{sp.title}</td>
+                            <td class="px-3 py-2">
+                              {formatBRL(sp.priceCents)}
+                            </td>
+                            <td class="px-3 py-2">
+                              <input
+                                type="number"
+                                min={1}
+                                class="w-20 rounded-lg border border-base-300 bg-base-100 px-2 py-1 text-sm"
+                                value={sp.quantity}
+                                onInput={(e) =>
+                                  updateQuantity(
+                                    sp.id,
+                                    Number(
+                                      (e.currentTarget as HTMLInputElement)
+                                        .value || 1,
+                                    ),
+                                  )}
+                              />
+                            </td>
+                            <td class="px-3 py-2">
+                              {formatBRL(sp.priceCents * sp.quantity)}
+                            </td>
+                            <td class="px-3 py-2 text-right">
+                              <button
+                                type="button"
+                                class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
+                                onClick={() => removeProduct(sp.id)}
+                              >
+                                Remover
+                              </button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="mt-2 text-right text-sm">
+                    <span class="text-base-content/70 mr-2">Total:</span>
+                    <span class="font-semibold">
+                      {formatBRL(selectedTotalCents)}
+                    </span>
+                  </div>
+                </div>
+              )}
+              <div>
+                <div class="text-xs text-base-content/70 mb-1">Observações</div>
+                <textarea
+                  class="w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm"
+                  rows={3}
+                  value={notes}
+                  onInput={(e) =>
+                    setNotes((e.currentTarget as HTMLTextAreaElement).value)}
+                />
+              </div>
+              {addError && <div class="text-xs text-error">{addError}</div>}
+            </div>
+            <div class="mt-5 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                class="btn btn-primary"
+                disabled={addLoading}
+                onClick={() => void createOrder()}
+              >
+                {addLoading ? "Criando..." : "Criar Pedido"}
+              </button>
+            </div>
+          </div>
+          <form method="dialog" class="modal-backdrop">
+            <button type="submit" aria-label="Fechar modal" />
+          </form>
+        </dialog>
+      )}
+    </>
   );
 }

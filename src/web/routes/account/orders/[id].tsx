@@ -2,6 +2,38 @@ import type { Handlers, PageProps } from "$fresh/server.ts";
 import { getUserFromRequest } from "../../../../core/infra/auth/session.server.ts";
 import { resolveFunctionsAuth } from "../../../../core/infra/api/config.ts";
 
+const formatBRL = (cents: number): string =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const formatDateTimeBR = (iso: string): string =>
+  new Date(iso).toLocaleString("pt-BR");
+
+const paymentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    pending_payment: "Pagamento pendente",
+    paid: "Pago",
+    canceled: "Cancelado",
+    failed: "Falhou",
+    refunded: "Reembolsado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
+const fulfillmentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    queued: "Na fila",
+    processing: "Em processamento",
+    waiting_customer: "Aguardando cliente",
+    qa: "Qualidade",
+    delivered: "Entregue",
+    completed: "Concluído",
+    canceled: "Cancelado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
 interface Item {
   id: string;
   title: string;
@@ -129,12 +161,12 @@ export default function AccountOrderDetailRoute(props: PageProps<Data>) {
             Resumo
           </div>
           <div class="text-xs text-base-content/70">Pagamento</div>
-          <div>{order.status}</div>
-          <div class="mt-2 text-xs text-base-content/70">Fulfillment</div>
-          <div>{order.fulfillmentStatus ?? "-"}</div>
-          <div class="mt-2 text-xs text-base-content/70">SLA</div>
+          <div>{paymentStatusPt(order.status)}</div>
+          <div class="mt-2 text-xs text-base-content/70">Execução</div>
+          <div>{fulfillmentStatusPt(order.fulfillmentStatus)}</div>
+          <div class="mt-2 text-xs text-base-content/70">SLA (entrega)</div>
           <div class={overdue ? "text-red-600" : ""}>
-            {order.dueAt ? new Date(order.dueAt).toLocaleString() : "-"}
+            {order.dueAt ? formatDateTimeBR(order.dueAt) : "-"}
           </div>
           <div class="mt-2 text-xs text-base-content/70">Progresso</div>
           <div class="w-full h-2 bg-base-200 rounded">
@@ -146,11 +178,11 @@ export default function AccountOrderDetailRoute(props: PageProps<Data>) {
             />
           </div>
           <div class="mt-2 text-xs text-base-content/70">Valor</div>
-          <div>R$ {(order.amountCents / 100).toFixed(2)}</div>
+          <div>{formatBRL(order.amountCents)}</div>
           <div class="mt-2 text-xs text-base-content/70">Criado</div>
-          <div>{new Date(order.createdAt).toLocaleString()}</div>
+          <div>{formatDateTimeBR(order.createdAt)}</div>
           <div class="mt-2 text-xs text-base-content/70">Atualizado</div>
-          <div>{new Date(order.updatedAt).toLocaleString()}</div>
+          <div>{formatDateTimeBR(order.updatedAt)}</div>
           {order.notes && (
             <>
               <div class="mt-2 text-xs text-base-content/70">Notas</div>
@@ -187,12 +219,8 @@ export default function AccountOrderDetailRoute(props: PageProps<Data>) {
                   <tr class="border-t border-base-200">
                     <td class="px-3 py-2">{it.title}</td>
                     <td class="px-3 py-2">{it.quantity}</td>
-                    <td class="px-3 py-2">
-                      {(it.unitPriceCents / 100).toFixed(2)}
-                    </td>
-                    <td class="px-3 py-2">
-                      {(it.totalPriceCents / 100).toFixed(2)}
-                    </td>
+                    <td class="px-3 py-2">{formatBRL(it.unitPriceCents)}</td>
+                    <td class="px-3 py-2">{formatBRL(it.totalPriceCents)}</td>
                   </tr>
                 ))}
               </tbody>

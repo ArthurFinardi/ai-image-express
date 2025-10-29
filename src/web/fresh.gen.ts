@@ -13,6 +13,8 @@ import * as $api_admin_chat_send from "./routes/api/admin/chat/send.ts";
 import * as $api_admin_chat_stream from "./routes/api/admin/chat/stream.ts";
 import * as $api_admin_chat_typing from "./routes/api/admin/chat/typing.ts";
 import * as $api_admin_dashboard from "./routes/api/admin/dashboard.ts";
+import * as $api_admin_orders from "./routes/api/admin/orders.ts";
+import * as $api_admin_orders_products from "./routes/api/admin/orders/products.ts";
 import * as $api_admin_orders_stream from "./routes/api/admin/orders/stream.ts";
 import * as $api_admin_products from "./routes/api/admin/products.ts";
 import * as $api_admin_products_id_ from "./routes/api/admin/products/[id].ts";
@@ -74,6 +76,8 @@ const manifest = {
     "./routes/api/admin/chat/stream.ts": $api_admin_chat_stream,
     "./routes/api/admin/chat/typing.ts": $api_admin_chat_typing,
     "./routes/api/admin/dashboard.ts": $api_admin_dashboard,
+    "./routes/api/admin/orders.ts": $api_admin_orders,
+    "./routes/api/admin/orders/products.ts": $api_admin_orders_products,
     "./routes/api/admin/orders/stream.ts": $api_admin_orders_stream,
     "./routes/api/admin/products.ts": $api_admin_products,
     "./routes/api/admin/products/[id].ts": $api_admin_products_id_,

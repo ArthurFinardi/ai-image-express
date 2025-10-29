@@ -11,6 +11,38 @@ interface Data {
   orders: OrderListItem[];
 }
 
+const formatBRL = (cents: number): string =>
+  (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+const formatDateTimeBR = (iso: string): string =>
+  new Date(iso).toLocaleString("pt-BR");
+
+const paymentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    pending_payment: "Pagamento pendente",
+    paid: "Pago",
+    canceled: "Cancelado",
+    failed: "Falhou",
+    refunded: "Reembolsado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
+const fulfillmentStatusPt = (s?: string | null): string => {
+  const map: Record<string, string> = {
+    queued: "Na fila",
+    processing: "Em processamento",
+    waiting_customer: "Aguardando cliente",
+    qa: "Qualidade",
+    delivered: "Entregue",
+    completed: "Concluído",
+    canceled: "Cancelado",
+  };
+  if (!s) return "-";
+  return map[s] ?? s.replaceAll("_", " ");
+};
+
 export const handler: Handlers<Data> = {
   async GET(req, ctx) {
     const user = await getUserFromRequest(req);
@@ -71,8 +103,8 @@ export default function AccountOrdersRoute(
             <tr>
               <th class="px-3 py-2">ID</th>
               <th class="px-3 py-2">Pagamento</th>
-              <th class="px-3 py-2">Fulfillment</th>
-              <th class="px-3 py-2">Valor (R$)</th>
+              <th class="px-3 py-2">Execução</th>
+              <th class="px-3 py-2">Valor</th>
               <th class="px-3 py-2">Criado</th>
               <th class="px-3 py-2">Ações</th>
             </tr>
@@ -91,12 +123,12 @@ export default function AccountOrdersRoute(
             {orders.map((it) => (
               <tr class="border-t border-base-200">
                 <td class="px-3 py-2 font-mono text-xs">{it.id}</td>
-                <td class="px-3 py-2">{it.status}</td>
-                <td class="px-3 py-2">{it.fulfillmentStatus ?? "-"}</td>
-                <td class="px-3 py-2">{(it.amountCents / 100).toFixed(2)}</td>
+                <td class="px-3 py-2">{paymentStatusPt(it.status)}</td>
                 <td class="px-3 py-2">
-                  {new Date(it.createdAt).toLocaleString()}
+                  {fulfillmentStatusPt(it.fulfillmentStatus)}
                 </td>
+                <td class="px-3 py-2">{formatBRL(it.amountCents)}</td>
+                <td class="px-3 py-2">{formatDateTimeBR(it.createdAt)}</td>
                 <td class="px-3 py-2">
                   <a
                     class="link"
