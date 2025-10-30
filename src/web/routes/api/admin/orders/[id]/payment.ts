@@ -89,14 +89,13 @@ export const handler: Handlers = {
       /* ignore log error */
     }
     if (!res.ok) {
+      // propagar mensagem mais clara quando a Edge responder texto simples
+      const primary = (data as Record<string, unknown>)["error"] ??
+        (data as Record<string, unknown>)["raw"] ?? text;
+      const errMsg = String((primary as string) || "Falha");
       return new Response(
-        JSON.stringify({
-          error: (data as Record<string, unknown>)["error"] ?? "Falha",
-        }),
-        {
-          status: 400,
-          headers: { "content-type": "application/json" },
-        },
+        JSON.stringify({ error: errMsg }),
+        { status: 400, headers: { "content-type": "application/json" } },
       );
     }
     return new Response(JSON.stringify({ ok: true }), {
