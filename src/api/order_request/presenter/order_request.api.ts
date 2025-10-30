@@ -146,34 +146,9 @@ export const createOrderRequestApi = (
     );
   });
 
-  // Bridge de eventos de pagamentos → pedidos
+  // Bridge de eventos de pagamentos → pedidos (sem verificação de auth de entrada, alinhado a products)
   app.post("/events/payments/order_status", async (c: Context) => {
     try {
-      // verificação simples de segredo compartilhado
-      const secret = Deno.env.get("PAYMENT_EVENTS_SECRET") ?? "";
-      const provided = c.req.header("x-payments-signature") ?? "";
-      // Admin fallback via Authorization
-      const authHeader = c.req.header("authorization") ?? "";
-      const expectedAuth = Deno.env.get("SUPABASE_API_AUTHORIZATION") ??
-        (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
-          ? `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`
-          : "");
-      const authorized = (secret && provided === secret) ||
-        (!!expectedAuth && authHeader === expectedAuth);
-      try {
-        console.log("[edge][payments] auth", {
-          hasSecret: Boolean(secret),
-          provided: Boolean(provided),
-          hasAuthHeader: Boolean(authHeader),
-          hasExpectedAuth: Boolean(expectedAuth),
-          authorized,
-        });
-      } catch (_e) {
-        /* ignore log error */
-      }
-      if (!authorized) {
-        return new Response("Unauthorized", { status: 401 });
-      }
       const body = await c.req.json().catch(
         () => ({} as Record<string, unknown>),
       );
