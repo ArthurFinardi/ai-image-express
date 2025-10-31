@@ -169,7 +169,20 @@ export default function OrdersPanel(
       const list = Array.isArray((data as Record<string, unknown>).items)
         ? (data as { items: Item[] }).items
         : [];
-      if (list.length || res.ok) setItems(list);
+      if (list.length || res.ok) {
+        // Mesclar para evitar flicker de execução/progresso quando o backend ainda não refletiu a última mudança
+        setItems((prev) => {
+          const merged = list.map((it) => {
+            const old = prev.find((p) => p.id === it.id);
+            const fulfillmentStatus =
+              (it.fulfillmentStatus != null && it.fulfillmentStatus !== "")
+                ? it.fulfillmentStatus
+                : (old?.fulfillmentStatus ?? it.fulfillmentStatus ?? null);
+            return { ...it, fulfillmentStatus } as Item;
+          });
+          return merged;
+        });
+      }
     } catch {
       /* noop */
     } finally {
@@ -343,7 +356,7 @@ export default function OrdersPanel(
       const res = await fetch(
         `/api/admin/orders/${encodeURIComponent(selectedId)}/fulfillment`,
         {
-          method: "POST",
+          method: "PUT",
           headers: {
             "content-type": "application/json",
             Accept: "application/json",
@@ -435,9 +448,24 @@ export default function OrdersPanel(
         () => ({} as Record<string, unknown>),
       );
       if (res.ok && (data as Record<string, unknown>)["order"]) {
-        const order = (data as {
+        const incoming = (data as {
           order: Item & { dueAt?: string | null; progress?: number | null };
         }).order;
+        // Evitar regressão visual quando backend ainda não refletiu
+        const order = (() => {
+          const prev = detail?.order && detail.order.id === id
+            ? detail.order
+            : null;
+          const fs = (incoming.fulfillmentStatus != null &&
+              incoming.fulfillmentStatus !== "")
+            ? incoming.fulfillmentStatus
+            : (prev?.fulfillmentStatus ?? incoming.fulfillmentStatus ?? null);
+
+          const prog = (incoming.progress != null)
+            ? incoming.progress
+            : (prev?.progress ?? incoming.progress ?? null);
+          return { ...incoming, fulfillmentStatus: fs, progress: prog };
+        })();
         const detItems = (data as {
           items?: Array<
             {

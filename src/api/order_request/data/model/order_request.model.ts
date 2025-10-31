@@ -150,6 +150,12 @@ export class OrderRequestModel {
       asaasInvoiceUrl: this.record.asaas_invoice_url,
       items: this.record.items.map(fromRecordItem),
       notes: this.record.notes,
+      fulfillmentStatus: (this.record.fulfillment_status ?? null) as
+        | OrderRequest["fulfillmentStatus"]
+        | null,
+      assignedAgentId: this.record.assigned_agent_id,
+      dueAt: this.record.due_at,
+      progress: this.record.progress ?? undefined,
       active: this.record.active,
       createdAt: this.record.created_at,
       updatedAt: this.record.updated_at,
