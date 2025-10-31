@@ -652,15 +652,35 @@ const isTransitionAllowed = (
     // Estado inicial (opcional) pode ir para queued ou processing
     null: ["queued", "processing", "canceled"],
     // Da fila, avança para processing ou pode cancelar
-    queued: ["processing", "canceled"],
+    queued: ["queued", "processing", "canceled"],
     // Em processamento: pode voltar para queued ou avançar para waiting_customer; pode cancelar
-    processing: ["queued", "waiting_customer", "canceled"],
+    processing: ["queued", "processing", "waiting_customer", "canceled"],
     // Aguardando cliente: pode voltar (queued/processing) ou avançar para qa; pode cancelar
-    waiting_customer: ["queued", "processing", "qa", "canceled"],
+    waiting_customer: [
+      "queued",
+      "processing",
+      "waiting_customer",
+      "qa",
+      "canceled",
+    ],
     // Qualidade: pode voltar para qualquer anterior ou avançar para delivered; pode cancelar
-    qa: ["queued", "processing", "waiting_customer", "delivered", "canceled"],
+    qa: [
+      "queued",
+      "processing",
+      "waiting_customer",
+      "qa",
+      "delivered",
+      "canceled",
+    ],
     // Entregue: pode voltar para qualquer anterior ou avançar para completed
-    delivered: ["queued", "processing", "waiting_customer", "qa", "completed"],
+    delivered: [
+      "queued",
+      "processing",
+      "waiting_customer",
+      "qa",
+      "delivered",
+      "completed",
+    ],
     // Finais
     completed: [],
     canceled: [],
