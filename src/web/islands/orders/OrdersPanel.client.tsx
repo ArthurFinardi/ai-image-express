@@ -258,10 +258,10 @@ export default function OrdersPanel(
   > = {
     null: ["queued", "processing", "canceled"],
     queued: ["processing", "canceled"],
-    processing: ["waiting_customer", "qa", "delivered", "canceled"],
-    waiting_customer: ["processing", "canceled"],
-    qa: ["delivered", "processing", "canceled"],
-    delivered: ["completed", "processing"],
+    processing: ["queued", "waiting_customer", "canceled"],
+    waiting_customer: ["queued", "processing", "qa", "canceled"],
+    qa: ["queued", "processing", "waiting_customer", "delivered", "canceled"],
+    delivered: ["queued", "processing", "waiting_customer", "qa", "completed"],
     completed: [],
     canceled: [],
   } as const;

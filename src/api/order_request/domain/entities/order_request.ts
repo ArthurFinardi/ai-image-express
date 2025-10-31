@@ -649,12 +649,19 @@ const isTransitionAllowed = (
 ): boolean => {
   // Definição simples de transições permitidas
   const map: Record<string, FulfillmentStatus[]> = {
+    // Estado inicial (opcional) pode ir para queued ou processing
     null: ["queued", "processing", "canceled"],
+    // Da fila, avança para processing ou pode cancelar
     queued: ["processing", "canceled"],
-    processing: ["waiting_customer", "qa", "delivered", "canceled"],
-    waiting_customer: ["processing", "canceled"],
-    qa: ["delivered", "processing", "canceled"],
-    delivered: ["completed", "processing"],
+    // Em processamento: pode voltar para queued ou avançar para waiting_customer; pode cancelar
+    processing: ["queued", "waiting_customer", "canceled"],
+    // Aguardando cliente: pode voltar (queued/processing) ou avançar para qa; pode cancelar
+    waiting_customer: ["queued", "processing", "qa", "canceled"],
+    // Qualidade: pode voltar para qualquer anterior ou avançar para delivered; pode cancelar
+    qa: ["queued", "processing", "waiting_customer", "delivered", "canceled"],
+    // Entregue: pode voltar para qualquer anterior ou avançar para completed
+    delivered: ["queued", "processing", "waiting_customer", "qa", "completed"],
+    // Finais
     completed: [],
     canceled: [],
   } as const;
