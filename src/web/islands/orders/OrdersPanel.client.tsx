@@ -223,6 +223,170 @@ export default function OrdersPanel(
     }
   };
 
+  // Execução (fulfillment) tool
+  const [fulfillLoading, setFulfillLoading] = useState<string | null>(null);
+  const [fulfillError, setFulfillError] = useState<string>("");
+
+  // Ordem das etapas (exclui "canceled" por ser terminal fora do fluxo linear)
+  const fulfillOrder = [
+    "queued",
+    "processing",
+    "waiting_customer",
+    "qa",
+    "delivered",
+    "completed",
+  ] as const;
+  type FulfillLinear = typeof fulfillOrder[number];
+
+  // Mapa de transições permitidas pelo domínio (espelha regras do backend)
+  const domainTransitions: Record<
+    string,
+    Array<FulfillLinear | "canceled">
+  > = {
+    null: ["queued", "processing", "canceled"],
+    queued: ["processing", "canceled"],
+    processing: ["waiting_customer", "qa", "delivered", "canceled"],
+    waiting_customer: ["processing", "canceled"],
+    qa: ["delivered", "processing", "canceled"],
+    delivered: ["completed", "processing"],
+    completed: [],
+    canceled: [],
+  } as const;
+
+  const getCurrentFulfillment = () => {
+    const did = detail?.order?.id ?? undefined;
+    if (selectedId && did && selectedId === did) {
+      return detail?.order?.fulfillmentStatus ?? null;
+    }
+    const it = selectedId ? items.find((x) => x.id === selectedId) : undefined;
+    return (it?.fulfillmentStatus ?? null) as string | null;
+  };
+
+  const currentFulfillment = getCurrentFulfillment();
+
+  const indexOfFulfill = (s: string | null | undefined): number => {
+    if (!s) return -1;
+    return fulfillOrder.indexOf(s as FulfillLinear);
+  };
+
+  const isFulfillmentEnabled = (
+    target:
+      | "queued"
+      | "processing"
+      | "waiting_customer"
+      | "qa"
+      | "delivered"
+      | "completed"
+      | "canceled",
+  ): boolean => {
+    if (!selectedId) return false;
+    if (fulfillLoading !== null) return false;
+
+    const cur = currentFulfillment ?? null;
+    // Estados terminais não permitem transições
+    if (cur === "completed" || cur === "canceled") return false;
+
+    const allowed = (domainTransitions[String(cur)] ?? []).includes(
+      target as never,
+    );
+    if (!allowed) return false;
+
+    // Cancelar é permitido conforme domínio, independente de ser "próximo passo"
+    if (target === "canceled") return true;
+
+    // Regras de UI: avançar apenas um passo; retroceder para etapas anteriores permitidas pelo domínio
+    const ci = indexOfFulfill(cur);
+    const ti = indexOfFulfill(target);
+
+    if (ti < 0) return false; // segurança
+    if (ci === ti) return false; // não faz nada
+
+    // Retroceder: qualquer índice menor (desde que domínio permita)
+    if (ti < ci) return true;
+
+    // Avançar: somente próximo passo imediato
+    return ti === ci + 1;
+  };
+
+  const updateFulfillment = async (
+    status:
+      | "queued"
+      | "processing"
+      | "waiting_customer"
+      | "qa"
+      | "delivered"
+      | "completed"
+      | "canceled",
+  ) => {
+    if (!selectedId) return;
+    try {
+      setFulfillError("");
+      setFulfillLoading(status);
+      const progressFor = (
+        s:
+          | "queued"
+          | "processing"
+          | "waiting_customer"
+          | "qa"
+          | "delivered"
+          | "completed"
+          | "canceled",
+      ) => ({
+        queued: 0,
+        processing: 20,
+        waiting_customer: 40,
+        qa: 60,
+        delivered: 80,
+        completed: 100,
+        canceled: 0,
+      }[s] ?? 0);
+      const res = await fetch(
+        `/api/admin/orders/${encodeURIComponent(selectedId)}/fulfillment`,
+        {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            Accept: "application/json",
+          },
+          credentials: "include",
+          body: JSON.stringify({ status }),
+        },
+      );
+      if (res.ok) {
+        // Atualização otimista local
+        const p = progressFor(status);
+        setItems((arr) =>
+          arr.map((x) =>
+            x.id === selectedId ? { ...x, fulfillmentStatus: status } : x
+          )
+        );
+        setDetail((det) => {
+          if (!det || det.order.id !== selectedId) return det;
+          return {
+            ...det,
+            order: { ...det.order, fulfillmentStatus: status, progress: p },
+          };
+        });
+        // E recarrega do servidor para manter consistência
+        await reloadOrdersList();
+        await selectOrder(selectedId);
+      } else {
+        const data = await res.json().catch(
+          () => ({} as Record<string, unknown>),
+        );
+        const msg = String(
+          (data as Record<string, unknown>)["error"] ??
+            "Falha ao atualizar execução",
+        );
+        setFulfillError(msg);
+      }
+    } catch {
+      setFulfillError("Falha de rede ao atualizar execução");
+    } finally {
+      setFulfillLoading(null);
+    }
+  };
+
   // Ferramentas → Exportar CSV
   const exportCsv = () => {
     const rows = [
@@ -1058,6 +1222,155 @@ export default function OrdersPanel(
               {payError && (
                 <div class="text-xs text-error ml-2">
                   {payError}
+                </div>
+              )}
+
+              {/* Execução */}
+              <div class="ml-2 inline-flex items-center gap-1">
+                <span class="text-base-content/60">Execução:</span>
+                {/* queued */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("queued")}
+                  onClick={() => void updateFulfillment("queued")}
+                  title="Mover para fila"
+                >
+                  {fulfillLoading === "queued"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-list-check"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+                {/* processing */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("processing")}
+                  onClick={() => void updateFulfillment("processing")}
+                  title="Iniciar processamento"
+                >
+                  {fulfillLoading === "processing"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : <span class="fa-solid fa-gear" aria-hidden="true" />}
+                </button>
+                {/* waiting_customer */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("waiting_customer")}
+                  onClick={() => void updateFulfillment("waiting_customer")}
+                  title="Aguardar cliente"
+                >
+                  {fulfillLoading === "waiting_customer"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-user-clock"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+                {/* qa */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("qa")}
+                  onClick={() => void updateFulfillment("qa")}
+                  title="Qualidade"
+                >
+                  {fulfillLoading === "qa"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-magnifying-glass"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+                {/* delivered */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("delivered")}
+                  onClick={() => void updateFulfillment("delivered")}
+                  title="Marcar como entregue"
+                >
+                  {fulfillLoading === "delivered"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : <span class="fa-solid fa-truck" aria-hidden="true" />}
+                </button>
+                {/* completed */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("completed")}
+                  onClick={() => void updateFulfillment("completed")}
+                  title="Concluir execução"
+                >
+                  {fulfillLoading === "completed"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : (
+                      <span
+                        class="fa-solid fa-flag-checkered"
+                        aria-hidden="true"
+                      />
+                    )}
+                </button>
+                {/* canceled */}
+                <button
+                  type="button"
+                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                  disabled={!isFulfillmentEnabled("canceled")}
+                  onClick={() => void updateFulfillment("canceled")}
+                  title="Cancelar execução"
+                >
+                  {fulfillLoading === "canceled"
+                    ? (
+                      <span
+                        class="fa-solid fa-spinner fa-spin"
+                        aria-hidden="true"
+                      />
+                    )
+                    : <span class="fa-solid fa-ban" aria-hidden="true" />}
+                </button>
+              </div>
+              {fulfillError && (
+                <div class="text-xs text-error ml-2">
+                  {fulfillError}
                 </div>
               )}
               <button

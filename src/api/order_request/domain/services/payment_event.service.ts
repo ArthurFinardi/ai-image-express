@@ -68,20 +68,30 @@ export class PaymentEventService {
       // já no status? então apenas garantir itens e counters
       const currentStatus: string = entity.status ?? "";
 
-      const update: UpdateOrderRequest = {
-        id: payload.orderRequestId,
-        status: this.toOrderStatus(payload.newStatus),
-        asaasInvoiceUrl: payload.invoiceUrl ?? null,
-      } as UpdateOrderRequest;
-
-      // Se pago, mover fulfillment para queued inicialmente
       const becamePaid = payload.newStatus === "paid";
-      if (becamePaid) {
-        update.fulfillmentStatus = "queued" as FulfillmentStatus;
-      }
 
-      // Se já está no status desejado, ainda assim prosseguir para consolidar itens se pago
-      if (currentStatus !== payload.newStatus) {
+      // Decidir campos a atualizar para manter consistência
+      const needStatusChange = currentStatus !== payload.newStatus;
+      const needFulfillQueued = becamePaid &&
+        ((entity.fulfillmentStatus ?? null) !== "queued");
+      const needProgressSet = becamePaid && ((entity as unknown as {
+            progress?: number | null;
+          }).progress ?? null) !== 0;
+
+      if (needStatusChange || needFulfillQueued || needProgressSet) {
+        const update: UpdateOrderRequest = {
+          id: payload.orderRequestId,
+          asaasInvoiceUrl: payload.invoiceUrl ?? null,
+        };
+        if (needStatusChange) {
+          update.status = this.toOrderStatus(payload.newStatus);
+        }
+        if (needFulfillQueued) {
+          update.fulfillmentStatus = "queued" as FulfillmentStatus;
+        }
+        if (needProgressSet) {
+          update.progress = 0;
+        }
         const outcome = result.from(await this.orders.update(update));
         if (outcome.isError()) {
           return {
@@ -98,8 +108,8 @@ export class PaymentEventService {
       // Atualiza counters de pagamento mínimos (status antigos/novos)
       await this.recomputePaymentCounters([currentStatus, payload.newStatus]);
 
-      // Atualiza counters de fulfillment quando aplicável
-      if (becamePaid) {
+      // Atualiza counters de fulfillment quando aplicável (somente se mudou)
+      if (becamePaid && needFulfillQueued) {
         await this.fulfillment.afterStatusChange(
           payload.orderRequestId,
           entity.fulfillmentStatus ?? null,
@@ -139,8 +149,8 @@ export class PaymentEventService {
         await this.timeline.create(payEvent);
       } catch { /* noop */ }
 
-      // Timeline: fulfillment entrou na fila quando pago
-      if (becamePaid) {
+      // Timeline: fulfillment entrou na fila quando pago (somente se mudou)
+      if (becamePaid && needFulfillQueued) {
         try {
           const fulfillEvent: CreateOrderTimelineRequest = {
             orderId: payload.orderRequestId,
