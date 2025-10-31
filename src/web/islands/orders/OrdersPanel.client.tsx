@@ -40,6 +40,8 @@ type Item = {
   customerId?: string | null;
   amountCents: number;
   notes?: string | null;
+  dueAt?: string | null;
+  progress?: number | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -94,7 +96,7 @@ export default function OrdersPanel(
   const [status, setStatus] = useState(initialStatus);
   const [fstatus, setFstatus] = useState(initialFulfillmentStatus);
   const [viewMode, setViewMode] = useState<"table" | "list">("list");
-  const [page] = useState(initialPage);
+  const [page, setPage] = useState(initialPage);
   const [pageSize, setPageSize] = useState(initialPageSize);
   const [items, setItems] = useState<Item[]>(initialItems);
   const [listRefreshing, setListRefreshing] = useState(false);
@@ -132,6 +134,7 @@ export default function OrdersPanel(
       }
     >,
   ) => {
+    // Calcular novos filtros
     const url = new URL(globalThis.location.href);
     url.searchParams.set("section", "orders");
     const nq = next?.q ?? q;
@@ -147,18 +150,51 @@ export default function OrdersPanel(
     else url.searchParams.delete("fulfillmentStatus");
     url.searchParams.set("page", String(np));
     url.searchParams.set("pageSize", String(nps));
-    globalThis.location.assign(url);
+    // Atualizar URL sem recarregar a página
+    try {
+      globalThis.history.replaceState({}, "", url);
+    } catch (_) {
+      /* noop */
+    }
+    // Sincronizar estados locais e recarregar lista
+    setQ(nq);
+    setStatus(ns);
+    setFstatus(nf);
+    setPage(np);
+    setPageSize(nps);
+    void reloadOrdersList({
+      q: nq,
+      status: ns,
+      fstatus: nf,
+      page: np,
+      pageSize: nps,
+    });
   };
   // Reload apenas a lista (sem navegar)
-  const reloadOrdersList = async () => {
+  const reloadOrdersList = async (
+    override?: Partial<
+      {
+        q: string;
+        status: string;
+        fstatus: string;
+        page: number;
+        pageSize: number;
+      }
+    >,
+  ) => {
     try {
       setListRefreshing(true);
       const qp = new URLSearchParams();
-      if (q) qp.set("q", q);
-      if (status) qp.set("status", status);
-      if (fstatus) qp.set("fulfillmentStatus", fstatus);
-      qp.set("page", String(page));
-      qp.set("pageSize", String(pageSize));
+      const oq = override?.q ?? q;
+      const os = override?.status ?? status;
+      const of = override?.fstatus ?? fstatus;
+      const op = override?.page ?? page;
+      const ops = override?.pageSize ?? pageSize;
+      if (oq) qp.set("q", oq);
+      if (os) qp.set("status", os);
+      if (of) qp.set("fulfillmentStatus", of);
+      qp.set("page", String(op));
+      qp.set("pageSize", String(ops));
       const res = await fetch(`/api/admin/orders?${qp.toString()}`, {
         headers: { Accept: "application/json" },
         credentials: "include",
@@ -219,6 +255,24 @@ export default function OrdersPanel(
     const id = setTimeout(() => setToastMsg(""), 3200) as number;
     toastTimer.current = id;
   };
+
+  // Re-render no instante exato do vencimento do SLA (dueAt),
+  // para refletir o destaque visual de atraso sem depender de SSE
+  const setDueAtTick = useState(0)[1];
+  useEffect(() => {
+    const dueAt = detail?.order?.dueAt ?? null;
+    const done = detail?.order?.fulfillmentStatus === "completed";
+    if (!dueAt || done) return;
+    const dueMs = new Date(dueAt).getTime();
+    const delta = dueMs - Date.now();
+    if (delta <= 0) return;
+    const id = setTimeout(
+      () => setDueAtTick((n) => n + 1),
+      Math.max(0, delta + 10),
+    ) as unknown as number;
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [detail?.order?.dueAt, detail?.order?.fulfillmentStatus]);
 
   const updatePayment = async (
     status: "paid" | "canceled" | "failed" | "refunded",
@@ -1545,8 +1599,8 @@ export default function OrdersPanel(
         </aside>
 
         <main class="flex-1 min-w-0 p-4 h-full min-h-0">
-          <div class="grid grid-cols-12 gap-4 h-full min-h-0">
-            <aside class="col-span-12 md:col-span-4 min-w-0 min-h-0 h-full flex flex-col border-r border-base-200">
+          <div class="grid grid-cols-12 gap-4 h-full min-h-0 w-full">
+            <aside class="col-span-12 md:col-span-5 min-w-0 md:min-w-[520px] min-h-0 h-full flex flex-col border-r border-base-200">
               {viewMode === "table" && (
                 <div class="flex h-full min-h-0 flex-col">
                   <div class="flex items-center justify-between border-b border-base-200 bg-base-100 p-2">
@@ -1622,12 +1676,33 @@ export default function OrdersPanel(
                                 })()}
                               </td>
                               <td class="px-4 py-2 whitespace-nowrap">
-                                {paymentStatusPt(it.status)}
-                                {it.fulfillmentStatus
-                                  ? ` · ${
-                                    fulfillmentStatusPt(it.fulfillmentStatus)
-                                  }`
-                                  : ""}
+                                <div>
+                                  {paymentStatusPt(it.status)}
+                                  {it.fulfillmentStatus
+                                    ? ` · ${
+                                      fulfillmentStatusPt(it.fulfillmentStatus)
+                                    }`
+                                    : ""}
+                                </div>
+                                {(() => {
+                                  const dueAt = it.dueAt ?? null;
+                                  const done =
+                                    it.fulfillmentStatus === "completed";
+                                  if (!dueAt || done) return null;
+                                  const overdue =
+                                    new Date(dueAt).getTime() < Date.now();
+                                  const cls = `badge ${
+                                    overdue ? "badge-error" : "badge-success"
+                                  }`;
+                                  const label = overdue
+                                    ? "Atrasado"
+                                    : "Dentro do prazo";
+                                  return (
+                                    <div class="mt-1">
+                                      <span class={cls}>{label}</span>
+                                    </div>
+                                  );
+                                })()}
                               </td>
                               <td class="px-4 py-2 whitespace-nowrap w-full">
                                 {formatDateTimeBR(it.createdAt)}
@@ -1710,6 +1785,26 @@ export default function OrdersPanel(
                                 <div class="mt-0.5 font-mono text-[11px] text-base-content/50">
                                   ID: {it.id}
                                 </div>
+                                {(() => {
+                                  // Badge SLA embaixo dos outros textos
+                                  const dueAt = it.dueAt ?? null;
+                                  const done =
+                                    it.fulfillmentStatus === "completed";
+                                  if (!dueAt || done) return null;
+                                  const overdue =
+                                    new Date(dueAt).getTime() < Date.now();
+                                  const cls = `badge ${
+                                    overdue ? "badge-error" : "badge-success"
+                                  }`;
+                                  const label = overdue
+                                    ? "Atrasado"
+                                    : "Dentro do prazo";
+                                  return (
+                                    <div class="mt-1">
+                                      <span class={cls}>{label}</span>
+                                    </div>
+                                  );
+                                })()}
                               </div>
                               <div class="ml-2 text-right">
                                 <div class="whitespace-nowrap text-xs text-base-content/60">
@@ -1741,7 +1836,7 @@ export default function OrdersPanel(
                 </div>
               )}
             </aside>
-            <section class="col-span-12 md:col-span-8 flex min-w-0 min-h-0 flex-col">
+            <section class="col-span-12 md:col-span-7 flex min-w-0 min-h-0 flex-col">
               {!detail && (
                 <div class="flex-1 min-h-0 px-4 py-3">
                   <div class="mx-auto max-w-3xl h-full flex">
@@ -1796,12 +1891,26 @@ export default function OrdersPanel(
                         ? formatDateTimeBR(detail.order.dueAt)
                         : "-"}
                     </div>
+                    <div class="mt-1">
+                      {(() => {
+                        const dueAt = detail.order.dueAt ?? null;
+                        const done =
+                          detail.order.fulfillmentStatus === "completed";
+                        if (!dueAt || done) return null;
+                        const overdue = new Date(dueAt).getTime() < Date.now();
+                        const cls = overdue
+                          ? "badge badge-error"
+                          : "badge badge-success";
+                        const label = overdue ? "Atrasado" : "Dentro do prazo";
+                        return <span class={cls}>{label}</span>;
+                      })()}
+                    </div>
                     <div class="mt-2 text-xs text-base-content/70">
                       Progresso
                     </div>
                     <div class="w-full h-2 bg-base-200 rounded">
                       <div
-                        class="h-2 bg-primary rounded"
+                        class="h-2 rounded"
                         style={{
                           width: `${
                             Math.max(
@@ -1809,6 +1918,7 @@ export default function OrdersPanel(
                               Math.min(100, detail.order.progress ?? 0),
                             )
                           }%`,
+                          backgroundColor: "#FFDA1F",
                         }}
                       />
                     </div>
@@ -1921,24 +2031,7 @@ export default function OrdersPanel(
             </section>
           </div>
 
-          <div class="mt-3 flex items-center justify-end gap-2 text-sm">
-            <button
-              type="button"
-              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-              disabled={page <= 1}
-              onClick={() => applyFilters({ page: Math.max(1, page - 1) })}
-            >
-              Página anterior
-            </button>
-            <div class="px-2">Página {page}</div>
-            <button
-              type="button"
-              class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
-              onClick={() => applyFilters({ page: page + 1 })}
-            >
-              Próxima página
-            </button>
-          </div>
+          {/* paginação removida por solicitação */}
         </main>
       </div>
       {toastMsg && (

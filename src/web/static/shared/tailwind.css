@@ -526,6 +526,66 @@ html {
   align-items: center;
   justify-content: center;
 }
+.badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition-property:
+    color,
+    background-color,
+    border-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    opacity,
+    box-shadow,
+    transform,
+    filter,
+    -webkit-backdrop-filter;
+  transition-property:
+    color,
+    background-color,
+    border-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    opacity,
+    box-shadow,
+    transform,
+    filter,
+    backdrop-filter;
+  transition-property:
+    color,
+    background-color,
+    border-color,
+    text-decoration-color,
+    fill,
+    stroke,
+    opacity,
+    box-shadow,
+    transform,
+    filter,
+    backdrop-filter,
+    -webkit-backdrop-filter;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  transition-timing-function: cubic-bezier(0, 0, 0.2, 1);
+  transition-duration: 0.2s;
+  height: 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  width: -moz-fit-content;
+  width: fit-content;
+  padding-left: 0.563rem;
+  padding-right: 0.563rem;
+  border-radius: var(--rounded-badge, 1.9rem);
+  border-width: 1px;
+  --tw-border-opacity: 1;
+  border-color: var(--fallback-b2, oklch(var(--b2)/var(--tw-border-opacity)));
+  --tw-bg-opacity: 1;
+  background-color: var(--fallback-b1, oklch(var(--b1)/var(--tw-bg-opacity)));
+  --tw-text-opacity: 1;
+  color: var(--fallback-bc, oklch(var(--bc)/var(--tw-text-opacity)));
+}
 @media (hover: hover) {
   .link-hover:hover {
     text-decoration-line: underline;
@@ -1499,6 +1559,27 @@ html {
     var(--handleoffsetcalculator) 0 0 2px var(--tglbg) inset,
     0 0 0 2px var(--tglbg) inset,
     var(--togglehandleborder);
+}
+.badge-success {
+  background-color: var(--fallback-su, oklch(var(--su)/var(--tw-bg-opacity)));
+  color: var(--fallback-suc, oklch(var(--suc)/var(--tw-text-opacity)));
+}
+.badge-error, .badge-success {
+  border-color: transparent;
+  --tw-bg-opacity: 1;
+  --tw-text-opacity: 1;
+}
+.badge-error {
+  background-color: var(--fallback-er, oklch(var(--er)/var(--tw-bg-opacity)));
+  color: var(--fallback-erc, oklch(var(--erc)/var(--tw-text-opacity)));
+}
+.badge-outline.badge-success {
+  --tw-text-opacity: 1;
+  color: var(--fallback-su, oklch(var(--su)/var(--tw-text-opacity)));
+}
+.badge-outline.badge-error {
+  --tw-text-opacity: 1;
+  color: var(--fallback-er, oklch(var(--er)/var(--tw-text-opacity)));
 }
 .btm-nav > :where(.active) {
   border-top-width: 2px;
@@ -4288,8 +4369,8 @@ html {
   .md\:col-span-5 {
     grid-column: span 5/span 5;
   }
-  .md\:col-span-8 {
-    grid-column: span 8/span 8;
+  .md\:col-span-7 {
+    grid-column: span 7/span 7;
   }
   .md\:mt-4 {
     margin-top: 1rem;
@@ -4305,6 +4386,9 @@ html {
   }
   .md\:w-64 {
     width: 16rem;
+  }
+  .md\:min-w-\[520px\] {
+    min-width: 520px;
   }
 }
 @media (min-width: 1024px) {
