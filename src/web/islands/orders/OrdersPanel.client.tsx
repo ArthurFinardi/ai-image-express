@@ -170,14 +170,24 @@ export default function OrdersPanel(
         ? (data as { items: Item[] }).items
         : [];
       if (list.length || res.ok) {
-        // Mesclar para evitar flicker de execução/progresso quando o backend ainda não refletiu a última mudança
+        // Mesclar evitando regressão de execução quando o backend ainda não refletiu a última mudança
         setItems((prev) => {
+          const orderSeq = [
+            "queued",
+            "processing",
+            "waiting_customer",
+            "qa",
+            "delivered",
+            "completed",
+          ];
+          const idx = (s?: string | null) => (s ? orderSeq.indexOf(s) : -1);
           const merged = list.map((it) => {
             const old = prev.find((p) => p.id === it.id);
-            const fulfillmentStatus =
-              (it.fulfillmentStatus != null && it.fulfillmentStatus !== "")
-                ? it.fulfillmentStatus
-                : (old?.fulfillmentStatus ?? it.fulfillmentStatus ?? null);
+            const incoming = (it.fulfillmentStatus ?? null) as string | null;
+            const previous = (old?.fulfillmentStatus ?? null) as string | null;
+            const fulfillmentStatus = idx(previous) > idx(incoming)
+              ? previous
+              : incoming;
             return { ...it, fulfillmentStatus } as Item;
           });
           return merged;
@@ -195,7 +205,20 @@ export default function OrdersPanel(
   };
 
   const [payLoading, setPayLoading] = useState<string | null>(null);
-  const [payError, setPayError] = useState<string>("");
+  const [_payError, setPayError] = useState<string>("");
+  // Toast para feedback (exibido no topo, some após alguns segundos)
+  const [toastMsg, setToastMsg] = useState<string>("");
+  const toastTimer = useRef<number | null>(null);
+  const showToast = (msg: string) => {
+    try {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    } catch (_) {
+      /* noop */
+    }
+    setToastMsg(String(msg || ""));
+    const id = setTimeout(() => setToastMsg(""), 3200) as number;
+    toastTimer.current = id;
+  };
 
   const updatePayment = async (
     status: "paid" | "canceled" | "failed" | "refunded",
@@ -228,9 +251,12 @@ export default function OrdersPanel(
             "Falha ao atualizar pagamento",
         );
         setPayError(msg);
+        showToast(msg);
       }
     } catch {
-      setPayError("Falha de rede ao atualizar pagamento");
+      const msg = "Falha de rede ao atualizar pagamento";
+      setPayError(msg);
+      showToast(msg);
     } finally {
       setPayLoading(null);
     }
@@ -238,7 +264,7 @@ export default function OrdersPanel(
 
   // Execução (fulfillment) tool
   const [fulfillLoading, setFulfillLoading] = useState<string | null>(null);
-  const [fulfillError, setFulfillError] = useState<string>("");
+  const [_fulfillError, setFulfillError] = useState<string>("");
 
   // Ordem das etapas (exclui "canceled" por ser terminal fora do fluxo linear)
   const fulfillOrder = [
@@ -331,6 +357,40 @@ export default function OrdersPanel(
       | "completed"
       | "canceled",
   ) => {
+    const sendDebugLog = async (
+      phase: string,
+      data: Record<string, unknown>,
+    ) => {
+      try {
+        await fetch("/api/admin/orders/fulfillment-log", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ phase, ...data }),
+        });
+      } catch {
+        /* noop */
+      }
+    };
+    try {
+      // Debug: log initial click intent and computed state
+      // Note: this runs only when the button is clickable (not disabled)
+      console.log("[orders] fulfillment: click", {
+        target: status,
+        selectedId,
+        current: getCurrentFulfillment?.() ?? null,
+        enabled: isFulfillmentEnabled?.(status) ?? null,
+      });
+      // Mirror log to server terminal
+      await sendDebugLog("click", {
+        target: status,
+        selectedId: selectedId ?? null,
+        current: getCurrentFulfillment?.() ?? null,
+        enabled: isFulfillmentEnabled?.(status) ?? null,
+      });
+    } catch (_) {
+      /* noop */
+    }
     if (!selectedId) return;
     try {
       setFulfillError("");
@@ -353,6 +413,18 @@ export default function OrdersPanel(
         completed: 100,
         canceled: 0,
       }[s] ?? 0);
+      // Debug: outgoing request
+      try {
+        console.log("[orders] fulfillment: request", {
+          url: `/api/admin/orders/${
+            encodeURIComponent(selectedId)
+          }/fulfillment`,
+          method: "PUT",
+          body: { status },
+        });
+      } catch (_) {
+        /* noop */
+      }
       const res = await fetch(
         `/api/admin/orders/${encodeURIComponent(selectedId)}/fulfillment`,
         {
@@ -365,6 +437,21 @@ export default function OrdersPanel(
           body: JSON.stringify({ status }),
         },
       );
+      try {
+        console.log("[orders] fulfillment: response", {
+          httpStatus: res.status,
+          ok: res.ok,
+        });
+        // Mirror response summary to server terminal
+        await sendDebugLog("response", {
+          target: status,
+          selectedId,
+          httpStatus: res.status,
+          ok: res.ok,
+        });
+      } catch (_) {
+        /* noop */
+      }
       if (res.ok) {
         // Atualização otimista local
         const p = progressFor(status);
@@ -380,6 +467,19 @@ export default function OrdersPanel(
             order: { ...det.order, fulfillmentStatus: status, progress: p },
           };
         });
+        try {
+          console.log("[orders] fulfillment: success (optimistic applied)", {
+            newStatus: status,
+            progress: p,
+          });
+          await sendDebugLog("success", {
+            target: status,
+            selectedId,
+            progress: p,
+          });
+        } catch (_) {
+          /* noop */
+        }
         // E recarrega do servidor para manter consistência
         await reloadOrdersList();
         await selectOrder(selectedId);
@@ -391,11 +491,26 @@ export default function OrdersPanel(
           (data as Record<string, unknown>)["error"] ??
             "Falha ao atualizar execução",
         );
+        try {
+          console.warn("[orders] fulfillment: error response", { msg, data });
+          await sendDebugLog("error", { target: status, selectedId, msg });
+        } catch (_) {
+          /* noop */
+        }
         setFulfillError(msg);
+        showToast(msg);
       }
     } catch {
-      setFulfillError("Falha de rede ao atualizar execução");
+      const msg = "Falha de rede ao atualizar execução";
+      setFulfillError(msg);
+      showToast(msg);
     } finally {
+      try {
+        console.log("[orders] fulfillment: done");
+      } catch (_) { /* noop */ }
+      try {
+        await sendDebugLog("done", { target: status, selectedId });
+      } catch (_) { /* noop */ }
       setFulfillLoading(null);
     }
   };
@@ -451,20 +566,35 @@ export default function OrdersPanel(
         const incoming = (data as {
           order: Item & { dueAt?: string | null; progress?: number | null };
         }).order;
-        // Evitar regressão visual quando backend ainda não refletiu
+        // Evitar regressão: preservar a etapa mais adiantada e maior progresso
         const order = (() => {
           const prev = detail?.order && detail.order.id === id
             ? detail.order
             : null;
-          const fs = (incoming.fulfillmentStatus != null &&
-              incoming.fulfillmentStatus !== "")
-            ? incoming.fulfillmentStatus
-            : (prev?.fulfillmentStatus ?? incoming.fulfillmentStatus ?? null);
+          const orderSeq = [
+            "queued",
+            "processing",
+            "waiting_customer",
+            "qa",
+            "delivered",
+            "completed",
+          ];
+          const idx = (s?: string | null) => (s ? orderSeq.indexOf(s) : -1);
+          const inFS = incoming.fulfillmentStatus ?? null;
+          const prevFS = prev?.fulfillmentStatus ?? null;
+          const finalFS = idx(prevFS) > idx(inFS) ? prevFS : inFS;
 
-          const prog = (incoming.progress != null)
-            ? incoming.progress
-            : (prev?.progress ?? incoming.progress ?? null);
-          return { ...incoming, fulfillmentStatus: fs, progress: prog };
+          const inProg = Number(incoming.progress ?? 0);
+          const prevProg = Number(prev?.progress ?? 0);
+          const finalProg = Math.max(
+            Math.max(0, Math.min(100, inProg)),
+            Math.max(0, Math.min(100, prevProg)),
+          );
+          return {
+            ...incoming,
+            fulfillmentStatus: finalFS,
+            progress: finalProg,
+          };
         })();
         const detItems = (data as {
           items?: Array<
@@ -971,7 +1101,7 @@ export default function OrdersPanel(
         items
           .map((it) => it.customerId ?? null)
           .filter((id): id is string =>
-            Boolean(id) && !(id as string in userCache)
+            Boolean(id) && !((id as string) in userCache)
           ),
       ),
     );
@@ -1044,7 +1174,7 @@ export default function OrdersPanel(
   }, []);
 
   return (
-    <>
+    <div class="relative">
       <div class="flex h-full w-full">
         <aside class="hidden md:flex md:w-64 shrink-0 h-full flex-col border-r border-base-200">
           <div class="px-3 pb-3">
@@ -1169,238 +1299,7 @@ export default function OrdersPanel(
               >
                 Editar
               </button>
-              {/* Pagamento */}
-              <div class="ml-2 inline-flex items-center gap-1">
-                <span class="text-base-content/60">Pagamento:</span>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!selectedId || payLoading !== null}
-                  onClick={() => void updatePayment("paid")}
-                  title="Marcar como Pago"
-                >
-                  {payLoading === "paid"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-circle-check"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!selectedId || payLoading !== null}
-                  onClick={() => void updatePayment("canceled")}
-                  title="Cancelar pagamento"
-                >
-                  {payLoading === "canceled"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : <span class="fa-solid fa-ban" aria-hidden="true" />}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!selectedId || payLoading !== null}
-                  onClick={() => void updatePayment("failed")}
-                  title="Marcar como Falhou"
-                >
-                  {payLoading === "failed"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : <span class="fa-solid fa-xmark" aria-hidden="true" />}
-                </button>
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!selectedId || payLoading !== null}
-                  onClick={() => void updatePayment("refunded")}
-                  title="Marcar como Reembolsado"
-                >
-                  {payLoading === "refunded"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-rotate-left"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-              </div>
-              {payError && (
-                <div class="text-xs text-error ml-2">
-                  {payError}
-                </div>
-              )}
-
-              {/* Execução */}
-              <div class="ml-2 inline-flex items-center gap-1">
-                <span class="text-base-content/60">Execução:</span>
-                {/* queued */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("queued")}
-                  onClick={() => void updateFulfillment("queued")}
-                  title="Mover para fila"
-                >
-                  {fulfillLoading === "queued"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-list-check"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-                {/* processing */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("processing")}
-                  onClick={() => void updateFulfillment("processing")}
-                  title="Iniciar processamento"
-                >
-                  {fulfillLoading === "processing"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : <span class="fa-solid fa-gear" aria-hidden="true" />}
-                </button>
-                {/* waiting_customer */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("waiting_customer")}
-                  onClick={() => void updateFulfillment("waiting_customer")}
-                  title="Aguardar cliente"
-                >
-                  {fulfillLoading === "waiting_customer"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-user-clock"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-                {/* qa */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("qa")}
-                  onClick={() => void updateFulfillment("qa")}
-                  title="Qualidade"
-                >
-                  {fulfillLoading === "qa"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-magnifying-glass"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-                {/* delivered */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("delivered")}
-                  onClick={() => void updateFulfillment("delivered")}
-                  title="Marcar como entregue"
-                >
-                  {fulfillLoading === "delivered"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : <span class="fa-solid fa-truck" aria-hidden="true" />}
-                </button>
-                {/* completed */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("completed")}
-                  onClick={() => void updateFulfillment("completed")}
-                  title="Concluir execução"
-                >
-                  {fulfillLoading === "completed"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : (
-                      <span
-                        class="fa-solid fa-flag-checkered"
-                        aria-hidden="true"
-                      />
-                    )}
-                </button>
-                {/* canceled */}
-                <button
-                  type="button"
-                  class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
-                  disabled={!isFulfillmentEnabled("canceled")}
-                  onClick={() => void updateFulfillment("canceled")}
-                  title="Cancelar execução"
-                >
-                  {fulfillLoading === "canceled"
-                    ? (
-                      <span
-                        class="fa-solid fa-spinner fa-spin"
-                        aria-hidden="true"
-                      />
-                    )
-                    : <span class="fa-solid fa-ban" aria-hidden="true" />}
-                </button>
-              </div>
-              {fulfillError && (
-                <div class="text-xs text-error ml-2">
-                  {fulfillError}
-                </div>
-              )}
+              {/* Botão Tabela (acima de Pagamento) */}
               <button
                 type="button"
                 class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200"
@@ -1410,7 +1309,238 @@ export default function OrdersPanel(
               >
                 {viewMode === "table" ? "Lista" : "Tabela"}
               </button>
+
+              {/* Pagamento e Execução em linhas próprias */}
             </div>
+            <div class="mt-3 flex flex-col gap-3 text-xs">
+              {/* Pagamento (label acima, botões abaixo) */}
+              <div class="inline-flex flex-col items-start gap-1">
+                <span class="text-base-content/60 leading-none">Pagamento</span>
+                <div class="flex flex-wrap items-center gap-1 pt-1">
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!selectedId || payLoading !== null}
+                    onClick={() => void updatePayment("paid")}
+                    title="Marcar como Pago"
+                  >
+                    {payLoading === "paid"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-circle-check"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!selectedId || payLoading !== null}
+                    onClick={() => void updatePayment("canceled")}
+                    title="Cancelar pagamento"
+                  >
+                    {payLoading === "canceled"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : <span class="fa-solid fa-ban" aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!selectedId || payLoading !== null}
+                    onClick={() => void updatePayment("failed")}
+                    title="Marcar como Falhou"
+                  >
+                    {payLoading === "failed"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : <span class="fa-solid fa-xmark" aria-hidden="true" />}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!selectedId || payLoading !== null}
+                    onClick={() => void updatePayment("refunded")}
+                    title="Marcar como Reembolsado"
+                  >
+                    {payLoading === "refunded"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-rotate-left"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                </div>
+              </div>
+
+              {/* Execução (label acima, botões abaixo) */}
+              <div class="inline-flex flex-col items-start gap-1">
+                <span class="text-base-content/60 leading-none">Execução</span>
+                <div class="flex flex-wrap items-center gap-1 pt-1">
+                  {/* queued */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("queued")}
+                    onClick={() => void updateFulfillment("queued")}
+                    title="Mover para fila"
+                  >
+                    {fulfillLoading === "queued"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-list-check"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                  {/* processing */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("processing")}
+                    onClick={() => void updateFulfillment("processing")}
+                    title="Iniciar processamento"
+                  >
+                    {fulfillLoading === "processing"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : <span class="fa-solid fa-gear" aria-hidden="true" />}
+                  </button>
+                  {/* waiting_customer */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("waiting_customer")}
+                    onClick={() => void updateFulfillment("waiting_customer")}
+                    title="Aguardar cliente"
+                  >
+                    {fulfillLoading === "waiting_customer"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-user-clock"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                  {/* qa */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("qa")}
+                    onClick={() => void updateFulfillment("qa")}
+                    title="Qualidade"
+                  >
+                    {fulfillLoading === "qa"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-magnifying-glass"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                  {/* delivered */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("delivered")}
+                    onClick={() => void updateFulfillment("delivered")}
+                    title="Marcar como entregue"
+                  >
+                    {fulfillLoading === "delivered"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : <span class="fa-solid fa-truck" aria-hidden="true" />}
+                  </button>
+                  {/* completed */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("completed")}
+                    onClick={() => void updateFulfillment("completed")}
+                    title="Concluir execução"
+                  >
+                    {fulfillLoading === "completed"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : (
+                        <span
+                          class="fa-solid fa-flag-checkered"
+                          aria-hidden="true"
+                        />
+                      )}
+                  </button>
+                  {/* canceled */}
+                  <button
+                    type="button"
+                    class="rounded-md border border-base-300 px-2 py-1 hover:bg-base-200 disabled:opacity-50"
+                    disabled={!isFulfillmentEnabled("canceled")}
+                    onClick={() => void updateFulfillment("canceled")}
+                    title="Cancelar execução"
+                  >
+                    {fulfillLoading === "canceled"
+                      ? (
+                        <span
+                          class="fa-solid fa-spinner fa-spin"
+                          aria-hidden="true"
+                        />
+                      )
+                      : <span class="fa-solid fa-ban" aria-hidden="true" />}
+                  </button>
+                </div>
+              </div>
+            </div>
+            {/* erros via toast; botão Tabela movido para cima de Pagamento */}
           </div>
         </aside>
 
@@ -1461,7 +1591,7 @@ export default function OrdersPanel(
                           <tr>
                             <th class="px-4 py-2">Cliente</th>
                             <th class="px-4 py-2">Status</th>
-                            <th class="px-4 py-2">Criado</th>
+                            <th class="px-4 py-2 w-full">Criado</th>
                             <th class="px-4 py-2 text-right">Valor</th>
                           </tr>
                         </thead>
@@ -1499,7 +1629,7 @@ export default function OrdersPanel(
                                   }`
                                   : ""}
                               </td>
-                              <td class="px-4 py-2 whitespace-nowrap">
+                              <td class="px-4 py-2 whitespace-nowrap w-full">
                                 {formatDateTimeBR(it.createdAt)}
                               </td>
                               <td class="px-4 py-2 text-right whitespace-nowrap">
@@ -1811,6 +1941,13 @@ export default function OrdersPanel(
           </div>
         </main>
       </div>
+      {toastMsg && (
+        <div class="fixed left-1/2 top-2 z-50 -translate-x-1/2 transform">
+          <div class="rounded-lg border border-base-300 bg-base-200 px-4 py-2 text-sm text-base-content shadow-lg">
+            {toastMsg}
+          </div>
+        </div>
+      )}
       {addOpen && (
         <dialog
           open
@@ -2256,6 +2393,6 @@ export default function OrdersPanel(
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

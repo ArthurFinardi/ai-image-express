@@ -3091,6 +3091,9 @@ html {
 .top-12 {
   top: 3rem;
 }
+.top-2 {
+  top: 0.5rem;
+}
 .z-10 {
   z-index: 10;
 }
@@ -3891,6 +3894,9 @@ html {
 }
 .capitalize {
   text-transform: capitalize;
+}
+.leading-none {
+  line-height: 1;
 }
 .leading-relaxed {
   line-height: 1.625;

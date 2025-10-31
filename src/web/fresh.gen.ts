@@ -17,6 +17,7 @@ import * as $api_admin_orders from "./routes/api/admin/orders.ts";
 import * as $api_admin_orders_id_ from "./routes/api/admin/orders/[id].ts";
 import * as $api_admin_orders_id_fulfillment from "./routes/api/admin/orders/[id]/fulfillment.ts";
 import * as $api_admin_orders_id_payment from "./routes/api/admin/orders/[id]/payment.ts";
+import * as $api_admin_orders_fulfillment_log from "./routes/api/admin/orders/fulfillment-log.ts";
 import * as $api_admin_orders_products from "./routes/api/admin/orders/products.ts";
 import * as $api_admin_orders_stream from "./routes/api/admin/orders/stream.ts";
 import * as $api_admin_products from "./routes/api/admin/products.ts";
@@ -84,6 +85,8 @@ const manifest = {
     "./routes/api/admin/orders/[id]/fulfillment.ts":
       $api_admin_orders_id_fulfillment,
     "./routes/api/admin/orders/[id]/payment.ts": $api_admin_orders_id_payment,
+    "./routes/api/admin/orders/fulfillment-log.ts":
+      $api_admin_orders_fulfillment_log,
     "./routes/api/admin/orders/products.ts": $api_admin_orders_products,
     "./routes/api/admin/orders/stream.ts": $api_admin_orders_stream,
     "./routes/api/admin/products.ts": $api_admin_products,
