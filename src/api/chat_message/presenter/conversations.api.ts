@@ -151,6 +151,7 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
           senderRole: "user" | "agent" | "system";
           content: string;
           contentType?: string;
+          metadata?: Record<string, unknown>;
         }
       >(
         c,
@@ -164,6 +165,7 @@ export const createConversationsApi = (vm: IConversationsViewModel) => {
       senderRole: b.senderRole,
       content: b.content,
       contentType: b.contentType ?? "text",
+      metadata: b.metadata,
     });
     return handleResult(
       c,

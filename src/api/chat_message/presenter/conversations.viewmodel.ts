@@ -37,6 +37,7 @@ export interface IConversationsViewModel {
       senderRole: "user" | "agent" | "system";
       content: string;
       contentType?: string;
+      metadata?: Record<string, unknown>;
     },
   ): Promise<Result<ConversationMessage, AppError>>;
   listMessages(
@@ -94,6 +95,7 @@ export class ConversationsViewModel implements IConversationsViewModel {
       senderRole: "user" | "agent" | "system";
       content: string;
       contentType?: string;
+      metadata?: Record<string, unknown>;
     },
   ) {
     return this.service.sendMessage(input);

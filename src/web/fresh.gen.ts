@@ -30,11 +30,13 @@ import * as $api_auth_set_session from "./routes/api/auth/set-session.ts";
 import * as $api_auth_sign_in from "./routes/api/auth/sign-in.ts";
 import * as $api_auth_sign_up from "./routes/api/auth/sign-up.ts";
 import * as $api_auth_verify_otp from "./routes/api/auth/verify-otp.ts";
+import * as $api_chat_attachments_parts_ from "./routes/api/chat/attachments/[...parts].ts";
 import * as $api_chat_conversations from "./routes/api/chat/conversations.ts";
 import * as $api_chat_history from "./routes/api/chat/history.ts";
 import * as $api_chat_send from "./routes/api/chat/send.ts";
 import * as $api_chat_stream from "./routes/api/chat/stream.ts";
 import * as $api_chat_typing from "./routes/api/chat/typing.ts";
+import * as $api_chat_upload from "./routes/api/chat/upload.ts";
 import * as $auth_callback from "./routes/auth/callback.tsx";
 import * as $chat from "./routes/chat.tsx";
 import * as $home from "./routes/home.tsx";
@@ -99,11 +101,13 @@ const manifest = {
     "./routes/api/auth/sign-in.ts": $api_auth_sign_in,
     "./routes/api/auth/sign-up.ts": $api_auth_sign_up,
     "./routes/api/auth/verify-otp.ts": $api_auth_verify_otp,
+    "./routes/api/chat/attachments/[...parts].ts": $api_chat_attachments_parts_,
     "./routes/api/chat/conversations.ts": $api_chat_conversations,
     "./routes/api/chat/history.ts": $api_chat_history,
     "./routes/api/chat/send.ts": $api_chat_send,
     "./routes/api/chat/stream.ts": $api_chat_stream,
     "./routes/api/chat/typing.ts": $api_chat_typing,
+    "./routes/api/chat/upload.ts": $api_chat_upload,
     "./routes/auth/callback.tsx": $auth_callback,
     "./routes/chat.tsx": $chat,
     "./routes/home.tsx": $home,
