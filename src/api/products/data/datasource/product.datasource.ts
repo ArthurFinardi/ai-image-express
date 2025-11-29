@@ -6,14 +6,15 @@ import {
 } from "../../../../core/index.ts";
 import type { SupabaseClientProvider } from "../../../../core/index.ts";
 import { ProductModel, type ProductRecord } from "../model/index.ts";
+import { IProductDatasource } from "./index.ts";
 
-export interface IProductDatasource {
-  findById(id: string): Promise<Result<ProductModel, AppError>>;
-  findByName(name: string): Promise<Result<ProductModel[], AppError>>;
-  list(): Promise<Result<ProductModel[], AppError>>;
-  insert(model: ProductModel): Promise<Result<ProductModel, AppError>>;
-  update(model: ProductModel): Promise<Result<ProductModel, AppError>>;
-}
+//export interface IProductDatasource {
+//  findById(id: string): Promise<Result<ProductModel, AppError>>;
+//  findByName(name: string): Promise<Result<ProductModel[], AppError>>;
+//  list(): Promise<Result<ProductModel[], AppError>>;
+//  insert(model: ProductModel): Promise<Result<ProductModel, AppError>>;
+//  update(model: ProductModel): Promise<Result<ProductModel, AppError>>;
+//}
 
 const TABLE = "products";
 

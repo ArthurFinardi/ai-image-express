@@ -53,10 +53,16 @@ const parseCookies = (req: Request): Record<string, string> => {
 export const handler: Handlers = {
   async POST(req) {
     try {
+      console.log("[chat.upload] start");
       const user = await getUserFromRequest(req); // { id, email, roles? } | null
+      console.log(
+        "[chat.upload] user:",
+        user ? { id: user.id, email: user.email, roles: user.roles } : null,
+      );
       const form = await req.formData();
       const file = form.get("file");
       if (!(file instanceof File)) {
+        console.warn("[chat.upload] missing file in formData");
         return new Response(JSON.stringify({ error: "Arquivo ausente" }), {
           status: 400,
           headers: { "content-type": "application/json" },
@@ -68,18 +74,44 @@ export const handler: Handlers = {
         | "user"
         | "agent"
         | "system";
+      console.log("[chat.upload] received:", {
+        filename: (file as File).name,
+        size: (file as File).size ?? undefined,
+        type: (file as File).type,
+        caption: caption?.slice(0, 80),
+        conversationId,
+        senderRole,
+      });
 
       // Resolver baseUrl e Authorization p/ chamar funções do módulo chat_message
       const { baseUrl, authHeader } = resolveFunctionsAuth(
         req.headers.get("authorization"),
       );
       if (!baseUrl || !authHeader) {
+        console.error("[chat.upload] missing baseUrl/authHeader", {
+          baseUrl: !!baseUrl,
+          authHeader: !!authHeader,
+        });
         return new Response(JSON.stringify({ error: "Configuração ausente" }), {
           status: 500,
           headers: { "content-type": "application/json" },
         });
       }
       const repo = createPublicChatRepository();
+
+      // Resolve internal user id (users.id) from email when available to satisfy FK
+      let internalUserId: string | null = null;
+      if (user?.email) {
+        try {
+          internalUserId = await repo.resolveUserIdByEmail(
+            baseUrl,
+            authHeader,
+            user.email,
+          );
+        } catch (_) {
+          internalUserId = null;
+        }
+      }
 
       // Abrir/obter conversa se não informada
       if (!conversationId) {
@@ -91,13 +123,18 @@ export const handler: Handlers = {
           const ua = req.headers.get("user-agent") ?? "";
           anonChatId = b64(`${ip}|${ua}`);
         }
-        let userId: string | null = null;
-        if (user?.email) {
+        console.log("[chat.upload] opening conversation", {
+          hasUser: !!user?.email,
+          hasAnon: !!anonChatId,
+        });
+        let userId: string | null = internalUserId;
+        if (user?.email && !userId) {
           userId = await repo.resolveUserIdByEmail(
             baseUrl,
             authHeader,
             user.email,
           ).catch(() => null);
+          console.log("[chat.upload] resolved userId:", userId);
         }
         const openRes = await repo.openConversation(
           baseUrl,
@@ -113,6 +150,7 @@ export const handler: Handlers = {
           const msg = String(
             data?.["message"] ?? data?.["error"] ?? "Falha ao abrir conversa",
           );
+          console.error("[chat.upload] openConversation failed", msg, data);
           return new Response(JSON.stringify({ error: msg }), {
             status: 502,
             headers: { "content-type": "application/json" },
@@ -125,6 +163,25 @@ export const handler: Handlers = {
         conversationId = String(
           get(data, "id") ?? get(get(data, "conversation"), "id") ?? "",
         );
+        console.log("[chat.upload] conversation id:", conversationId);
+        // Define cookies de conversa e anônimo quando aplicável
+        const headers = new Headers();
+        const setCookie = (name: string, value: string, maxAgeDays = 30) => {
+          const maxAge = maxAgeDays * 24 * 60 * 60;
+          const parts = [
+            `${name}=${encodeURIComponent(value)}`,
+            "Path=/",
+            "SameSite=Lax",
+            `Max-Age=${maxAge}`,
+          ];
+          headers.append("set-cookie", parts.join("; "));
+        };
+        if (conversationId) setCookie("chat_cid", conversationId);
+        if (!cookies["chat_aid"] && anonChatId) {
+          setCookie("chat_aid", anonChatId);
+        }
+        (req as unknown as { __uploadHeaders?: Headers }).__uploadHeaders =
+          headers;
       }
 
       // Upload no Storage (bucket privado)
@@ -147,6 +204,10 @@ export const handler: Handlers = {
       const objectPath = `${conversationId}/${yyyy}/${mm}/${uuid}${
         ext ? `.${ext}` : ""
       }`;
+      console.log("[chat.upload] uploading to storage", {
+        bucket,
+        conversationId,
+      });
       const { error: upErr } = await client.storage.from(bucket)
         .upload(
           objectPath,
@@ -157,11 +218,16 @@ export const handler: Handlers = {
           },
         );
       if (upErr) {
+        console.error("[chat.upload] storage upload error:", upErr.message);
         return new Response(JSON.stringify({ error: upErr.message }), {
           status: 502,
           headers: { "content-type": "application/json" },
         });
       }
+      console.log("[chat.upload] storage uploaded", {
+        path: objectPath,
+        size: file.size ?? undefined,
+      });
 
       // Criar mensagem com metadata de anexo
       const attachment = {
@@ -171,13 +237,14 @@ export const handler: Handlers = {
         filename: safeName,
       } as Record<string, unknown>;
 
+      console.log("[chat.upload] creating message");
       const resMsg = await repo.sendMessage(
         baseUrl,
         authHeader,
         conversationId,
         {
           senderRole,
-          senderId: user?.id ?? null,
+          senderId: internalUserId ?? null,
           content: caption || safeName,
           contentType: "image",
           metadata: { attachments: [attachment] },
@@ -191,12 +258,21 @@ export const handler: Handlers = {
           msgData?.["message"] ?? msgData?.["error"] ??
             "Falha ao criar mensagem",
         );
+        console.error("[chat.upload] create message failed:", msg, msgData);
         return new Response(JSON.stringify({ error: msg }), {
           status: 502,
           headers: { "content-type": "application/json" },
         });
       }
+      console.log("[chat.upload] message created", msgData);
 
+      const headers = new Headers({ "content-type": "application/json" });
+      const injected =
+        (req as unknown as { __uploadHeaders?: Headers }).__uploadHeaders;
+      if (injected) {
+        for (const [k, v] of injected.entries()) headers.append(k, v);
+      }
+      console.log("[chat.upload] success", { conversationId, attachment });
       return new Response(
         JSON.stringify({
           ok: true,
@@ -204,10 +280,11 @@ export const handler: Handlers = {
           attachment,
           message: msgData,
         }),
-        { headers: { "content-type": "application/json" } },
+        { headers },
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro inesperado";
+      console.error("[chat.upload] uncaught error:", message);
       return new Response(JSON.stringify({ error: message }), {
         status: 400,
         headers: { "content-type": "application/json" },

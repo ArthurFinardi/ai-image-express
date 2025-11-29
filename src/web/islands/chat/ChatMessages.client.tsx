@@ -2,11 +2,19 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import type { JSX } from "preact";
 
 type Role = "user" | "assistant";
+type Attachment = {
+  path: string;
+  filename?: string;
+  mime?: string;
+  url?: string;
+};
 interface ChatMessage {
   id: string;
   role: Role;
   content: string;
   createdAt?: string;
+  type?: "text" | "image";
+  attachments?: Attachment[];
 }
 
 const uid = () => crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
@@ -65,18 +73,67 @@ export default function ChatMessages() {
             const d = parsed.data;
             const role = String(d["senderRole"] ?? d["sender_role"] ?? "user");
             if (role === "agent" || role === "system") {
-              setMessages((arr) => [
-                ...arr,
-                {
-                  id: String(d["id"] ?? crypto.randomUUID()),
-                  role: "assistant",
-                  content: String(d["content"] ?? ""),
-                  createdAt: String(
-                    d["createdAt"] ?? d["created_at"] ??
-                      new Date().toISOString(),
-                  ),
-                },
-              ]);
+              const contentType = String(
+                d["contentType"] ?? d["content_type"] ?? "text",
+              );
+              // extração de anexos de metadata
+              const meta = (d["metadata"] ?? {}) as Record<string, unknown>;
+              const atts =
+                Array.isArray((meta as Record<string, unknown>)["attachments"])
+                  ? ((meta as Record<string, unknown>)[
+                    "attachments"
+                  ] as unknown[])
+                    .map((a) => a as Record<string, unknown>)
+                    .map((a) => ({
+                      path: String(a["path"] ?? ""),
+                      filename: (typeof a["filename"] === "string")
+                        ? String(a["filename"])
+                        : undefined,
+                      mime: (typeof a["mime"] === "string")
+                        ? String(a["mime"])
+                        : undefined,
+                    }))
+                    .filter((a) => a.path)
+                  : [];
+
+              const baseMsg: ChatMessage = {
+                id: String(d["id"] ?? crypto.randomUUID()),
+                role: "assistant",
+                content: String(d["content"] ?? ""),
+                createdAt: String(
+                  d["createdAt"] ?? d["created_at"] ?? new Date().toISOString(),
+                ),
+                type: contentType === "image" ? "image" : "text",
+                attachments: atts,
+              };
+
+              if (baseMsg.type === "image" && atts.length > 0) {
+                // assinar URLs antes de renderizar
+                const convId = convIdRef.current;
+                const signOne = async (p: string) => {
+                  const res = await fetch(
+                    `/api/chat/attachments/${p}?conversationId=${
+                      encodeURIComponent(convId ?? "")
+                    }`,
+                    { credentials: "include" },
+                  );
+                  const j = await res.json().catch(() => ({}));
+                  return j?.url as string | undefined;
+                };
+                Promise.all(atts.map((a) => signOne(a.path))).then((urls) => {
+                  setMessages((arr) => [
+                    ...arr,
+                    {
+                      ...baseMsg,
+                      attachments: atts.map((a, i) => ({ ...a, url: urls[i] })),
+                    },
+                  ]);
+                }).catch(() => {
+                  setMessages((arr) => [...arr, baseMsg]);
+                });
+              } else {
+                setMessages((arr) => [...arr, baseMsg]);
+              }
             }
           }
           if (parsed.type === "typing") {
@@ -149,17 +206,96 @@ export default function ChatMessages() {
             files.map((f) => f.name).join(", ")
           }`
           : "");
-      if (!content) return;
+      if (!content && !hasAttachment) return;
 
+      // Se houver anexos, envia pelo endpoint de upload e não cria mensagem textual redundante
+      if (hasAttachment) {
+        // Garante que o layout do chat seja ativado imediatamente
+        if ((messages?.length ?? 0) === 0) {
+          try {
+            globalThis.dispatchEvent(new CustomEvent("chat:started"));
+          } catch { /* noop */ }
+        }
+        // Garante conversa se necessária enviando 1º upload
+        for (const file of files) {
+          const previewUrl = URL.createObjectURL(file);
+          const fd = new FormData();
+          fd.set("file", file, file.name);
+          if (convIdRef.current) fd.set("conversationId", convIdRef.current);
+          if (raw) fd.set("caption", raw);
+          try {
+            const res = await fetch("/api/chat/upload", {
+              method: "POST",
+              body: fd,
+              credentials: "include",
+            });
+            const data = await res.json().catch(
+              () => ({} as Record<string, unknown>),
+            );
+            if (!res.ok) continue;
+            const convId = String(
+              data["conversationId"] ?? convIdRef.current ?? "",
+            );
+            if (!convIdRef.current && convId) {
+              convIdRef.current = convId;
+              ensureSse(convIdRef.current);
+            }
+            const att = (data["attachment"] ?? {}) as {
+              path?: string;
+              filename?: string;
+              mime?: string;
+            };
+            if (att?.path) {
+              // assina URL para mostrar imediatamente (fallback: preview local)
+              let signedUrl: string | undefined = undefined;
+              try {
+                const r = await fetch(
+                  `/api/chat/attachments/${att.path}?conversationId=${
+                    encodeURIComponent(convIdRef.current ?? "")
+                  }`,
+                  { credentials: "include" },
+                );
+                const j = await r.json().catch(() => ({} as { url?: string }));
+                signedUrl = j?.url;
+              } catch { /* noop */ }
+              setMessages((arr) => [
+                ...arr,
+                {
+                  id: uid(),
+                  role: "user",
+                  content: raw || att.filename || "Imagem",
+                  type: "image",
+                  attachments: [{
+                    path: att.path!,
+                    filename: att.filename,
+                    mime: att.mime,
+                    url: signedUrl ?? previewUrl,
+                  }],
+                },
+              ]);
+            }
+          } catch { /* noop */ }
+        }
+        // Notifica início do chat se era vazio
+        setMessages((arr) => {
+          if (arr.length === 0) {
+            try {
+              globalThis.dispatchEvent(new CustomEvent("chat:started"));
+            } catch { /* noop */ }
+          }
+          return arr;
+        });
+        return;
+      }
+
+      // Caso sem anexos: fluxo original de envio de texto
       const userMsg: ChatMessage = { id: uid(), role: "user", content };
       setMessages((arr) => {
         const next = [...arr, userMsg];
         if (arr.length === 0) {
           try {
             globalThis.dispatchEvent(new CustomEvent("chat:started"));
-          } catch {
-            /* noop */
-          }
+          } catch { /* noop */ }
         }
         return next;
       });
@@ -223,13 +359,53 @@ export default function ChatMessages() {
         if (!res.ok) throw new Error("histórico indisponível");
         const data = await res.json();
         if (Array.isArray(data)) {
-          // mapeia roles do backend para UI
-          const mapped: ChatMessage[] = data.map((m) => ({
-            id: String(m.id ?? crypto.randomUUID()),
-            role: (m.senderRole === "user" ? "user" : "assistant"),
-            content: String(m.content ?? ""),
-            createdAt: String(m.createdAt ?? ""),
-          }));
+          const convId = id ?? convIdRef.current ?? "";
+          // mapeia e assina anexos quando necessário
+          const mapped: ChatMessage[] = await Promise.all(
+            data.map(async (m) => {
+              const role: Role = m.senderRole === "user" ? "user" : "assistant";
+              const type = (m.contentType === "image") ? "image" : "text";
+              let attachments: Attachment[] | undefined = undefined;
+              const meta = (m.metadata ?? {}) as Record<string, unknown>;
+              const atts = Array.isArray(meta["attachments"])
+                ? (meta["attachments"] as unknown[]).map((a) =>
+                  a as Record<string, unknown>
+                )
+                : [];
+              if (type === "image" && atts.length > 0) {
+                const first = atts[0];
+                const path = String(first["path"] ?? "");
+                const filename = typeof first["filename"] === "string"
+                  ? String(first["filename"])
+                  : undefined;
+                const mime = typeof first["mime"] === "string"
+                  ? String(first["mime"])
+                  : undefined;
+                let url: string | undefined = undefined;
+                if (path && convId) {
+                  try {
+                    const r = await fetch(
+                      `/api/chat/attachments/${path}?conversationId=${
+                        encodeURIComponent(convId)
+                      }`,
+                      { credentials: "include" },
+                    );
+                    const j = await r.json().catch(() => ({}));
+                    url = j?.url as string | undefined;
+                  } catch { /* noop */ }
+                }
+                attachments = [{ path, filename, mime, url }];
+              }
+              return {
+                id: String(m.id ?? crypto.randomUUID()),
+                role,
+                content: String(m.content ?? ""),
+                createdAt: String(m.createdAt ?? ""),
+                type,
+                attachments,
+              } as ChatMessage;
+            }),
+          );
           setMessages(mapped);
           // inicia SSE para acompanhar tipo e novas mensagens do agente
           ensureSse(id);
@@ -291,20 +467,29 @@ export default function ChatMessages() {
         class="chat-scroll overflow-auto bg-transparent"
         style={{
           height: "var(--chat-viewport, 50vh)",
-          marginLeft: "calc(50% - 50vw + var(--chat-side-gap, 0px))",
+          marginLeft:
+            "calc(50% - 50vw + var(--chat-side-gap, 0px) - var(--chat-left-grow, 0px))",
           marginRight: "calc(50% - 50vw + var(--chat-side-gap, 0px))",
         }}
       >
         {/* conteúdo centralizado com largura máxima */}
         <div class="mx-auto w-full max-w-5xl">
-          <div class="flex flex-col gap-3">
+          <div
+            class="flex flex-col gap-3"
+            style={{ paddingTop: "20px", paddingBottom: "200px" }}
+          >
             {messages.map((m) => (
               <div
                 class={`flex ${
                   m.role === "user" ? "justify-end" : "justify-start"
                 }`}
               >
-                <MessageBubble role={m.role} content={m.content} />
+                <MessageBubble
+                  role={m.role}
+                  content={m.content}
+                  type={m.type}
+                  attachments={m.attachments}
+                />
               </div>
             ))}
             {agentTyping && (
@@ -319,21 +504,95 @@ export default function ChatMessages() {
   );
 }
 
-function MessageBubble({ role, content }: { role: Role; content: string }) {
-  if (role === "user") {
+function MessageBubble(
+  { role, content, type, attachments }: {
+    role: Role;
+    content: string;
+    type?: "text" | "image";
+    attachments?: Attachment[];
+  },
+) {
+  const isUser = role === "user";
+  const bubbleStyle: JSX.CSSProperties = isUser
+    ? { backgroundColor: "#1D293D", color: "#DCFCE7" }
+    : { backgroundColor: "#F3F4F6", color: "#111827" };
+
+  if (type === "image" && attachments && attachments.length > 0) {
+    const a = attachments[0];
+    const borderColor = isUser ? "#DCFCE7" : "#111827";
+    return (
+      <div
+        class="w-fit max-w-[50%] rounded-2xl px-3 py-2 text-sm"
+        style={bubbleStyle}
+      >
+        {a.url
+          ? (
+            <img
+              src={a.url}
+              alt={a.filename || "imagem"}
+              class="rounded-lg block"
+              style={{
+                border: `2px solid ${borderColor}`,
+                width: "100%",
+                height: "auto",
+              }}
+            />
+          )
+          : (
+            <div
+              class="w-48 h-32 rounded-lg"
+              style={{
+                backgroundColor: isUser ? "#0F172A" : "#E5E7EB",
+                border: `2px dashed ${borderColor}`,
+              }}
+            />
+          )}
+        <div class="mt-1 text-xs opacity-80">
+          {a.filename || content || "Arquivo"}
+        </div>
+        {a.url && (
+          <div class="mt-1">
+            <button
+              type="button"
+              class="inline-flex items-center justify-center rounded-md px-2 py-1 text-xs hover:opacity-90"
+              title="Baixar"
+              onClick={async () => {
+                try {
+                  const res = await fetch(a.url!);
+                  if (!res.ok) return;
+                  const blob = await res.blob();
+                  const blobUrl = URL.createObjectURL(blob);
+                  const link = document.createElement("a");
+                  link.href = blobUrl;
+                  link.download = a.filename || "download";
+                  document.body.appendChild(link);
+                  link.click();
+                  link.remove();
+                  setTimeout(() => URL.revokeObjectURL(blobUrl), 0);
+                } catch { /* noop */ }
+              }}
+            >
+              <span class="fa-solid fa-download" aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  if (isUser) {
     return (
       <div
         class="max-w-[85%] rounded-2xl px-3 py-2 text-sm"
-        style={{ backgroundColor: "#1D293D", color: "#DCFCE7" }}
+        style={bubbleStyle}
       >
         {content}
       </div>
     );
   }
-  // agente: sem fundo, tipografia mais encorpada + markdown leve
   const nodes = renderMarkdownJSX(content);
   return (
-    <div class="max-w-[85%] text-sm text-base-content font-medium leading-relaxed">
+    <div class="max-w-[85%] rounded-2xl px-3 py-2 text-sm" style={bubbleStyle}>
       {nodes.map((n, i) => <span key={i}>{n}</span>)}
     </div>
   );

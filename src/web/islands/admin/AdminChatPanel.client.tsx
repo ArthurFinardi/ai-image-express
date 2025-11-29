@@ -18,11 +18,19 @@ type ConversationItem = {
   tags?: string[];
 };
 
+type Attachment = {
+  path: string;
+  filename?: string;
+  mime?: string;
+  url?: string;
+};
 type Message = {
   id: string;
   senderRole: "user" | "agent" | "system";
   content: string;
   createdAt: string;
+  type?: "text" | "image";
+  attachments?: Attachment[];
 };
 
 export default function AdminChatPanel() {
@@ -44,6 +52,8 @@ export default function AdminChatPanel() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [sending, setSending] = useState(false);
   const [text, setText] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const textRef = useRef<HTMLTextAreaElement | null>(null);
   const pollRef = useRef<number | null>(null);
   const sseRef = useRef<EventSource | null>(null);
@@ -198,6 +208,21 @@ export default function AdminChatPanel() {
     }
   };
 
+  const signUrl = async (path: string, conversationId: string) => {
+    try {
+      const r = await fetch(
+        `/api/chat/attachments/${path}?conversationId=${
+          encodeURIComponent(conversationId)
+        }`,
+        { credentials: "include" },
+      );
+      const j = await r.json().catch(() => ({} as { url?: string }));
+      return j?.url as string | undefined;
+    } catch {
+      return undefined;
+    }
+  };
+
   const loadMessages = async (id: string) => {
     try {
       const qp = new URLSearchParams();
@@ -208,13 +233,44 @@ export default function AdminChatPanel() {
       });
       const data = await res.json().catch(() => []);
       if (Array.isArray(data)) {
-        const mapped: Message[] = data.map((m: Record<string, unknown>) => ({
-          id: String(m.id ?? crypto.randomUUID()),
-          senderRole: (m.senderRole as Message["senderRole"]) ??
-            (String(m["sender_role"] ?? "user") as Message["senderRole"]),
-          content: String(m.content ?? ""),
-          createdAt: String(m.createdAt ?? m["created_at"] ?? ""),
-        }));
+        const mapped: Message[] = await Promise.all(
+          data.map(async (m: Record<string, unknown>) => {
+            const senderRole = (m.senderRole as Message["senderRole"]) ??
+              (String(m["sender_role"] ?? "user") as Message["senderRole"]);
+            const type =
+              String(m["contentType"] ?? m["content_type"] ?? "text") ===
+                  "image"
+                ? "image"
+                : "text";
+            let attachments: Attachment[] | undefined = undefined;
+            const meta = (m["metadata"] ?? {}) as Record<string, unknown>;
+            const atts = Array.isArray(meta["attachments"])
+              ? (meta["attachments"] as unknown[]).map((a) =>
+                a as Record<string, unknown>
+              )
+              : [];
+            if (type === "image" && atts.length > 0) {
+              const a0 = atts[0];
+              const path = String(a0["path"] ?? "");
+              const filename = typeof a0["filename"] === "string"
+                ? String(a0["filename"])
+                : undefined;
+              const mime = typeof a0["mime"] === "string"
+                ? String(a0["mime"])
+                : undefined;
+              const url = path ? await signUrl(path, id) : undefined;
+              attachments = [{ path, filename, mime, url }];
+            }
+            return {
+              id: String(m.id ?? crypto.randomUUID()),
+              senderRole,
+              content: String(m.content ?? ""),
+              createdAt: String(m.createdAt ?? m["created_at"] ?? ""),
+              type,
+              attachments,
+            } as Message;
+          }),
+        );
         setMessages(mapped);
       }
     } catch {
@@ -357,17 +413,46 @@ export default function AdminChatPanel() {
               return next;
             });
             if (selectedId && cid === selectedId) {
-              setMessages((arr) => [
-                ...arr,
-                {
-                  id: String(d.id ?? crypto.randomUUID()),
-                  senderRole: String(
-                    d.senderRole ?? "user",
-                  ) as Message["senderRole"],
-                  content: String(d.content ?? ""),
-                  createdAt: String(d.createdAt ?? new Date().toISOString()),
-                },
-              ]);
+              (async () => {
+                const senderRole = String(
+                  d.senderRole ?? "user",
+                ) as Message["senderRole"];
+                const type =
+                  String(d["contentType"] ?? d["content_type"] ?? "text") ===
+                      "image"
+                    ? "image"
+                    : "text";
+                let attachments: Attachment[] | undefined = undefined;
+                const meta = (d["metadata"] ?? {}) as Record<string, unknown>;
+                const atts = Array.isArray(meta["attachments"])
+                  ? (meta["attachments"] as unknown[]).map((a) =>
+                    a as Record<string, unknown>
+                  )
+                  : [];
+                if (type === "image" && atts.length > 0) {
+                  const a0 = atts[0];
+                  const path = String(a0["path"] ?? "");
+                  const filename = typeof a0["filename"] === "string"
+                    ? String(a0["filename"])
+                    : undefined;
+                  const mime = typeof a0["mime"] === "string"
+                    ? String(a0["mime"])
+                    : undefined;
+                  const url = path ? await signUrl(path, cid) : undefined;
+                  attachments = [{ path, filename, mime, url }];
+                }
+                setMessages((arr) => [
+                  ...arr,
+                  {
+                    id: String(d.id ?? crypto.randomUUID()),
+                    senderRole,
+                    content: String(d.content ?? ""),
+                    createdAt: String(d.createdAt ?? new Date().toISOString()),
+                    type,
+                    attachments,
+                  },
+                ]);
+              })();
             }
           }
           if (parsed.type === "typing") {
@@ -470,34 +555,61 @@ export default function AdminChatPanel() {
   };
 
   const send = async () => {
-    if (!selectedId) return;
+    if (!selectedId || sending) return;
     const content = text.trim();
-    if (!content || sending) return;
     setSending(true);
     try {
-      const res = await fetch(`/api/admin/chat/send`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ conversationId: selectedId, content }),
-      });
-      if (!res.ok) throw new Error("Falha ao enviar");
-      // Limpa o campo apenas após sucesso
-      setText("");
-      await loadMessages(selectedId);
-      try {
-        textRef.current?.focus();
-      } catch {
-        /* noop */
+      if (files.length > 0) {
+        // Envia anexos como agente; usa o texto como legenda (caption) se houver
+        for (const f of files) {
+          const fd = new FormData();
+          fd.set("file", f, f.name);
+          fd.set("conversationId", selectedId);
+          if (content) fd.set("caption", content);
+          fd.set("role", "agent");
+          const up = await fetch("/api/chat/upload", {
+            method: "POST",
+            body: fd,
+            credentials: "include",
+          });
+          if (!up.ok) {
+            // se falhar um, continua para o próximo
+            continue;
+          }
+        }
+        // Limpa legenda e anexos após o envio
+        setText("");
+        setFiles([]);
+        try {
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        } catch { /* noop */ }
+        await loadMessages(selectedId);
+        try {
+          textRef.current?.focus();
+        } catch { /* noop */ }
+      } else {
+        if (!content) {
+          setSending(false);
+          return;
+        }
+        const res = await fetch(`/api/admin/chat/send`, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ conversationId: selectedId, content }),
+        });
+        if (!res.ok) throw new Error("Falha ao enviar");
+        setText("");
+        await loadMessages(selectedId);
+        try {
+          textRef.current?.focus();
+        } catch { /* noop */ }
       }
     } catch {
       try {
-        // Mantém o texto e devolve foco em caso de falha
         setText((t) => (t && t.length > 0 ? t : content));
         textRef.current?.focus();
-      } catch {
-        /* noop */
-      }
+      } catch { /* noop */ }
     } finally {
       setSending(false);
     }
@@ -817,9 +929,9 @@ export default function AdminChatPanel() {
   // Removido polling permanente; fallback já é gerenciado no onerror do SSE
 
   return (
-    <div class="grid h-full w-full grid-cols-12 gap-4">
+    <div class="grid h-full min-h-0 w-full grid-cols-12 gap-4">
       {/* Coluna 1: Estatísticas */}
-      <aside class="col-span-3 flex h-full flex-col border-r border-base-200">
+      <aside class="col-span-3 flex h-full min-h-0 flex-col border-r border-base-200">
         <div class="flex items-center justify-between p-3">
           <div class="text-sm font-semibold text-base-content/70">
             Estatísticas
@@ -1237,7 +1349,7 @@ export default function AdminChatPanel() {
       </aside>
 
       {/* Coluna 3: Thread + Reply */}
-      <section class="col-span-5 flex min-w-0 flex-col">
+      <section class="col-span-5 flex min-h-0 min-w-0 flex-col">
         {!selected && (
           <div class="m-auto text-base-content/60">Selecione uma conversa</div>
         )}
@@ -1287,7 +1399,7 @@ export default function AdminChatPanel() {
               </div>
             </div>
             {/* Messages */}
-            <div class="flex-1 overflow-auto px-4 py-3">
+            <div class="flex-1 min-h-0 overflow-auto px-4 py-3">
               <div class="mx-auto max-w-3xl">
                 <div class="flex flex-col gap-3">
                   {messages.map((m) => (
@@ -1298,20 +1410,107 @@ export default function AdminChatPanel() {
                           : "justify-end"
                       }`}
                     >
-                      {m.senderRole === "user"
-                        ? (
-                          <div class="max-w-[85%] rounded-2xl bg-base-200 px-3 py-2 text-sm text-base-content">
-                            {m.content}
-                          </div>
-                        )
-                        : (
-                          <div
-                            class="max-w-[85%] rounded-2xl px-3 py-2 text-sm text-base-100"
-                            style={{ backgroundColor: "#1D293D" }}
-                          >
-                            {m.content}
-                          </div>
-                        )}
+                      {m.type === "image" && m.attachments &&
+                          m.attachments.length > 0
+                        ? (() => {
+                          const a = m.attachments![0];
+                          const isAgent = m.senderRole !== "user";
+                          const bubbleStyle = isAgent
+                            ? ({
+                              backgroundColor: "#1D293D",
+                              color: "#DCFCE7",
+                            } as const)
+                            : ({
+                              backgroundColor: "#E5E7EB",
+                              color: "#111827",
+                            } as const);
+                          const borderColor = isAgent ? "#DCFCE7" : "#111827";
+                          return (
+                            <div
+                              class="w-fit max-w-[50%] rounded-2xl px-3 py-2 text-sm"
+                              style={bubbleStyle}
+                            >
+                              {a.url
+                                ? (
+                                  <img
+                                    src={a.url}
+                                    alt={a.filename || "imagem"}
+                                    class="rounded-lg block"
+                                    style={{
+                                      border: `2px solid ${borderColor}`,
+                                      width: "100%",
+                                      height: "auto",
+                                    }}
+                                  />
+                                )
+                                : (
+                                  <div
+                                    class="w-48 h-32 rounded-lg"
+                                    style={{
+                                      backgroundColor: isAgent
+                                        ? "#0F172A"
+                                        : "#E5E7EB",
+                                      border: `2px dashed ${borderColor}`,
+                                    }}
+                                  />
+                                )}
+                              <div class="mt-1 text-xs opacity-80">
+                                {a.filename || m.content || "Arquivo"}
+                              </div>
+                              {a.url && (
+                                <div class="mt-1">
+                                  <button
+                                    type="button"
+                                    class="inline-flex items-center justify-center rounded-md px-2 py-1 text-xs hover:opacity-90"
+                                    title="Baixar"
+                                    onClick={async () => {
+                                      try {
+                                        const res = await fetch(a.url!);
+                                        if (!res.ok) return;
+                                        const blob = await res.blob();
+                                        const blobUrl = URL.createObjectURL(
+                                          blob,
+                                        );
+                                        const link = document.createElement(
+                                          "a",
+                                        );
+                                        link.href = blobUrl;
+                                        link.download = a.filename ||
+                                          "download";
+                                        document.body.appendChild(link);
+                                        link.click();
+                                        link.remove();
+                                        setTimeout(
+                                          () => URL.revokeObjectURL(blobUrl),
+                                          0,
+                                        );
+                                      } catch { /* noop */ }
+                                    }}
+                                  >
+                                    <span
+                                      class="fa-solid fa-download"
+                                      aria-hidden="true"
+                                    />
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()
+                        : (m.senderRole === "user"
+                          ? (
+                            <div class="max-w-[85%] rounded-2xl bg-base-200 px-3 py-2 text-sm text-base-content">
+                              {m.content}
+                            </div>
+                          )
+                          : (
+                            <div
+                              class="max-w-[85%] rounded-2xl px-3 py-2 text-sm text-base-100"
+                              style={{ backgroundColor: "#1D293D" }}
+                            >
+                              {m.content}
+                            </div>
+                          ))}
                     </div>
                   ))}
                   {Object.keys(typingUsers).length > 0 && (
@@ -1356,6 +1555,26 @@ export default function AdminChatPanel() {
             {/* Reply */}
             <div class="border-t border-base-200 px-4 py-3">
               <div class="mx-auto flex max-w-3xl items-end gap-2">
+                <button
+                  type="button"
+                  class="h-10 w-10 rounded-full text-base-content hover:bg-base-200"
+                  title="Anexar imagem"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={sending}
+                >
+                  <span class="fa-solid fa-paperclip" aria-hidden="true" />
+                </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  class="hidden"
+                  onChange={(e) => {
+                    const input = e.currentTarget as HTMLInputElement;
+                    const list = input.files ? Array.from(input.files) : [];
+                    setFiles(list);
+                  }}
+                />
                 <textarea
                   ref={textRef}
                   class="min-h-[46px] w-full resize-none rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm text-base-content placeholder:text-base-content/50 focus:outline-none"
@@ -1382,6 +1601,12 @@ export default function AdminChatPanel() {
                   <span class="fa-solid fa-paper-plane" aria-hidden="true" />
                 </button>
               </div>
+              {files.length > 0 && (
+                <div class="mx-auto mt-2 max-w-3xl px-1 text-left text-xs text-base-content/70">
+                  <span class="mr-2 font-semibold">Anexo:</span>
+                  {files.map((f) => f.name).join(", ")}
+                </div>
+              )}
             </div>
           </>
         )}

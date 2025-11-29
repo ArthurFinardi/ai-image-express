@@ -201,6 +201,8 @@ const normalizeMessage = (r: Record<string, unknown>) => ({
   conversationId: r["conversation_id"],
   senderRole: r["sender_role"],
   content: r["content"],
+  contentType: r["content_type"] ?? null,
+  metadata: r["metadata"] ?? null,
   createdAt: r["created_at"],
 });
 

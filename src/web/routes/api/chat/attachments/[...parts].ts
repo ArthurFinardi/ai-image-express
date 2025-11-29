@@ -26,16 +26,46 @@ const readBucketName = () => {
 export const handler: Handlers = {
   async GET(req, ctx) {
     try {
+      // Permite anônimo desde que forneça conversationId e possua o cookie da conversa
       const user = await getUserFromRequest(req);
-      if (!user) return new Response("Unauthorized", { status: 401 });
+      console.log(
+        "[chat.attachments.GET] start",
+        user ? { userId: user.id, email: user.email } : null,
+      );
 
       const parts = ctx.params["parts"]?.split("/") ?? [];
       if (parts.length === 0) return new Response("Not Found", { status: 404 });
       const objectPath = parts.join("/");
+      console.log("[chat.attachments.GET] objectPath:", objectPath);
 
       const urlObj = new URL(req.url);
       const conversationId = urlObj.searchParams.get("conversationId") ?? "";
+      console.log("[chat.attachments.GET] conversationId:", conversationId);
+      const cookies = req.headers.get("cookie") ?? "";
+      const jar: Record<string, string> = {};
+      cookies.split(";").forEach((p) => {
+        const idx = p.indexOf("=");
+        if (idx > 0) {
+          jar[p.slice(0, idx).trim()] = decodeURIComponent(
+            p.slice(idx + 1).trim(),
+          );
+        }
+      });
+      const cookieConv = jar["chat_cid"] ?? "";
+      const allowAnon = cookieConv && cookieConv === conversationId;
+      console.log("[chat.attachments.GET] allow", {
+        allowAnon,
+        hasUser: !!user,
+        cookieConv,
+      });
+      if (!user && !allowAnon) {
+        return new Response("Unauthorized", { status: 401 });
+      }
       if (!conversationId || !objectPath.startsWith(`${conversationId}/`)) {
+        console.warn("[chat.attachments.GET] forbidden prefix", {
+          conversationId,
+          objectPath,
+        });
         return new Response("Forbidden", { status: 403 });
       }
 
@@ -53,6 +83,7 @@ export const handler: Handlers = {
         expire,
       );
       if (error || !data?.signedUrl) {
+        console.error("[chat.attachments.GET] sign error", error?.message);
         return new Response(
           JSON.stringify({ error: error?.message || "fail" }),
           {
@@ -61,11 +92,13 @@ export const handler: Handlers = {
           },
         );
       }
+      console.log("[chat.attachments.GET] signed ok");
       return new Response(JSON.stringify({ url: data.signedUrl }), {
         headers: { "content-type": "application/json" },
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro";
+      console.error("[chat.attachments.GET] uncaught", message);
       return new Response(JSON.stringify({ error: message }), {
         status: 400,
         headers: { "content-type": "application/json" },
@@ -85,6 +118,7 @@ export const handler: Handlers = {
       const parts = ctx.params["parts"]?.split("/") ?? [];
       if (parts.length === 0) return new Response("Not Found", { status: 404 });
       const objectPath = parts.join("/");
+      console.log("[chat.attachments.DELETE]", { userId: user.id, objectPath });
 
       const cfg = loadSupabaseConfigFromEnv();
       const factory = new SupabaseClientFactory({
@@ -95,16 +129,22 @@ export const handler: Handlers = {
       const bucket = readBucketName();
       const { error } = await client.storage.from(bucket).remove([objectPath]);
       if (error) {
+        console.error(
+          "[chat.attachments.DELETE] storage remove error",
+          error.message,
+        );
         return new Response(JSON.stringify({ error: error.message }), {
           status: 502,
           headers: { "content-type": "application/json" },
         });
       }
+      console.log("[chat.attachments.DELETE] removed");
       return new Response(JSON.stringify({ ok: true }), {
         headers: { "content-type": "application/json" },
       });
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro";
+      console.error("[chat.attachments.DELETE] uncaught", message);
       return new Response(JSON.stringify({ error: message }), {
         status: 400,
         headers: { "content-type": "application/json" },

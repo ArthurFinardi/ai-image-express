@@ -36,6 +36,7 @@ export default function ChatLayout() {
           }
         }
         const sideGap = isMobile() ? 16 : 0;
+        const leftGrow = isMobile() ? 0 : 24; // expande levemente à esquerda em desktop
         const panelBottom = isMobile() ? 0 : (footerH + 10);
         document.documentElement.style.setProperty(
           "--chat-navbar-height",
@@ -48,6 +49,10 @@ export default function ChatLayout() {
         document.documentElement.style.setProperty(
           "--chat-side-gap",
           `${sideGap}px`,
+        );
+        document.documentElement.style.setProperty(
+          "--chat-left-grow",
+          `${leftGrow}px`,
         );
         document.documentElement.style.setProperty(
           "--chat-panel-bottom",
